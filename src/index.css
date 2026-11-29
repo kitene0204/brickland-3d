@@ -1,10 +1,19 @@
-@import url('https://fonts.googleapis.com/earlyaccess/nanumpenscript.css');
 @import "tailwindcss";
 
-/* Tailwind v4 기본 폰트를 나눔손글씨 펜(Nanum Pen Script)으로 통일 */
+/* 강원교육새음체 (GangwonEducationSaeum) 웹폰트 등록 */
+@font-face {
+  font-family: 'GangwonEducationSaeum';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/GangwonEduSaeeum_OTFMediumA.woff')
+    format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Tailwind v4 기본 폰트를 강원교육새음체로 통일 */
 @theme {
-  --font-sans: 'Nanum Pen Script', 'Pretendard', -apple-system, BlinkMacSystemFont,
-    'Apple SD Gothic Neo', 'Malgun Gothic', cursive, sans-serif;
+  --font-sans: 'GangwonEducationSaeum', 'Pretendard', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 /* 아이패드 및 모바일 사파리에서 화면 당김(바운스)과 텍스트 선택을 막아 앱처럼 쾌적하게 만듭니다 */
@@ -21,8 +30,8 @@ body,
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  font-family: 'Nanum Pen Script', 'Pretendard', -apple-system, BlinkMacSystemFont,
-    'Apple SD Gothic Neo', 'Malgun Gothic', cursive, sans-serif;
+  font-family: 'GangwonEducationSaeum', 'Pretendard', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 button,
