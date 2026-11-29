@@ -1,30 +1,10 @@
+@import url('https://fonts.googleapis.com/earlyaccess/nanumpenscript.css');
 @import "tailwindcss";
 
-/* 눈누 느좋체 (Neujoh) 웹폰트 등록 (Regular 400 & Bold 700, 장체 75%) */
-@font-face {
-  font-family: 'Neujoh';
-  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@r/r/%EB%8A%90%EC%A2%8B%EC%B2%B4R.woff2')
-    format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  font-stretch: 75%;
-}
-
-@font-face {
-  font-family: 'Neujoh';
-  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@r/r/%EB%8A%90%EC%A2%8B%EC%B2%B4B.woff2')
-    format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  font-stretch: 75%;
-}
-
-/* Tailwind v4 기본 폰트를 느좋체로 통일 */
+/* Tailwind v4 기본 폰트를 나눔손글씨 펜(Nanum Pen Script)으로 통일 */
 @theme {
-  --font-sans: 'Neujoh', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
-    'Malgun Gothic', sans-serif;
+  --font-sans: 'Nanum Pen Script', 'Pretendard', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', cursive, sans-serif;
 }
 
 /* 아이패드 및 모바일 사파리에서 화면 당김(바운스)과 텍스트 선택을 막아 앱처럼 쾌적하게 만듭니다 */
@@ -41,16 +21,14 @@ body,
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  font-family: 'Neujoh', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
-    'Malgun Gothic', sans-serif;
-  font-stretch: 75%;
+  font-family: 'Nanum Pen Script', 'Pretendard', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', cursive, sans-serif;
 }
 
 button,
 input,
 textarea {
   font-family: inherit;
-  font-stretch: inherit;
 }
 
 /* 브릭/색상 선택 바의 스크롤바를 깔끔하게 숨깁니다 */
