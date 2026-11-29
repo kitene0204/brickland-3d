@@ -39,6 +39,26 @@ export const LegoMinifigure: React.FC<LegoMinifigureProps> = ({
         return { pants: '#3B3B98', torso: '#00B8D4', arms: '#00B8D4', skin: '#E0AC69', hat: '#5D4037' };
       case 'fig_robot':
         return { pants: '#475569', torso: '#94A3B8', arms: '#64748B', skin: '#CBD5E1', hat: '#0284C7' };
+      case 'fig_builder':
+        return { pants: '#1E3A8A', torso: '#F97316', arms: '#F97316', skin: '#FFD54F', hat: '#FACC15' };
+      case 'fig_farmer':
+        return { pants: '#2563EB', torso: '#DC2626', arms: '#DC2626', skin: '#FFD54F', hat: '#EAB308' };
+      case 'fig_pilot':
+        return { pants: '#0F172A', torso: '#1E3A8A', arms: '#1E3A8A', skin: '#FFD54F', hat: '#0F172A' };
+      case 'fig_teacher':
+        return { pants: '#334155', torso: '#EC4899', arms: '#EC4899', skin: '#FFD54F', hat: '#78350F' };
+      case 'fig_soccer':
+        return { pants: '#FFFFFF', torso: '#16A34A', arms: '#16A34A', skin: '#FFD54F', hat: '#111827' };
+      case 'fig_pirate':
+        return { pants: '#78350F', torso: '#F1F5F9', arms: '#B91C1C', skin: '#FFD54F', hat: '#111827' };
+      case 'fig_knight':
+        return { pants: '#64748B', torso: '#94A3B8', arms: '#94A3B8', skin: '#FFD54F', hat: '#CBD5E1' };
+      case 'fig_scientist':
+        return { pants: '#334155', torso: '#FFFFFF', arms: '#FFFFFF', skin: '#FFD54F', hat: '#9CA3AF' };
+      case 'fig_mail':
+        return { pants: '#1E3A8A', torso: '#E11D48', arms: '#E11D48', skin: '#FFD54F', hat: '#E11D48' };
+      case 'fig_diver':
+        return { pants: '#111827', torso: '#111827', arms: '#0EA5E9', skin: '#FFD54F', hat: '#FACC15' };
       case 'fig_kid':
       default:
         return { pants: '#1E40AF', torso: customColor, arms: customColor, skin: '#FFD54F', hat: customColor };
@@ -368,6 +388,123 @@ export const LegoMinifigure: React.FC<LegoMinifigureProps> = ({
           </mesh>
         </group>
       )}
+
+      {/* 새로 추가한 피규어들의 모자·머리카락 */}
+      {(() => {
+        const m = { roughness: 0.35, transparent, opacity };
+        const hat = tint(outfit.hat);
+        const cs = !isGhost;
+        switch (typeId) {
+          case 'fig_builder':
+          case 'fig_knight':
+            // 둥근 안전모 / 기사 투구
+            return (
+              <group position={[0, 0.84, 0]}>
+                <mesh castShadow={cs}>
+                  <sphereGeometry args={[0.31, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                  <meshStandardMaterial color={hat} {...m} metalness={typeId === 'fig_knight' ? 0.7 : 0.05} />
+                </mesh>
+                <mesh position={[0, 0.01, 0]}>
+                  <cylinderGeometry args={[typeId === 'fig_knight' ? 0.32 : 0.38, typeId === 'fig_knight' ? 0.32 : 0.38, 0.04, 20]} />
+                  <meshStandardMaterial color={hat} {...m} />
+                </mesh>
+                {typeId === 'fig_knight' && (
+                  <mesh position={[0, 0.36, 0]}>
+                    <coneGeometry args={[0.06, 0.24, 8]} />
+                    <meshStandardMaterial color="#DC2626" />
+                  </mesh>
+                )}
+              </group>
+            );
+          case 'fig_farmer':
+          case 'fig_pirate':
+            // 챙 넓은 밀짚모자 / 해적 모자
+            return (
+              <group position={[0, 0.9, 0]}>
+                <mesh castShadow={cs}>
+                  <cylinderGeometry args={[0.24, 0.29, 0.22, 18]} />
+                  <meshStandardMaterial color={hat} {...m} />
+                </mesh>
+                <mesh position={[0, -0.09, 0]}>
+                  <cylinderGeometry args={[0.5, 0.5, 0.05, typeId === 'fig_pirate' ? 3 : 22]} />
+                  <meshStandardMaterial color={hat} {...m} />
+                </mesh>
+                {typeId === 'fig_pirate' && (
+                  <mesh position={[0, 0.02, 0.27]}>
+                    <boxGeometry args={[0.1, 0.1, 0.02]} />
+                    <meshStandardMaterial color="#FFFFFF" />
+                  </mesh>
+                )}
+              </group>
+            );
+          case 'fig_pilot':
+          case 'fig_mail':
+            // 챙 달린 모자
+            return (
+              <group position={[0, 0.9, 0]}>
+                <mesh castShadow={cs}>
+                  <cylinderGeometry args={[0.3, 0.28, 0.16, 20]} />
+                  <meshStandardMaterial color={hat} {...m} />
+                </mesh>
+                <mesh position={[0, -0.06, 0.26]}>
+                  <boxGeometry args={[0.4, 0.04, 0.2]} />
+                  <meshStandardMaterial color="#111827" {...m} />
+                </mesh>
+                {typeId === 'fig_pilot' && (
+                  <mesh position={[0, 0.02, 0.29]}>
+                    <boxGeometry args={[0.14, 0.06, 0.02]} />
+                    <meshStandardMaterial color="#FACC15" metalness={0.6} />
+                  </mesh>
+                )}
+              </group>
+            );
+          case 'fig_teacher':
+          case 'fig_soccer':
+          case 'fig_scientist':
+            // 머리카락 (과학자는 부스스한 머리)
+            return (
+              <group position={[0, 0.86, 0]}>
+                <mesh castShadow={cs}>
+                  <sphereGeometry args={[0.3, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                  <meshStandardMaterial color={hat} {...m} />
+                </mesh>
+                <mesh position={[0, -0.18, -0.12]}>
+                  <boxGeometry args={[0.56, typeId === 'fig_teacher' ? 0.5 : 0.3, 0.22]} />
+                  <meshStandardMaterial color={hat} {...m} />
+                </mesh>
+                {typeId === 'fig_scientist' &&
+                  [-0.28, 0.28].map((x) => (
+                    <mesh key={x} position={[x, -0.08, 0]}>
+                      <sphereGeometry args={[0.13, 10, 8]} />
+                      <meshStandardMaterial color={hat} {...m} />
+                    </mesh>
+                  ))}
+              </group>
+            );
+          case 'fig_diver':
+            // 잠수 마스크 + 노란 산소통
+            return (
+              <group>
+                <mesh position={[0, 0.66, 0.25]}>
+                  <boxGeometry args={[0.46, 0.2, 0.06]} />
+                  <meshStandardMaterial color="#38BDF8" transparent opacity={0.6} roughness={0.05} />
+                </mesh>
+                <mesh position={[0, 0.66, 0]}>
+                  <cylinderGeometry args={[0.285, 0.285, 0.08, 20]} />
+                  <meshStandardMaterial color="#111827" />
+                </mesh>
+                {[-0.12, 0.12].map((x) => (
+                  <mesh key={x} position={[x, 0, -0.28]} castShadow={cs}>
+                    <cylinderGeometry args={[0.1, 0.1, 0.56, 12]} />
+                    <meshStandardMaterial color={hat} {...m} />
+                  </mesh>
+                ))}
+              </group>
+            );
+          default:
+            return null;
+        }
+      })()}
 
       {isRobot && (
         // 미니 로봇 머리 안테나

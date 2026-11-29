@@ -454,6 +454,294 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
+  // ── 새로 추가한 탈것 부품 ──────────────────────────────
+  const silver = { color: isEraseHover ? '#FF3B30' : '#CBD5E1', metalness: 0.75, roughness: 0.2 };
+  const dark = { color: isEraseHover ? '#FF3B30' : '#1F2937', roughness: 0.5 };
+
+  // 💺 운전석 의자 (seat2x2) — 앉는 판 + 등받이
+  if (typeId === 'seat2x2') {
+    return (
+      <group>
+        <mesh position={[0, -halfH + 0.2, 0]} castShadow={cast} receiveShadow={cast}>
+          <boxGeometry args={[bw - 0.04, 0.4, bd - 0.04]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, -halfH + 0.48, 0.1]} castShadow={cast}>
+          <boxGeometry args={[bw - 0.5, 0.16, bd - 0.6]} />
+          <meshStandardMaterial {...dark} />
+        </mesh>
+        <mesh position={[0, 0.12, -bd / 2 + 0.2]} rotation={[-0.12, 0, 0]} castShadow={cast}>
+          <boxGeometry args={[bw - 0.5, worldHeight - 0.4, 0.22]} />
+          <meshStandardMaterial {...dark} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 💨 배기구 (exhaust1x1) — 은색 파이프 두 개
+  if (typeId === 'exhaust1x1') {
+    return (
+      <group>
+        <mesh position={[0, -halfH + 0.1, 0]} castShadow={cast}>
+          <boxGeometry args={[0.9, 0.2, 0.9]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        {[-0.18, 0.18].map((x) => (
+          <group key={x} position={[x, 0.08, 0]}>
+            <mesh castShadow={cast}>
+              <cylinderGeometry args={[0.13, 0.13, worldHeight - 0.25, 14]} />
+              <meshStandardMaterial {...silver} />
+            </mesh>
+            <mesh position={[0, halfH - 0.14, 0]}>
+              <cylinderGeometry args={[0.09, 0.09, 0.04, 12]} />
+              <meshStandardMaterial color="#111827" />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    );
+  }
+
+  // 🏁 레이싱 스포일러 (spoiler1x4) — 기둥 두 개 + 날개판
+  if (typeId === 'spoiler1x4') {
+    return (
+      <group>
+        {[-bd / 2 + 0.6, bd / 2 - 0.6].map((z) => (
+          <mesh key={z} position={[0, -0.12, z]} castShadow={cast}>
+            <boxGeometry args={[0.2, worldHeight - 0.3, 0.2]} />
+            <meshStandardMaterial {...dark} />
+          </mesh>
+        ))}
+        <mesh position={[0, halfH - 0.1, 0]} rotation={[0, 0, -0.12]} castShadow={cast}>
+          <boxGeometry args={[0.9, 0.12, bd - 0.05]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 🔥 로켓 엔진 (engine2x2) — 은색 노즐 + 빛나는 불꽃
+  if (typeId === 'engine2x2') {
+    return (
+      <group>
+        <mesh position={[0, halfH - 0.2, 0]} castShadow={cast}>
+          <boxGeometry args={[bw - 0.04, 0.4, bd - 0.04]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, -0.05, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.45, 0.8, 0.6, 20, 1, true]} />
+          <meshStandardMaterial {...silver} side={2} />
+        </mesh>
+        <mesh position={[0, -halfH + 0.12, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.6, 0.4, 18]} />
+          <meshStandardMaterial color="#F97316" emissive="#F97316" emissiveIntensity={0.9} transparent opacity={0.85} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 🛩️ 제트 분사기 (jet1x2) — 앞뒤로 긴 원통 + 뒤쪽 파란 불빛
+  if (typeId === 'jet1x2') {
+    return (
+      <group>
+        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.36, 0.42, bd - 0.1, 18]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, 0, bd / 2 - 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.28, 0.28, 0.04, 16]} />
+          <meshStandardMaterial {...silver} />
+        </mesh>
+        <mesh position={[0, 0, -bd / 2 - 0.05]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.3, 0.3, 0.1, 16]} />
+          <meshStandardMaterial color="#38BDF8" emissive="#38BDF8" emissiveIntensity={0.9} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // ── 새로 추가한 꾸미기 ──────────────────────────────
+  // 🌳 동글 덤불 (bush1x2) — 고른 색의 동글동글 공 여러 개
+  if (typeId === 'bush1x2') {
+    const balls: [number, number, number, number][] = [
+      [0, -0.2, -0.45, 0.48], [0, -0.2, 0.45, 0.48], [0, 0.15, 0, 0.5], [0.1, 0.25, -0.5, 0.32], [-0.1, 0.25, 0.5, 0.32],
+    ];
+    return (
+      <group>
+        {balls.map(([x, y, z, r], i) => (
+          <mesh key={i} position={[x, y, z]} castShadow={cast}>
+            <sphereGeometry args={[r, 16, 12]} />
+            <meshStandardMaterial {...mat} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+
+  // 🪨 울퉁불퉁 바위 (rock2x2)
+  if (typeId === 'rock2x2') {
+    return (
+      <group>
+        <mesh position={[0, -0.1, 0]} rotation={[0.3, 0.5, 0.1]} scale={[1, 0.65, 1]} castShadow={cast} receiveShadow={cast}>
+          <dodecahedronGeometry args={[0.95, 0]} />
+          <meshStandardMaterial {...mat} roughness={0.85} flatShading />
+        </mesh>
+        <mesh position={[0.45, -0.3, 0.45]} rotation={[0.8, 0.2, 0.4]} castShadow={cast}>
+          <dodecahedronGeometry args={[0.38, 0]} />
+          <meshStandardMaterial {...mat} roughness={0.85} flatShading />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 🍄 빨간 버섯 (mushroom1x1) — 하얀 기둥 + 고른 색 갓 + 흰 점
+  if (typeId === 'mushroom1x1') {
+    return (
+      <group>
+        <mesh position={[0, -0.2, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.16, 0.22, 0.8, 14]} />
+          <meshStandardMaterial color={isEraseHover ? '#FF3B30' : '#FFF7ED'} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.18, 0]} castShadow={cast}>
+          <sphereGeometry args={[0.48, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        {[0, 1, 2, 3, 4].map((i) => {
+          const a = (i * Math.PI * 2) / 5;
+          return (
+            <mesh key={i} position={[Math.cos(a) * 0.3, 0.48, Math.sin(a) * 0.3]}>
+              <sphereGeometry args={[0.07, 8, 8]} />
+              <meshStandardMaterial color="#FFFFFF" />
+            </mesh>
+          );
+        })}
+      </group>
+    );
+  }
+
+  // 📮 우체통 (mailbox1x1) — 고른 색 몸통 + 둥근 지붕 + 투입구
+  if (typeId === 'mailbox1x1') {
+    return (
+      <group>
+        <mesh position={[0, -0.2, 0]} castShadow={cast} receiveShadow={cast}>
+          <boxGeometry args={[0.8, worldHeight - 0.6, 0.8]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, halfH - 0.4, 0]} rotation={[0, 0, Math.PI / 2]} castShadow={cast}>
+          <cylinderGeometry args={[0.4, 0.4, 0.8, 18, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, 0.15, 0.41]}>
+          <boxGeometry args={[0.45, 0.07, 0.03]} />
+          <meshStandardMaterial color="#111827" />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 🧯 소화전 (hydrant1x1)
+  if (typeId === 'hydrant1x1') {
+    return (
+      <group>
+        <mesh position={[0, -halfH + 0.06, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.38, 0.4, 0.12, 16]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, -0.05, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.24, 0.26, 0.8, 16]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, 0.38, 0]} castShadow={cast}>
+          <sphereGeometry args={[0.24, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, 0.05, 0]} rotation={[0, 0, Math.PI / 2]} castShadow={cast}>
+          <cylinderGeometry args={[0.1, 0.1, 0.72, 12]} />
+          <meshStandardMaterial {...silver} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // ⛱️ 파라솔 (umbrella1x1) — 기둥 + 고른 색 큰 우산
+  if (typeId === 'umbrella1x1') {
+    return (
+      <group>
+        <mesh position={[0, -halfH + 0.08, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.36, 0.4, 0.16, 16]} />
+          <meshStandardMaterial {...dark} />
+        </mesh>
+        <mesh castShadow={cast}>
+          <cylinderGeometry args={[0.05, 0.05, worldHeight - 0.1, 10]} />
+          <meshStandardMaterial {...silver} />
+        </mesh>
+        <mesh position={[0, halfH - 0.25, 0]} castShadow={cast}>
+          <coneGeometry args={[1.5, 0.5, 16, 1, true]} />
+          <meshStandardMaterial {...mat} side={2} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // ⛄ 눈사람 (snowman1x1) — 눈덩이 셋 + 당근 코 + 고른 색 모자
+  if (typeId === 'snowman1x1') {
+    const snow = { color: isEraseHover ? '#FF3B30' : '#F8FAFC', roughness: 0.6 };
+    return (
+      <group>
+        <mesh position={[0, -halfH + 0.42, 0]} castShadow={cast}>
+          <sphereGeometry args={[0.44, 18, 14]} />
+          <meshStandardMaterial {...snow} />
+        </mesh>
+        <mesh position={[0, -halfH + 1.05, 0]} castShadow={cast}>
+          <sphereGeometry args={[0.32, 18, 14]} />
+          <meshStandardMaterial {...snow} />
+        </mesh>
+        <mesh position={[0, -halfH + 1.47, 0]} castShadow={cast}>
+          <sphereGeometry args={[0.23, 16, 12]} />
+          <meshStandardMaterial {...snow} />
+        </mesh>
+        <mesh position={[0, -halfH + 1.47, 0.3]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.05, 0.18, 8]} />
+          <meshStandardMaterial color="#F97316" />
+        </mesh>
+        {[-0.08, 0.08].map((x) => (
+          <mesh key={x} position={[x, -halfH + 1.53, 0.2]}>
+            <sphereGeometry args={[0.03, 8, 8]} />
+            <meshStandardMaterial color="#111827" />
+          </mesh>
+        ))}
+        <mesh position={[0, -halfH + 1.72, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.17, 0.17, 0.26, 14]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, -halfH + 1.6, 0]}>
+          <cylinderGeometry args={[0.28, 0.28, 0.04, 16]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 🗑️ 쓰레기통 (trashcan1x1)
+  if (typeId === 'trashcan1x1') {
+    return (
+      <group>
+        <mesh position={[0, -0.06, 0]} castShadow={cast} receiveShadow={cast}>
+          <cylinderGeometry args={[0.4, 0.34, worldHeight - 0.2, 18]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+        <mesh position={[0, halfH - 0.08, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.44, 0.44, 0.1, 18]} />
+          <meshStandardMaterial {...dark} />
+        </mesh>
+        <mesh position={[0, halfH + 0.02, 0]}>
+          <boxGeometry args={[0.3, 0.06, 0.08]} />
+          <meshStandardMaterial {...dark} />
+        </mesh>
+      </group>
+    );
+  }
+
   // 17) 🪑 공원 벤치 의자 (bench1x3)
   return (
     <group>

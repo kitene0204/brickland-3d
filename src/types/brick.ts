@@ -181,6 +181,27 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'tile2x2', name: '2×2 매끈타일', width: 2, depth: 2, heightUnits: 1, category: 'plate', shape: 'tile', icon: '⬜' },
   { id: 'tile1x2', name: '1×2 매끈타일', width: 1, depth: 2, heightUnits: 1, category: 'plate', shape: 'tile', icon: '▭' },
   { id: 'tile1x4', name: '1×4 긴타일', width: 1, depth: 4, heightUnits: 1, category: 'plate', shape: 'tile', icon: '➖' },
+  // 납작 추가 — 실제 레고 플레이트·타일 크기
+  { id: 'p1x8', name: '1×8 긴납작', width: 1, depth: 8, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p1x10', name: '1×10 쭉납작', width: 1, depth: 10, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p1x12', name: '1×12 왕긴납작', width: 1, depth: 12, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p2x8', name: '2×8 긴판', width: 2, depth: 8, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p2x10', name: '2×10 왕긴판', width: 2, depth: 10, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p2x12', name: '2×12 대왕긴판', width: 2, depth: 12, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p4x8', name: '4×8 넓은판', width: 4, depth: 8, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p4x10', name: '4×10 큰판', width: 4, depth: 10, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p4x12', name: '4×12 왕판', width: 4, depth: 12, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p6x6', name: '6×6 네모판', width: 6, depth: 6, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p6x8', name: '6×8 마당판', width: 6, depth: 8, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p8x8', name: '8×8 큰마당판', width: 8, depth: 8, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p8x16', name: '8×16 왕마당판', width: 8, depth: 16, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'tile1x1', name: '1×1 매끈타일', width: 1, depth: 1, heightUnits: 1, category: 'plate', shape: 'tile', icon: '▫️' },
+  { id: 'tile1x3', name: '1×3 매끈타일', width: 1, depth: 3, heightUnits: 1, category: 'plate', shape: 'tile', icon: '➰' },
+  { id: 'tile1x6', name: '1×6 긴타일', width: 1, depth: 6, heightUnits: 1, category: 'plate', shape: 'tile', icon: '〰️' },
+  { id: 'tile1x8', name: '1×8 왕긴타일', width: 1, depth: 8, heightUnits: 1, category: 'plate', shape: 'tile', icon: '🛤️' },
+  { id: 'tile2x4', name: '2×4 매끈타일', width: 2, depth: 4, heightUnits: 1, category: 'plate', shape: 'tile', icon: '🔲' },
+  { id: 'tile2x6', name: '2×6 매끈판', width: 2, depth: 6, heightUnits: 1, category: 'plate', shape: 'tile', icon: '🟫' },
+  { id: 'tile4x4', name: '4×4 매끈바닥', width: 4, depth: 4, heightUnits: 1, category: 'plate', shape: 'tile', icon: '⏹️' },
 
   // 3. 경사 & 둥근 브릭 (14종)
   { id: 'slope1x1', name: '1×1 치즈경사', width: 1, depth: 1, heightUnits: 2, category: 'slope', shape: 'slope', icon: '🧀' },
@@ -197,6 +218,17 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'dome2x2', name: '2×2 둥근돔', width: 2, depth: 2, heightUnits: 3, category: 'slope', shape: 'dome', icon: '🛸' },
   { id: 'arch1x3', name: '1×3 아치문', width: 1, depth: 3, heightUnits: 4, category: 'slope', shape: 'extra_part', icon: '⛩️' },
   { id: 'arch1x4', name: '1×4 큰아치', width: 1, depth: 4, heightUnits: 4, category: 'slope', shape: 'extra_part', icon: '🌉' },
+  // 경사·둥근 추가
+  { id: 'slope1x2low', name: '1×2 낮은경사', width: 1, depth: 2, heightUnits: 2, category: 'slope', shape: 'slope', icon: '📏' },
+  { id: 'slope2x1', name: '2×1 납작치즈', width: 2, depth: 1, heightUnits: 2, category: 'slope', shape: 'slope', icon: '🍰' },
+  { id: 'slope1x4', name: '1×4 긴경사', width: 1, depth: 4, heightUnits: 3, category: 'slope', shape: 'slope', icon: '🛝' },
+  { id: 'slope4x2', name: '4×2 넓은지붕', width: 4, depth: 2, heightUnits: 3, category: 'slope', shape: 'slope', icon: '⛺' },
+  { id: 'slope4x3', name: '4×3 큰경사', width: 4, depth: 3, heightUnits: 3, category: 'slope', shape: 'slope', icon: '🏔️' },
+  { id: 'slope4x4', name: '4×4 뾰족지붕', width: 4, depth: 4, heightUnits: 6, category: 'slope', shape: 'slope', icon: '🏯' },
+  { id: 'slope2x2tall', name: '2×2 가파른경사', width: 2, depth: 2, heightUnits: 6, category: 'slope', shape: 'slope', icon: '⛰️' },
+  { id: 'cyl1x1tall', name: '높은 원기둥', width: 1, depth: 1, heightUnits: 6, category: 'slope', shape: 'cylinder', icon: '🕯️' },
+  { id: 'cyl1x1low', name: '납작 동그라미', width: 1, depth: 1, heightUnits: 1, category: 'slope', shape: 'cylinder', icon: '🪙' },
+  { id: 'cone1x1tall', name: '뾰족탑 꼬깔', width: 1, depth: 1, heightUnits: 6, category: 'slope', shape: 'cone', icon: '🗼' },
 
   // 4. 탈것 & 캐릭터 특수 브릭 (14종)
   { id: 'wheel1x2', name: '자동차 바퀴', width: 1, depth: 2, heightUnits: 3, category: 'special', shape: 'wheel', icon: '⭕' },
@@ -213,6 +245,16 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'lamp1x1', name: '경광등·램프', width: 1, depth: 1, heightUnits: 2, category: 'special', shape: 'lamp', icon: '🚨' },
   { id: 'ladder1x2', name: '사다리', width: 1, depth: 2, heightUnits: 6, category: 'special', shape: 'extra_part', icon: '🪜' },
   { id: 'stairs2x3', name: '계단 블록', width: 2, depth: 3, heightUnits: 4, category: 'special', shape: 'extra_part', icon: '📶' },
+  // 탈것·눈알 추가
+  { id: 'seat2x2', name: '운전석 의자', width: 2, depth: 2, heightUnits: 3, category: 'special', shape: 'extra_part', icon: '💺' },
+  { id: 'exhaust1x1', name: '배기구', width: 1, depth: 1, heightUnits: 3, category: 'special', shape: 'extra_part', icon: '💨' },
+  { id: 'spoiler1x4', name: '레이싱 스포일러', width: 1, depth: 4, heightUnits: 3, category: 'special', shape: 'extra_part', icon: '🏁' },
+  { id: 'engine2x2', name: '로켓 엔진', width: 2, depth: 2, heightUnits: 3, category: 'special', shape: 'extra_part', icon: '🔥' },
+  { id: 'jet1x2', name: '제트 분사기', width: 1, depth: 2, heightUnits: 2, category: 'special', shape: 'extra_part', icon: '🛩️' },
+  { id: 'window1x3', name: '작은 창문', width: 1, depth: 3, heightUnits: 3, category: 'special', shape: 'window', icon: '🔷' },
+  { id: 'window1x6tall', name: '통유리 벽', width: 1, depth: 6, heightUnits: 6, category: 'special', shape: 'window', icon: '🏢' },
+  { id: 'door1x4', name: '양문 출입문', width: 1, depth: 4, heightUnits: 6, category: 'special', shape: 'door', icon: '🏬' },
+  { id: 'lamp1x1tall', name: '큰 경광등', width: 1, depth: 1, heightUnits: 3, category: 'special', shape: 'lamp', icon: '🚥' },
 
   // 5. 꾸미기 & 레트로 브릭 (14종)
   { id: 'tree1x1', name: '미니 나무', width: 1, depth: 1, heightUnits: 5, category: 'deco', shape: 'tree', icon: '🌲' },
@@ -229,6 +271,15 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'antenna1x1', name: '레이더 안테나', width: 1, depth: 1, heightUnits: 5, category: 'deco', shape: 'antenna', icon: '📡' },
   { id: 'console1x2', name: '레트로 계기판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'console', icon: '🎛️' },
   { id: 'sign1x2', name: '가게 간판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'sign', icon: '🏷️' },
+  // 꾸미기 추가
+  { id: 'bush1x2', name: '동글 덤불', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'extra_part', icon: '🌳' },
+  { id: 'rock2x2', name: '울퉁불퉁 바위', width: 2, depth: 2, heightUnits: 3, category: 'deco', shape: 'extra_part', icon: '🪨' },
+  { id: 'mushroom1x1', name: '빨간 버섯', width: 1, depth: 1, heightUnits: 3, category: 'deco', shape: 'extra_part', icon: '🍄' },
+  { id: 'mailbox1x1', name: '우체통', width: 1, depth: 1, heightUnits: 4, category: 'deco', shape: 'extra_part', icon: '📮' },
+  { id: 'hydrant1x1', name: '소화전', width: 1, depth: 1, heightUnits: 3, category: 'deco', shape: 'extra_part', icon: '🧯' },
+  { id: 'umbrella1x1', name: '파라솔', width: 1, depth: 1, heightUnits: 6, category: 'deco', shape: 'extra_part', icon: '⛱️' },
+  { id: 'snowman1x1', name: '눈사람', width: 1, depth: 1, heightUnits: 5, category: 'deco', shape: 'extra_part', icon: '⛄' },
+  { id: 'trashcan1x1', name: '쓰레기통', width: 1, depth: 1, heightUnits: 3, category: 'deco', shape: 'extra_part', icon: '🗑️' },
 
   // 6. 상황별 3D 레고 미니피규어 (10종)
   { id: 'fig_police', name: '경찰관', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👮' },
@@ -241,6 +292,17 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'fig_pixel', name: '픽셀 용사', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🗡️' },
   { id: 'fig_robot', name: '미니 로봇', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🤖' },
   { id: 'fig_kid', name: '꼬마 손님', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👦' },
+  // 피규어 추가
+  { id: 'fig_builder', name: '건설 기사', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👷' },
+  { id: 'fig_farmer', name: '농부 아저씨', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🧑‍🌾' },
+  { id: 'fig_pilot', name: '비행기 조종사', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🧑‍✈️' },
+  { id: 'fig_teacher', name: '선생님', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🧑‍🏫' },
+  { id: 'fig_soccer', name: '축구 선수', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '⚽' },
+  { id: 'fig_pirate', name: '해적 선장', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🏴‍☠️' },
+  { id: 'fig_knight', name: '성 기사', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🛡️' },
+  { id: 'fig_scientist', name: '과학자', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🧑‍🔬' },
+  { id: 'fig_mail', name: '집배원', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '📬' },
+  { id: 'fig_diver', name: '잠수부', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🤿' },
 
   // 7. 마인크래프트 레고 피규어 · 몹 · 동물 · TNT 올스타 (20종!)
   { id: 'mc_diamond_steve', name: '다이아 스티브', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '💎' },
