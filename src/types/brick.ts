@@ -26,7 +26,7 @@ export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 브릭 카테고리 (하단 9개 탭) */
+/** 브릭 카테고리 (하단 10개 탭) */
 export type BrickCategory =
   | 'basic'
   | 'plate'
@@ -36,30 +36,32 @@ export type BrickCategory =
   | 'figure'
   | 'minecraft'
   | 'hero'
-  | 'animal';
+  | 'animal'
+  | 'cmf';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
-  | 'box'      // 일반 네모 블록 & 납작 플레이트 (윗면 돌기 있음)
-  | 'tile'     // 매끈 타일 (윗면 돌기 없음)
-  | 'slope'    // 경사(지붕/자동차 보닛) 브릭
-  | 'cone'     // 꼬깔(원뿔) 브릭
-  | 'cylinder' // 둥근 원기둥 브릭
-  | 'dome'     // 둥근 돔(반구) 브릭
-  | 'wheel'    // 타이어 + 은색 휠 자동차 바퀴
-  | 'eye'      // 귀여운 눈알 브릭
-  | 'window'   // 창틀 + 투명 유리 창문 브릭
-  | 'door'     // 문틀 + 손잡이 2층 높이 출입문 브릭
-  | 'lamp'     // 반짝이는 둥근 램프/경광등
-  | 'tree'     // 소나무/풀숲 장식
-  | 'flower'   // 알록달록 꽃 장식
-  | 'antenna'  // 우주선/로봇/옥상 레이더 안테나
-  | 'console'  // 레트로 게임기/조종석 버튼 계기판
-  | 'sign'     // 피자집/다이소/병원/경찰서용 입체 간판 블록
-  | 'figure'   // 3D 레고 미니피규어
-  | 'mc_fig'   // 마인크래프트 레고 피규어·몹·TNT
-  | 'hero_fig' // 슈퍼히어로 레고 미니피규어
-  | 'animal_fig'; // 동물 코스튬 레고 미니피규어!
+  | 'box'        // 일반 네모 블록 & 납작 플레이트 (윗면 돌기 있음)
+  | 'tile'       // 매끈 타일 (윗면 돌기 없음)
+  | 'slope'      // 경사(지붕/자동차 보닛) 브릭
+  | 'cone'       // 꼬깔(원뿔) 브릭
+  | 'cylinder'   // 둥근 원기둥 브릭
+  | 'dome'       // 둥근 돔(반구) 브릭
+  | 'wheel'      // 타이어 + 은색 휠 자동차 바퀴
+  | 'eye'        // 귀여운 눈알 브릭
+  | 'window'     // 창틀 + 투명 유리 창문 브릭
+  | 'door'       // 문틀 + 손잡이 2층 높이 출입문 브릭
+  | 'lamp'       // 반짝이는 둥근 램프/경광등
+  | 'tree'       // 소나무/풀숲 장식
+  | 'flower'     // 알록달록 꽃 장식
+  | 'antenna'    // 우주선/로봇/옥상 레이더 안테나
+  | 'console'    // 레트로 게임기/조종석 버튼 계기판
+  | 'sign'       // 피자집/다이소/병원/경찰서용 입체 간판 블록
+  | 'figure'     // 3D 레고 미니피규어
+  | 'mc_fig'     // 마인크래프트 레고 피규어·몹·TNT
+  | 'hero_fig'   // 슈퍼히어로 레고 미니피규어
+  | 'animal_fig' // 동물 코스튬 레고 미니피규어
+  | 'cmf_fig';   // 레고 미니피겨 시리즈(CMF) 올스타!
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
@@ -93,7 +95,7 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 9개 카테고리 탭 정보 */
+/** 하단 10개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
@@ -104,6 +106,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'minecraft', label: '마크 피규어', emoji: '🟩' },
   { id: 'hero', label: '히어로', emoji: '🦸' },
   { id: 'animal', label: '동물 피규어', emoji: '🐾' },
+  { id: 'cmf', label: '미니피겨', emoji: '🌟' },
 ];
 
 /** 총 31종 브릭 카탈로그 */
@@ -212,6 +215,24 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'ani_koala', name: '코알라', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐨' },
   { id: 'ani_dolphin', name: '돌고래', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐬' },
   { id: 'ani_monkey', name: '원숭이', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐵' },
+
+  // 10. 레고 미니피겨 시리즈(CMF) 레전드 16종 (레슬링 챔피언 포함!)
+  { id: 'cmf_wrestler', name: '레슬링 챔피언', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🏆' },
+  { id: 'cmf_hotdog', name: '핫도그 맨', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🌭' },
+  { id: 'cmf_banana', name: '바나나 맨', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🍌' },
+  { id: 'cmf_shark', name: '상어 수트', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🦈' },
+  { id: 'cmf_ninja', name: '블랙 닌자', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🥷' },
+  { id: 'cmf_pirate', name: '해적 선장', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🏴‍☠️' },
+  { id: 'cmf_knight', name: '중세 기사', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '⚔️' },
+  { id: 'cmf_wizard', name: '마법사', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🧙‍♂️' },
+  { id: 'cmf_cowboy', name: '카우보이', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🤠' },
+  { id: 'cmf_alien', name: '외계인', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '👽' },
+  { id: 'cmf_vampire', name: '드라큘라', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🧛' },
+  { id: 'cmf_king', name: '황금 왕', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🤴' },
+  { id: 'cmf_princess', name: '공주님', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '👸' },
+  { id: 'cmf_clown', name: '서커스 광대', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🤡' },
+  { id: 'cmf_skater', name: '스케이터', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🛹' },
+  { id: 'cmf_ghost', name: '야광 유령', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '👻' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */

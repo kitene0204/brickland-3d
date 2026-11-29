@@ -12,6 +12,7 @@ import { LegoMinifigure } from './LegoMinifigure';
 import { MinecraftFigure } from './MinecraftFigure';
 import { HeroFigure } from './HeroFigure';
 import { AnimalCostumeFigure } from './AnimalCostumeFigure';
+import { CmfFigure } from './CmfFigure';
 
 interface LegoBrickProps {
   brick: PlacedBrick;
@@ -464,6 +465,15 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
       {/* 18. 동물 코스튬 레고 미니피규어 12종! */}
       {type.shape === 'animal_fig' && (
         <AnimalCostumeFigure
+          typeId={brick.typeId}
+          isGhost={isGhost}
+          isEraseHover={isEraseHover}
+        />
+      )}
+
+      {/* 19. 레고 미니피겨 시리즈(CMF) 레전드 16종 (레슬링 챔피언 포함!) */}
+      {type.shape === 'cmf_fig' && (
+        <CmfFigure
           typeId={brick.typeId}
           isGhost={isGhost}
           isEraseHover={isEraseHover}
