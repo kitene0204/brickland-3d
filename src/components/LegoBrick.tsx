@@ -8,6 +8,7 @@ import {
   type PlacedBrick,
   UNIT_HEIGHT,
 } from '../types/brick';
+import { LegoMinifigure } from './LegoMinifigure';
 
 interface LegoBrickProps {
   brick: PlacedBrick;
@@ -427,6 +428,16 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
             <meshStandardMaterial color={displayColor} emissive={displayColor} emissiveIntensity={0.35} transparent={transparent} opacity={opacity} />
           </mesh>
         </group>
+      )}
+
+      {/* 15. 상황별 3D 레고 미니피규어 10종! */}
+      {type.shape === 'figure' && (
+        <LegoMinifigure
+          typeId={brick.typeId}
+          customColor={brick.color}
+          isGhost={isGhost}
+          isEraseHover={isEraseHover}
+        />
       )}
 
       {/* 브릭 윗면의 동그란 레고 돌기(스터드)들 */}

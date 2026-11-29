@@ -24,8 +24,8 @@ export type ToolMode = 'build' | 'view' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 브릭 카테고리 (하단 5개 탭) */
-export type BrickCategory = 'basic' | 'plate' | 'slope' | 'special' | 'deco';
+/** 브릭 카테고리 (하단 6개 탭) */
+export type BrickCategory = 'basic' | 'plate' | 'slope' | 'special' | 'deco' | 'figure';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
@@ -44,7 +44,8 @@ export type BrickShape =
   | 'flower'   // 알록달록 꽃 장식
   | 'antenna'  // 우주선/로봇/옥상 레이더 안테나
   | 'console'  // 레트로 게임기/조종석 버튼 계기판
-  | 'sign';    // 피자집/다이소/병원/경찰서용 입체 간판 블록
+  | 'sign'     // 피자집/다이소/병원/경찰서용 입체 간판 블록
+  | 'figure';  // 3D 레고 미니피규어!
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
@@ -78,13 +79,14 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 5개 카테고리 탭 정보 */
+/** 하단 6개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
   { id: 'slope', label: '경사·둥근', emoji: '📐' },
   { id: 'special', label: '탈것·눈알', emoji: '🚗' },
   { id: 'deco', label: '꾸미기', emoji: '🌿' },
+  { id: 'figure', label: '피규어', emoji: '🧑' },
 ];
 
 /** 총 31종 브릭 카탈로그 */
@@ -129,6 +131,18 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'antenna1x1', name: '레이더 안테나', width: 1, depth: 1, heightUnits: 5, category: 'deco', shape: 'antenna', icon: '📡' },
   { id: 'console1x2', name: '레트로 계기판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'console', icon: '🎛️' },
   { id: 'sign1x2', name: '가게 간판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'sign', icon: '🪧' },
+
+  // 6. 상황별 3D 레고 미니피규어 (10종)
+  { id: 'fig_police', name: '경찰관', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👮' },
+  { id: 'fig_fire', name: '소방관', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👩‍🚒' },
+  { id: 'fig_doctor', name: '의사 선생님', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👨‍⚕️' },
+  { id: 'fig_chef', name: '피자 요리사', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👨‍🍳' },
+  { id: 'fig_mart', name: '마트 점원', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🏪' },
+  { id: 'fig_astro', name: '우주비행사', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🧑‍🚀' },
+  { id: 'fig_explorer', name: '공룡 탐험가', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🤠' },
+  { id: 'fig_pixel', name: '픽셀 용사', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🗡️' },
+  { id: 'fig_robot', name: '미니 로봇', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🤖' },
+  { id: 'fig_kid', name: '꼬마 손님', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👦' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
