@@ -135,24 +135,36 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'ninjago', label: '닌자고', emoji: '🐉' },
 ];
 
-/** 총 31종 브릭 카탈로그 */
+/** 브릭 카탈로그 */
 export const BRICK_CATALOG: BrickType[] = [
-  // 1. 기본 블록 (15종)
+  // 1. 기본 블록 (27종) — 실제 레고에서 파는 기본 브릭 크기
   { id: '1x1', name: '1×1 꼬마', width: 1, depth: 1, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '1x2', name: '1×2 블록', width: 1, depth: 2, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '1x3', name: '1×3 블록', width: 1, depth: 3, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '1x4', name: '1×4 기둥', width: 1, depth: 4, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '1x6', name: '1×6 긴막대', width: 1, depth: 6, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '1x8', name: '1×8 긴벽돌', width: 1, depth: 8, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '1x10', name: '1×10 쭉벽돌', width: 1, depth: 10, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '1x12', name: '1×12 왕긴막대', width: 1, depth: 12, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '1x16', name: '1×16 초긴막대', width: 1, depth: 16, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '2x2', name: '2×2 네모', width: 2, depth: 2, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '2x3', name: '2×3 블록', width: 2, depth: 3, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '2x4', name: '2×4 대표', width: 2, depth: 4, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '2x6', name: '2×6 긴블록', width: 2, depth: 6, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '2x8', name: '2×8 초대형', width: 2, depth: 8, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '2x10', name: '2×10 왕블록', width: 2, depth: 10, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '2x12', name: '2×12 대왕블록', width: 2, depth: 12, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '2x16', name: '2×16 초대왕', width: 2, depth: 16, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: '4x4', name: '4×4 큰네모', width: 4, depth: 4, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '4x6', name: '4×6 넓은블록', width: 4, depth: 6, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '4x8', name: '4×8 바닥블록', width: 4, depth: 8, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '4x10', name: '4×10 큰바닥', width: 4, depth: 10, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '4x12', name: '4×12 왕바닥', width: 4, depth: 12, heightUnits: 3, category: 'basic', shape: 'box' },
   { id: 't1x1', name: '1×1 높은기둥', width: 1, depth: 1, heightUnits: 6, category: 'basic', shape: 'box', icon: '🗼' },
   { id: 't1x2', name: '1×2 높은벽', width: 1, depth: 2, heightUnits: 6, category: 'basic', shape: 'box', icon: '🧱' },
   { id: 't2x2', name: '2×2 높은기둥', width: 2, depth: 2, heightUnits: 6, category: 'basic', shape: 'box', icon: '🏛️' },
+  { id: 'tt1x1', name: '1×1 왕높은기둥', width: 1, depth: 1, heightUnits: 9, category: 'basic', shape: 'box', icon: '🕯️' },
+  { id: 'tt2x2', name: '2×2 탑기둥', width: 2, depth: 2, heightUnits: 9, category: 'basic', shape: 'box', icon: '🗿' },
 
   // 2. 납작 & 매끈 타일 (14종)
   { id: 'p1x1', name: '1×1 납작', width: 1, depth: 1, heightUnits: 1, category: 'plate', shape: 'box' },
@@ -166,7 +178,7 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'p2x6', name: '2×6 긴납작', width: 2, depth: 6, heightUnits: 1, category: 'plate', shape: 'box' },
   { id: 'p4x4', name: '4×4 넓은판', width: 4, depth: 4, heightUnits: 1, category: 'plate', shape: 'box' },
   { id: 'p4x6', name: '4×6 대형판', width: 4, depth: 6, heightUnits: 1, category: 'plate', shape: 'box' },
-  { id: 't2x2', name: '2×2 매끈타일', width: 2, depth: 2, heightUnits: 1, category: 'plate', shape: 'tile', icon: '⬜' },
+  { id: 'tile2x2', name: '2×2 매끈타일', width: 2, depth: 2, heightUnits: 1, category: 'plate', shape: 'tile', icon: '⬜' },
   { id: 'tile1x2', name: '1×2 매끈타일', width: 1, depth: 2, heightUnits: 1, category: 'plate', shape: 'tile', icon: '▭' },
   { id: 'tile1x4', name: '1×4 긴타일', width: 1, depth: 4, heightUnits: 1, category: 'plate', shape: 'tile', icon: '➖' },
 
@@ -368,7 +380,10 @@ export const BRICK_COLORS: BrickColor[] = [
 
 /** 브릭 ID로 카탈로그 정보를 찾는 도우미 함수 */
 export function getBrickType(typeId: string): BrickType {
-  return BRICK_CATALOG.find((b) => b.id === typeId) ?? BRICK_CATALOG[7]; // 기본값: 2x4
+  return (
+    BRICK_CATALOG.find((b) => b.id === typeId) ??
+    BRICK_CATALOG.find((b) => b.id === '2x4')! // 기본값: 2x4 (목록 순서가 바뀌어도 안전)
+  );
 }
 
 /** 회전(0, 1, 2, 3)에 따라 실제 X/Z 차지 크기를 반환하는 함수 */

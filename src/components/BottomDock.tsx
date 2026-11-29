@@ -35,7 +35,8 @@ const BrickMiniIcon: React.FC<{
 
   const cols = brick.depth;
   const rows = brick.width;
-  const dotSize = cols >= 7 || rows >= 4 ? 3.5 : cols >= 5 ? 4.5 : 6;
+  // 긴 브릭(1×12, 2×16 등)도 버튼 밖으로 삐져나오지 않게 돌기를 더 작게
+  const dotSize = cols >= 10 ? 2.5 : cols >= 7 || rows >= 4 ? 3.5 : cols >= 5 ? 4.5 : 6;
 
   return (
     <div
