@@ -130,8 +130,8 @@ export const BottomDock: React.FC = () => {
           })}
         </div>
 
-        {/* 2줄: 5개 브릭 카테고리 탭 */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 pt-2">
+        {/* 2줄: 13개 브릭·피규어 카테고리 탭 (스크롤 없이 닌자고까지 한눈에 다 보이도록 flex-wrap 적용!) */}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2">
           {BRICK_CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat.id;
             return (
@@ -139,10 +139,10 @@ export const BottomDock: React.FC = () => {
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`flex h-9 shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+                className={`flex h-8 shrink-0 items-center gap-1 rounded-xl px-2.5 text-[11px] font-extrabold transition active:scale-95 sm:h-9 sm:px-3 sm:text-xs ${
                   isActive
-                    ? 'bg-sky-500 text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-sky-500 text-white shadow-sm ring-2 ring-sky-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <span>{cat.emoji}</span>
