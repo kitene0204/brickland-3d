@@ -13,6 +13,7 @@ import { MinecraftFigure } from './MinecraftFigure';
 import { HeroFigure } from './HeroFigure';
 import { AnimalCostumeFigure } from './AnimalCostumeFigure';
 import { CmfFigure } from './CmfFigure';
+import { LegoRacerItem } from './LegoRacerItem';
 
 interface LegoBrickProps {
   brick: PlacedBrick;
@@ -474,6 +475,15 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
       {/* 19. 레고 미니피겨 시리즈(CMF) 레전드 16종 (레슬링 챔피언 포함!) */}
       {type.shape === 'cmf_fig' && (
         <CmfFigure
+          typeId={brick.typeId}
+          isGhost={isGhost}
+          isEraseHover={isEraseHover}
+        />
+      )}
+
+      {/* 20. 레고 레이서 (LEGO Racers) 10종! */}
+      {type.shape === 'racer_item' && (
+        <LegoRacerItem
           typeId={brick.typeId}
           isGhost={isGhost}
           isEraseHover={isEraseHover}

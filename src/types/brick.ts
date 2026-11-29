@@ -26,7 +26,7 @@ export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 브릭 카테고리 (하단 10개 탭) */
+/** 브릭 카테고리 (하단 11개 탭) */
 export type BrickCategory =
   | 'basic'
   | 'plate'
@@ -37,7 +37,8 @@ export type BrickCategory =
   | 'minecraft'
   | 'hero'
   | 'animal'
-  | 'cmf';
+  | 'cmf'
+  | 'racers';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
@@ -61,7 +62,8 @@ export type BrickShape =
   | 'mc_fig'     // 마인크래프트 레고 피규어·몹·TNT
   | 'hero_fig'   // 슈퍼히어로 레고 미니피규어
   | 'animal_fig' // 동물 코스튬 레고 미니피규어
-  | 'cmf_fig';   // 레고 미니피겨 시리즈(CMF) 올스타!
+  | 'cmf_fig'    // 레고 미니피겨 시리즈(CMF) 올스타
+  | 'racer_item'; // 레고 레이서(LEGO Racers) 자동차·드라이버·서킷!
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
@@ -95,7 +97,7 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 10개 카테고리 탭 정보 */
+/** 하단 11개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
@@ -107,6 +109,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'hero', label: '히어로', emoji: '🦸' },
   { id: 'animal', label: '동물 피규어', emoji: '🐾' },
   { id: 'cmf', label: '미니피겨', emoji: '🌟' },
+  { id: 'racers', label: '레이서', emoji: '🏎️' },
 ];
 
 /** 총 31종 브릭 카탈로그 */
@@ -233,6 +236,18 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'cmf_clown', name: '서커스 광대', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🤡' },
   { id: 'cmf_skater', name: '스케이터', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '🛹' },
   { id: 'cmf_ghost', name: '야광 유령', width: 1, depth: 1, heightUnits: 6, category: 'cmf', shape: 'cmf_fig', icon: '👻' },
+
+  // 11. 레고 레이서 (LEGO Racers) 10종 (F1·슈퍼카·몬스터트럭·바이크·드라이버·서킷!)
+  { id: 'racer_f1_red', name: '레드 F1 머신', width: 2, depth: 4, heightUnits: 3, category: 'racers', shape: 'racer_item', icon: '🏎️' },
+  { id: 'racer_super_blue', name: '블루 터보카', width: 2, depth: 4, heightUnits: 3, category: 'racers', shape: 'racer_item', icon: '🚙' },
+  { id: 'racer_rally_yellow', name: '옐로우 랠리카', width: 2, depth: 4, heightUnits: 3, category: 'racers', shape: 'racer_item', icon: '🚕' },
+  { id: 'racer_monster', name: '몬스터 트럭', width: 3, depth: 4, heightUnits: 5, category: 'racers', shape: 'racer_item', icon: '🚚' },
+  { id: 'racer_bike', name: '레이싱 바이크', width: 1, depth: 3, heightUnits: 3, category: 'racers', shape: 'racer_item', icon: '🏍️' },
+  { id: 'racer_police', name: '경찰 인터셉터', width: 2, depth: 4, heightUnits: 3, category: 'racers', shape: 'racer_item', icon: '🚓' },
+  { id: 'racer_driver_red', name: '레드 드라이버', width: 1, depth: 1, heightUnits: 6, category: 'racers', shape: 'racer_item', icon: '🏆' },
+  { id: 'racer_driver_blue', name: '블루 드라이버', width: 1, depth: 1, heightUnits: 6, category: 'racers', shape: 'racer_item', icon: '🏁' },
+  { id: 'racer_arch', name: '결승선 아치', width: 4, depth: 1, heightUnits: 6, category: 'racers', shape: 'racer_item', icon: '🚦' },
+  { id: 'racer_barrier', name: '서킷 배리어', width: 2, depth: 1, heightUnits: 2, category: 'racers', shape: 'racer_item', icon: '🚧' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
