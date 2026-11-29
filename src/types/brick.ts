@@ -24,8 +24,16 @@ export type ToolMode = 'build' | 'view' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 브릭 카테고리 (하단 7개 탭) */
-export type BrickCategory = 'basic' | 'plate' | 'slope' | 'special' | 'deco' | 'figure' | 'minecraft';
+/** 브릭 카테고리 (하단 8개 탭) */
+export type BrickCategory =
+  | 'basic'
+  | 'plate'
+  | 'slope'
+  | 'special'
+  | 'deco'
+  | 'figure'
+  | 'minecraft'
+  | 'hero';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
@@ -46,7 +54,8 @@ export type BrickShape =
   | 'console'  // 레트로 게임기/조종석 버튼 계기판
   | 'sign'     // 피자집/다이소/병원/경찰서용 입체 간판 블록
   | 'figure'   // 3D 레고 미니피규어
-  | 'mc_fig';  // 마인크래프트 레고 피규어·몹·TNT!
+  | 'mc_fig'   // 마인크래프트 레고 피규어·몹·TNT
+  | 'hero_fig'; // 슈퍼히어로 레고 미니피규어!
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
@@ -80,7 +89,7 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 7개 카테고리 탭 정보 */
+/** 하단 8개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
@@ -89,6 +98,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'deco', label: '꾸미기', emoji: '🌿' },
   { id: 'figure', label: '피규어', emoji: '🧑' },
   { id: 'minecraft', label: '마크 피규어', emoji: '🟩' },
+  { id: 'hero', label: '히어로', emoji: '🦸' },
 ];
 
 /** 총 31종 브릭 카탈로그 */
@@ -171,6 +181,18 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'mc_wither_skeleton', name: '위더 스켈레톤', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🦴' },
   { id: 'mc_iron_archer', name: '철갑옷 궁수', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🛡️' },
   { id: 'mc_tnt', name: 'TNT 폭탄', width: 2, depth: 2, heightUnits: 3, category: 'minecraft', shape: 'mc_fig', icon: '🧨' },
+
+  // 8. 슈퍼히어로 레고 미니피규어 10종!
+  { id: 'hero_falcon_cap', name: '팔콘 캡틴', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🦅' },
+  { id: 'hero_thor_storm', name: '번개 토르', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '⚡' },
+  { id: 'hero_panther', name: '블랙 팬서', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🐾' },
+  { id: 'hero_doom', name: '닥터 둠', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🟢' },
+  { id: 'hero_magic_doom', name: '그린 매직', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '💚' },
+  { id: 'hero_dark_axe', name: '다크 워리어', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🪓' },
+  { id: 'hero_dual_thor', name: '쌍무기 토르', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🔨' },
+  { id: 'hero_loki', name: '뿔투구 로키', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '👑' },
+  { id: 'hero_ironman', name: '아이언맨', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🔴' },
+  { id: 'hero_spiderman', name: '스파이더맨', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🕷️' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
