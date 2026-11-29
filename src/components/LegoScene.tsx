@@ -12,7 +12,9 @@ import {
   UNIT_HEIGHT,
 } from '../types/brick';
 import { findAvailableY, useBrickStore } from '../store/useBrickStore';
+import { getBlueprintById } from '../data/blueprints';
 import { LegoBrick } from './LegoBrick';
+import { BlueprintGuideBrick } from './BlueprintGuideBrick';
 
 /** 원터치 시점 버튼별 카메라 목표 위치 (앞/뒤/좌/우/위/기본) */
 const CAMERA_PRESETS: Record<CameraPreset, [number, number, number]> = {
@@ -158,6 +160,19 @@ const LegoWorld: React.FC = () => {
   const removeBrick = useBrickStore((s) => s.removeBrick);
   const pickBrick = useBrickStore((s) => s.pickBrick);
 
+  // 조립도 미션 상태 구독
+  const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
+  const currentStepIndex = useBrickStore((s) => s.currentStepIndex);
+  const missionCompleted = useBrickStore((s) => s.missionCompleted);
+  const placeCurrentMissionStep = useBrickStore((s) => s.placeCurrentMissionStep);
+
+  const activeBlueprint = getBlueprintById(activeBlueprintId);
+  const currentMissionStep =
+    activeBlueprint && !missionCompleted
+      ? activeBlueprint.steps[currentStepIndex] ?? null
+      : null;
+  const isMissionBuilding = Boolean(currentMissionStep);
+
   // PC 마우스 호버 시 반투명 미리보기(고스트 브릭) 위치 상태
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number; z: number } | null>(null);
   // 지우개 모드에서 가리킨 브릭 ID
@@ -206,7 +221,7 @@ const LegoWorld: React.FC = () => {
   const handleBoardPointerUp = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     if (!isShortTap(e)) return;
-    if (toolMode !== 'build') return;
+    if (toolMode !== 'build' || isMissionBuilding) return;
 
     const { x, y, z } = computeTargetGrid(e.point, e.face?.normal);
     placeBrick(x, z, y);
@@ -215,7 +230,7 @@ const LegoWorld: React.FC = () => {
   /** 바닥판 위 마우스 이동 시 반투명 미리보기 표시 (터치 기기에서는 불필요하므로 mouse일 때만) */
   const handleBoardPointerMove = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    if (toolMode !== 'build' || e.pointerType === 'touch') {
+    if (toolMode !== 'build' || isMissionBuilding || e.pointerType === 'touch') {
       if (ghostPos) setGhostPos(null);
       return;
     }
@@ -228,7 +243,7 @@ const LegoWorld: React.FC = () => {
     e.stopPropagation();
     if (!isShortTap(e)) return;
 
-    if (toolMode === 'view') return; // 구경 모드에서는 아무것도 바꾸지 않음
+    if (toolMode === 'view' || isMissionBuilding) return; // 구경 모드 또는 미션 진행 중에는 실수 방지
     if (toolMode === 'erase') {
       removeBrick(brick.id);
       setHoveredEraseId(null);
@@ -329,8 +344,16 @@ const LegoWorld: React.FC = () => {
         />
       ))}
 
-      {/* PC 마우스 호버 시 반투명 미리보기 브릭 */}
-      {ghostBrick && <LegoBrick brick={ghostBrick} isGhost />}
+      {/* 조립도 미션 진행 중일 때 반짝이는 3D 가이드 브릭 표시 */}
+      {currentMissionStep && (
+        <BlueprintGuideBrick
+          step={currentMissionStep}
+          onPlaceStep={placeCurrentMissionStep}
+        />
+      )}
+
+      {/* PC 마우스 호버 시 반투명 미리보기 브릭 (자유 조립 모드 전용) */}
+      {!isMissionBuilding && ghostBrick && <LegoBrick brick={ghostBrick} isGhost />}
     </>
   );
 };

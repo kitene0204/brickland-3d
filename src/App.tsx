@@ -4,6 +4,8 @@ import { TopBar } from './components/TopBar';
 import { ViewControls } from './components/ViewControls';
 import { ToolSidebar } from './components/ToolSidebar';
 import { BottomDock } from './components/BottomDock';
+import { MissionHud } from './components/MissionHud';
+import { MissionModal } from './components/MissionModal';
 import { useBrickStore } from './store/useBrickStore';
 
 /**
@@ -41,8 +43,14 @@ export function App() {
       {/* 360도 3D 레고 조립 스테이지 */}
       <LegoScene />
 
-      {/* 상단 툴바 (되돌리기, 360° 턴테이블 감상, 소리, 모두 치우기) */}
+      {/* 상단 툴바 (조립도 미션, 되돌리기, 360° 턴테이블 감상, 소리, 모두 치우기) */}
       <TopBar />
+
+      {/* 조립도 미션 진행 바 & 완성 축하 팝업 */}
+      <MissionHud />
+
+      {/* 10종 조립도 선택 팝업 모달 */}
+      <MissionModal />
 
       {/* 좌측 도구 모음 (조립 / 구경 / 지우개 / 복사 / 90° 회전) */}
       <ToolSidebar />

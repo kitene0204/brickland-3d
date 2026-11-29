@@ -7,6 +7,7 @@ import {
   Trash2,
   RefreshCw,
   Blocks,
+  BookOpen,
 } from 'lucide-react';
 import { useBrickStore } from '../store/useBrickStore';
 
@@ -26,6 +27,8 @@ export const TopBar: React.FC = () => {
   const toggleSound = useBrickStore((s) => s.toggleSound);
   const toggleAutoRotate = useBrickStore((s) => s.toggleAutoRotate);
   const clearAll = useBrickStore((s) => s.clearAll);
+  const openMissionModal = useBrickStore((s) => s.openMissionModal);
+  const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
 
   // 아이가 실수로 '다 치우기'를 눌렀을 때를 대비한 확인 팝업 상태
   const [confirmClear, setConfirmClear] = useState(false);
@@ -33,19 +36,35 @@ export const TopBar: React.FC = () => {
   return (
     <>
       <header className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-3 py-3 sm:px-5">
-        {/* 왼쪽: 로고 및 현재 조립한 브릭 개수 */}
-        <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl bg-white/90 px-3.5 py-2 shadow-lg backdrop-blur-md border-2 border-white">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-sm">
-            <Blocks className="h-5 w-5" />
+        {/* 왼쪽: 로고 + 조립도 미션 버튼 */}
+        <div className="pointer-events-auto flex items-center gap-2">
+          <div className="flex items-center gap-2.5 rounded-2xl bg-white/90 px-3.5 py-2 shadow-lg backdrop-blur-md border-2 border-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-sm">
+              <Blocks className="h-5 w-5" />
+            </div>
+            <div className="leading-tight">
+              <h1 className="text-base font-extrabold tracking-tight text-slate-800 sm:text-lg">
+                브릭랜드 <span className="text-sky-600">3D</span>
+              </h1>
+              <p className="text-xs font-bold text-slate-500">
+                내 브릭 <span className="text-orange-500">{brickCount}</span>개
+              </p>
+            </div>
           </div>
-          <div className="leading-tight">
-            <h1 className="text-base font-extrabold tracking-tight text-slate-800 sm:text-lg">
-              브릭랜드 <span className="text-sky-600">3D</span>
-            </h1>
-            <p className="text-xs font-bold text-slate-500">
-              내 브릭 <span className="text-orange-500">{brickCount}</span>개
-            </p>
-          </div>
+
+          {/* 큼직한 조립도 미션 열기 버튼 */}
+          <button
+            type="button"
+            onClick={openMissionModal}
+            className={`flex h-13 items-center gap-2 rounded-2xl px-4 text-sm font-extrabold shadow-lg transition active:scale-95 border-2 border-white ${
+              activeBlueprintId
+                ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white'
+                : 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white hover:brightness-105'
+            }`}
+          >
+            <BookOpen className="h-5 w-5" />
+            <span>조립도 미션</span>
+          </button>
         </div>
 
         {/* 오른쪽: 아이패드에서 누르기 편한 큼직한 액션 버튼들 */}

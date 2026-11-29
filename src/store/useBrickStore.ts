@@ -8,10 +8,18 @@ import {
   type PlacedBrick,
   type ToolMode,
 } from '../types/brick';
-import { playDeleteSound, playRotateSound, playSnapSound } from '../utils/sound';
+import { getBlueprintById } from '../data/blueprints';
+import {
+  playDeleteSound,
+  playRotateSound,
+  playSnapSound,
+  playStepSuccessSound,
+  playVictoryFanfare,
+} from '../utils/sound';
 
-// 브라우저(아이패드 포함)에 아이의 작품을 자동 저장할 때 사용하는 키 이름
+// 브라우저(아이패드 포함)에 아이의 작품과 클리어한 도장을 자동 저장하는 키 이름
 const STORAGE_KEY = 'brickland_3d_current_build_v1';
+const COMPLETED_KEY = 'brickland_3d_completed_missions_v1';
 const MAX_HISTORY = 50;
 
 /** 저장된 브릭 데이터를 안전하게 불러오는 함수 */
@@ -26,12 +34,33 @@ function loadSavedBricks(): PlacedBrick[] {
   }
 }
 
+/** 클리어한 도안 ID 목록을 불러오는 함수 */
+function loadCompletedBlueprints(): string[] {
+  try {
+    const raw = localStorage.getItem(COMPLETED_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 /** 현재 브릭 목록을 브라우저에 자동 저장하는 함수 */
 function saveBricks(bricks: PlacedBrick[]) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(bricks));
   } catch {
     // 저장 공간 부족 등 예외 발생 시 앱이 멈추지 않도록 무시
+  }
+}
+
+/** 클리어한 도안 목록을 브라우저에 저장하는 함수 */
+function saveCompletedBlueprints(ids: string[]) {
+  try {
+    localStorage.setItem(COMPLETED_KEY, JSON.stringify(ids));
+  } catch {
+    // 무시
   }
 }
 
@@ -57,7 +86,6 @@ export function findAvailableY(
   preferredMinY = 0
 ): number {
   let y = Math.max(0, preferredMinY);
-  // 최대 60층까지 빈 자리를 찾아 위로 올립니다
   for (let attempt = 0; attempt < 60; attempt++) {
     const candidate = { x, y, z, w, h, d };
     let conflictTop = -1;
@@ -79,7 +107,7 @@ export function findAvailableY(
     }
 
     if (conflictTop === -1) {
-      return y; // 겹치는 브릭이 없으므로 이 높이에 놓을 수 있습니다!
+      return y;
     }
     y = conflictTop;
   }
@@ -88,8 +116,8 @@ export function findAvailableY(
 
 interface BrickStoreState {
   bricks: PlacedBrick[];
-  past: PlacedBrick[][];    // 되돌리기(Undo) 기록
-  future: PlacedBrick[][];  // 다시 실행(Redo) 기록
+  past: PlacedBrick[][];
+  future: PlacedBrick[][];
 
   selectedTypeId: string;
   selectedColor: string;
@@ -98,11 +126,18 @@ interface BrickStoreState {
   toolMode: ToolMode;
 
   soundEnabled: boolean;
-  autoRotate: boolean;      // 턴테이블 360도 자동 회전 감상 모드
+  autoRotate: boolean;
   cameraPreset: CameraPreset;
-  cameraTrigger: number;    // 같은 시점 버튼을 다시 눌러도 카메라가 이동하도록 카운터 사용
+  cameraTrigger: number;
 
-  // 액션(기능) 함수들
+  // 조립도 미션 관련 상태
+  missionModalOpen: boolean;
+  activeBlueprintId: string | null;
+  currentStepIndex: number;
+  missionCompleted: boolean;
+  completedBlueprints: string[];
+
+  // 기본 조립 액션
   selectBrickType: (typeId: string) => void;
   selectColor: (hex: string, isTransparent?: boolean) => void;
   rotateBrick: () => void;
@@ -116,6 +151,13 @@ interface BrickStoreState {
   toggleSound: () => void;
   toggleAutoRotate: () => void;
   setCameraPreset: (preset: CameraPreset) => void;
+
+  // 조립도 미션 액션
+  openMissionModal: () => void;
+  closeMissionModal: () => void;
+  startMission: (blueprintId: string) => void;
+  placeCurrentMissionStep: () => void;
+  exitMission: () => void;
 }
 
 export const useBrickStore = create<BrickStoreState>((set, get) => ({
@@ -124,7 +166,7 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   future: [],
 
   selectedTypeId: '2x4',
-  selectedColor: BRICK_COLORS[0].hex, // 기본 빨간색
+  selectedColor: BRICK_COLORS[0].hex,
   selectedTransparent: false,
   rotation: 0,
   toolMode: 'build',
@@ -134,10 +176,16 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   cameraPreset: 'default',
   cameraTrigger: 0,
 
+  missionModalOpen: false,
+  activeBlueprintId: null,
+  currentStepIndex: 0,
+  missionCompleted: false,
+  completedBlueprints: loadCompletedBlueprints(),
+
   selectBrickType: (typeId) =>
     set({
       selectedTypeId: typeId,
-      toolMode: 'build', // 브릭을 고르면 자동으로 조립 모드로 전환
+      toolMode: 'build',
     }),
 
   selectColor: (hex, isTransparent = false) =>
@@ -160,7 +208,6 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     const type = getBrickType(selectedTypeId);
     const { w, d, h } = getRotatedSize(type, rotation);
 
-    // 브릭이 바닥판(0 ~ BOARD_SIZE) 바깥으로 삐져나가지 않도록 자동 보정
     const x = Math.max(0, Math.min(BOARD_SIZE - w, Math.round(rawX)));
     const z = Math.max(0, Math.min(BOARD_SIZE - d, Math.round(rawZ)));
     const y = findAvailableY(bricks, x, z, w, h, d, preferredMinY);
@@ -219,7 +266,7 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   },
 
   undo: () => {
-    const { past, bricks, future, soundEnabled } = get();
+    const { past, bricks, future, soundEnabled, activeBlueprintId, currentStepIndex } = get();
     if (past.length === 0) return;
     const previous = past[past.length - 1];
     const nextPast = past.slice(0, -1);
@@ -227,10 +274,18 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     playDeleteSound(soundEnabled);
     saveBricks(previous);
 
+    // 미션 도중 되돌리기를 누르면 단계도 한 칸 뒤로 안전하게 맞춰줍니다
+    let nextStep = currentStepIndex;
+    if (activeBlueprintId && currentStepIndex > 0) {
+      nextStep = Math.max(0, currentStepIndex - 1);
+    }
+
     set({
       bricks: previous,
       past: nextPast,
       future: [bricks, ...future].slice(0, MAX_HISTORY),
+      currentStepIndex: nextStep,
+      missionCompleted: false,
     });
   },
 
@@ -261,6 +316,9 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       bricks: [],
       past: [...past.slice(-(MAX_HISTORY - 1)), bricks],
       future: [],
+      activeBlueprintId: null,
+      currentStepIndex: 0,
+      missionCompleted: false,
     });
   },
 
@@ -271,7 +329,121 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   setCameraPreset: (preset) =>
     set((state) => ({
       cameraPreset: preset,
-      autoRotate: false, // 특정 각도를 직접 선택하면 자동 회전을 잠시 멈춤
+      autoRotate: false,
       cameraTrigger: state.cameraTrigger + 1,
     })),
+
+  // --- 조립도 미션 관련 액션들 ---
+  openMissionModal: () => set({ missionModalOpen: true }),
+  closeMissionModal: () => set({ missionModalOpen: false }),
+
+  startMission: (blueprintId) => {
+    const blueprint = getBlueprintById(blueprintId);
+    if (!blueprint || blueprint.steps.length === 0) return;
+
+    const firstStep = blueprint.steps[0];
+    const { bricks, past, cameraTrigger } = get();
+
+    // 이전 자유 창작물이 있었다면 Undo로 복구할 수 있게 기록에 남겨둡니다
+    const nextPast = bricks.length > 0 ? [...past.slice(-(MAX_HISTORY - 1)), bricks] : past;
+    saveBricks([]);
+
+    set({
+      bricks: [],
+      past: nextPast,
+      future: [],
+      missionModalOpen: false,
+      activeBlueprintId: blueprint.id,
+      currentStepIndex: 0,
+      missionCompleted: false,
+      autoRotate: false,
+      // 첫 번째 단계에 필요한 브릭 모양·색상·회전을 자동으로 준비해 줍니다!
+      selectedTypeId: firstStep.typeId,
+      selectedColor: firstStep.color,
+      selectedTransparent: Boolean(firstStep.isTransparent),
+      rotation: firstStep.rotation,
+      toolMode: 'build',
+      cameraPreset: 'default',
+      cameraTrigger: cameraTrigger + 1,
+    });
+  },
+
+  placeCurrentMissionStep: () => {
+    const {
+      activeBlueprintId,
+      currentStepIndex,
+      missionCompleted,
+      bricks,
+      past,
+      soundEnabled,
+      completedBlueprints,
+    } = get();
+
+    const blueprint = getBlueprintById(activeBlueprintId);
+    if (!blueprint || missionCompleted) return;
+
+    const step = blueprint.steps[currentStepIndex];
+    if (!step) return;
+
+    // 현재 단계의 정확한 위치에 브릭을 끼웁니다
+    const newBrick: PlacedBrick = {
+      id: `mission_${blueprint.id}_${currentStepIndex}_${Date.now()}`,
+      typeId: step.typeId,
+      x: step.x,
+      y: step.y,
+      z: step.z,
+      rotation: step.rotation,
+      color: step.color,
+      isTransparent: step.isTransparent,
+    };
+
+    const nextBricks = [...bricks, newBrick];
+    const nextPast = [...past.slice(-(MAX_HISTORY - 1)), bricks];
+    const nextIndex = currentStepIndex + 1;
+    const isFinished = nextIndex >= blueprint.steps.length;
+
+    saveBricks(nextBricks);
+
+    if (isFinished) {
+      // 모든 단계 완성! 축하 팡파르 + 360도 턴테이블 자동 회전 + 완성 도장 저장!
+      playVictoryFanfare(soundEnabled);
+      const nextCompleted = completedBlueprints.includes(blueprint.id)
+        ? completedBlueprints
+        : [...completedBlueprints, blueprint.id];
+      saveCompletedBlueprints(nextCompleted);
+
+      set({
+        bricks: nextBricks,
+        past: nextPast,
+        future: [],
+        currentStepIndex: nextIndex,
+        missionCompleted: true,
+        completedBlueprints: nextCompleted,
+        autoRotate: true,
+      });
+    } else {
+      // 다음 단계로 자동 이동 & 다음 브릭 자동 준비!
+      playStepSuccessSound(soundEnabled);
+      const nextStep = blueprint.steps[nextIndex];
+      set({
+        bricks: nextBricks,
+        past: nextPast,
+        future: [],
+        currentStepIndex: nextIndex,
+        selectedTypeId: nextStep.typeId,
+        selectedColor: nextStep.color,
+        selectedTransparent: Boolean(nextStep.isTransparent),
+        rotation: nextStep.rotation,
+        toolMode: 'build',
+      });
+    }
+  },
+
+  exitMission: () =>
+    set({
+      activeBlueprintId: null,
+      currentStepIndex: 0,
+      missionCompleted: false,
+      autoRotate: false,
+    }),
 }));
