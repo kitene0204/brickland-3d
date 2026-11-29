@@ -1,7 +1,9 @@
 // ============================================================================
-// 브릭랜드 3D — 아드님 맞춤 7대 테마 10종 조립도(도안) 데이터
+// 브릭랜드 3D — 아드님 맞춤 12개 테마 61종 조립도(도안) 데이터
 // 각 단계(step)는 바닥(y=0)부터 위로 차곡차곡 겹치지 않게 설계되었습니다.
 // ============================================================================
+
+import { EXTRA_BLUEPRINTS } from './extraBlueprints';
 
 export interface BlueprintStep {
   typeId: string;
@@ -1563,6 +1565,7 @@ export const BLUEPRINTS: Blueprint[] = [
       { typeId: 'cmf_skater', x: 7, y: 0, z: 11, rotation: 0, color: C.sky, hint: '구경하는 스케이터까지 놓으면 스트리트 레이싱 완성!' },
     ],
   },
+  ...EXTRA_BLUEPRINTS,
 ];
 
 /** ID로 조립도 정보를 찾는 도우미 함수 */
