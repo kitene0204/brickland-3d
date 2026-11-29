@@ -8,6 +8,7 @@ import {
   type BrickType,
   getBrickType,
 } from '../types/brick';
+import { SPECIAL_REWARD_COLORS } from '../data/dailyChallenges';
 import { useBrickStore } from '../store/useBrickStore';
 
 /**
@@ -65,13 +66,15 @@ const BrickMiniIcon: React.FC<{
 /**
  * 우측 브릭·피규어 사이드바
  * 아이패드에서 중앙 3D 조립 공간을 전혀 가리지 않도록 오른쪽에 세로 패널로 배치했습니다.
- * '▶ 접기 / ◀ 브릭함 열기' 버튼으로 필요할 때 쏙 접어둘 수도 있습니다.
+ * 보상 상자에서 해금한 스페셜 컬러(황금·실버·야광)도 색상 팔레트에 반짝이며 추가됩니다!
  */
 export const BottomDock: React.FC = () => {
   const selectedTypeId = useBrickStore((s) => s.selectedTypeId);
   const selectedColor = useBrickStore((s) => s.selectedColor);
   const selectedTransparent = useBrickStore((s) => s.selectedTransparent);
   const toolMode = useBrickStore((s) => s.toolMode);
+  const playMode = useBrickStore((s) => s.playMode);
+  const unlockedRewards = useBrickStore((s) => s.unlockedRewards);
 
   const selectBrickType = useBrickStore((s) => s.selectBrickType);
   const selectColor = useBrickStore((s) => s.selectColor);
@@ -88,7 +91,11 @@ export const BottomDock: React.FC = () => {
     }
   }, [selectedTypeId]);
 
+  // 플레이 모드(운전·로켓발사·걷기·무너뜨리기) 중에는 브릭함을 숨겨 화면을 넓게 씁니다!
+  if (playMode !== 'none') return null;
+
   const visibleBricks = BRICK_CATALOG.filter((b) => b.category === activeCategory);
+  const unlockedSpecials = SPECIAL_REWARD_COLORS.filter((c) => unlockedRewards.includes(c.id));
 
   // 접힌 상태: 오른쪽 하단에 작은 알약 버튼만 남겨 3D 공간 100% 확보!
   if (dockCollapsed) {
@@ -149,40 +156,71 @@ export const BottomDock: React.FC = () => {
         </button>
       </div>
 
-      {/* 색상 팔레트 (토글 시 5열 그리드로 깔끔하게 표시) */}
+      {/* 색상 팔레트 (해금된 스페셜 메탈릭/야광 컬러 + 기본 15색) */}
       {colorOpen && (
-        <div className="grid grid-cols-5 gap-1.5 border-b border-slate-100 py-2">
-          {BRICK_COLORS.map((c) => {
-            const isSelected =
-              selectedColor === c.hex &&
-              Boolean(selectedTransparent) === Boolean(c.isTransparent);
+        <div className="border-b border-slate-100 py-2">
+          {unlockedSpecials.length > 0 && (
+            <div className="mb-2 rounded-xl bg-amber-50/90 p-1.5">
+              <p className="mb-1 px-1 text-[10px] font-extrabold text-amber-700">
+                ✨ 해금된 스페셜 컬러
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {unlockedSpecials.map((sc) => {
+                  const isSelected = selectedColor.toLowerCase() === sc.hex.toLowerCase() && !selectedTransparent;
+                  return (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      onClick={() => selectColor(sc.hex, false)}
+                      title={sc.name}
+                      className={`relative flex h-8 w-8 items-center justify-center rounded-full border-2 transition active:scale-90 ${
+                        isSelected
+                          ? 'scale-110 border-slate-900 ring-3 ring-amber-400 shadow-md'
+                          : 'border-amber-300 hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: sc.hex }}
+                    >
+                      <span className="text-xs drop-shadow">{sc.emoji}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => selectColor(c.hex, c.isTransparent)}
-                title={c.name}
-                className={`relative mx-auto flex h-8 w-8 items-center justify-center rounded-full border-2 transition active:scale-90 ${
-                  isSelected
-                    ? 'scale-110 border-slate-900 ring-3 ring-sky-300 shadow-md'
-                    : 'border-slate-300 hover:scale-105'
-                }`}
-                style={{
-                  backgroundColor: c.hex,
-                  opacity: c.isTransparent ? 0.75 : 1,
-                }}
-              >
-                {c.isTransparent && (
-                  <Sparkles className="h-3.5 w-3.5 text-white drop-shadow" />
-                )}
-              </button>
-            );
-          })}
+          <div className="grid grid-cols-5 gap-1.5">
+            {BRICK_COLORS.map((c) => {
+              const isSelected =
+                selectedColor === c.hex &&
+                Boolean(selectedTransparent) === Boolean(c.isTransparent);
+
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => selectColor(c.hex, c.isTransparent)}
+                  title={c.name}
+                  className={`relative mx-auto flex h-8 w-8 items-center justify-center rounded-full border-2 transition active:scale-90 ${
+                    isSelected
+                      ? 'scale-110 border-slate-900 ring-3 ring-sky-300 shadow-md'
+                      : 'border-slate-300 hover:scale-105'
+                  }`}
+                  style={{
+                    backgroundColor: c.hex,
+                    opacity: c.isTransparent ? 0.75 : 1,
+                  }}
+                >
+                  {c.isTransparent && (
+                    <Sparkles className="h-3.5 w-3.5 text-white drop-shadow" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* 13개 브릭·피규어 카테고리 탭 (한눈에 다 보이는 컴팩트 그리드) */}
+      {/* 13개 브릭·피규어 카테고리 탭 */}
       <div className="flex flex-wrap gap-1 border-b border-slate-100 py-2">
         {BRICK_CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
@@ -204,7 +242,7 @@ export const BottomDock: React.FC = () => {
         })}
       </div>
 
-      {/* 선택된 카테고리의 브릭·피규어 목록 (세로 스크롤 2~3열 그리드!) */}
+      {/* 선택된 카테고리의 브릭·피규어 목록 */}
       <div className="no-scrollbar mt-2 grid flex-1 grid-cols-2 content-start gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-3">
         {visibleBricks.map((brick) => {
           const isSelected = selectedTypeId === brick.id && toolMode === 'build';

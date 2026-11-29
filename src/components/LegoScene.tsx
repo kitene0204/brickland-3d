@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
@@ -8,14 +8,18 @@ import {
   getBrickType,
   getRotatedSize,
   type PlacedBrick,
+  type PlayMode,
+  type SceneBackground,
   UNIT_HEIGHT,
 } from '../types/brick';
 import { findAvailableY, useBrickStore } from '../store/useBrickStore';
 import { getBlueprintById } from '../data/blueprints';
 import { LegoBrick } from './LegoBrick';
 import { BlueprintGuideBrick } from './BlueprintGuideBrick';
+import { Fireworks3D } from './Fireworks3D';
+import { playInputState } from './PlayController';
 
-/** 바닥판 크기(16/24/32)에 따라 카메라 거리를 알맞게 계산하는 도우미 함수 */
+/** 바닥판 크기(16/24/32/48/64)에 따라 카메라 거리를 알맞게 계산하는 도우미 함수 */
 function getCameraPositionForPreset(preset: CameraPreset, boardSize: number): [number, number, number] {
   const scale = boardSize / 16; // 16->1.0, 24->1.5, 32->2.0
   switch (preset) {
@@ -34,6 +38,53 @@ function getCameraPositionForPreset(preset: CameraPreset, boardSize: number): [n
     case 'default':
     default:
       return [15 * scale, 14 * scale, 15 * scale];
+  }
+}
+
+/** 4종 사진/배경 테마별 색상 및 조명 설정 */
+function getBackgroundConfig(bg: SceneBackground) {
+  switch (bg) {
+    case 'space':
+      return {
+        color: '#070B1E',
+        ambient: 0.45,
+        hemiSky: '#818CF8',
+        hemiGround: '#1E1B4B',
+        hemiIntensity: 0.35,
+        dirIntensity: 1.05,
+        showStars: true,
+      };
+    case 'ocean':
+      return {
+        color: '#0EA5E9',
+        ambient: 0.72,
+        hemiSky: '#E0F2FE',
+        hemiGround: '#0284C7',
+        hemiIntensity: 0.55,
+        dirIntensity: 1.1,
+        showStars: false,
+      };
+    case 'night':
+      return {
+        color: '#0F172A',
+        ambient: 0.35,
+        hemiSky: '#6366F1',
+        hemiGround: '#0F172A',
+        hemiIntensity: 0.3,
+        dirIntensity: 0.75,
+        showStars: true,
+      };
+    case 'sky':
+    default:
+      return {
+        color: '#DFF2FF',
+        ambient: 0.75,
+        hemiSky: '#FFFFFF',
+        hemiGround: '#B2DFDB',
+        hemiIntensity: 0.45,
+        dirIntensity: 1.15,
+        showStars: false,
+      };
   }
 }
 
@@ -108,8 +159,8 @@ const CameraRig: React.FC = () => {
 };
 
 /**
- * 가변 크기(16×16 / 24×24 / 32×32) 초록색 레고 바닥판
- * InstancedMesh를 사용해 32×32(돌기 1,024개)도 아이패드에서 부드럽게 60fps로 렌더링됩니다!
+ * 가변 크기(16×16 ~ 64×64) 초록색 레고 바닥판
+ * InstancedMesh를 사용해 돌기가 많아도 아이패드에서 부드럽게 60fps로 렌더링됩니다!
  */
 const LegoBaseplate: React.FC<{
   boardSize: number;
@@ -158,7 +209,7 @@ const LegoBaseplate: React.FC<{
         <meshStandardMaterial color="#388E3C" roughness={0.5} />
       </mesh>
 
-      {/* 바닥판 위 레고 스터드 돌기들 (48x48, 64x64에서도 가볍게 세그먼트 최적화!) */}
+      {/* 바닥판 위 레고 스터드 돌기들 */}
       <instancedMesh
         key={boardSize}
         ref={studMeshRef}
@@ -173,8 +224,298 @@ const LegoBaseplate: React.FC<{
   );
 };
 
+interface SmashPhysics {
+  vx: number;
+  vy: number;
+  vz: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  px: number;
+  py: number;
+  pz: number;
+  rotX: number;
+  rotY: number;
+  rotZ: number;
+}
+
 /**
- * 실제 브릭 조립·삭제·미리보기·조립도 가이드를 처리하는 3D 월드 내부 컴포넌트
+ * 플레이 모드(운전 / 로켓 발사 / 공룡 걷기 / 대포알 무너뜨리기) 3D 애니메이션을 담당하는 브릭 그룹 래퍼!
+ * 평상시(playMode === 'none')에는 모든 변환을 (0, 0, 0)으로 유지해 정확한 조립이 가능합니다.
+ */
+const PlayableBricksGroup: React.FC<{
+  bricks: PlacedBrick[];
+  boardSize: number;
+  playMode: PlayMode;
+  toolMode: string;
+  hoveredEraseId: string | null;
+  onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
+  onBrickPointerUp: (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => void;
+  onBrickPointerMove: (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => void;
+  onBrickPointerOut: (brickId: string) => void;
+}> = ({
+  bricks,
+  boardSize,
+  playMode,
+  toolMode,
+  hoveredEraseId,
+  onPointerDown,
+  onBrickPointerUp,
+  onBrickPointerMove,
+  onBrickPointerOut,
+}) => {
+  const buildGroupRef = useRef<THREE.Group>(null);
+  const brickWrapperRefs = useRef<(THREE.Group | null)[]>([]);
+  const flameRef = useRef<THREE.Group>(null);
+  const cannonBallRef = useRef<THREE.Mesh>(null);
+
+  // 플레이 모드 물리/애니메이션 내부 상태 (리렌더링 없이 60fps 부드럽게 갱신)
+  const lastResetRef = useRef(playInputState.resetSignal);
+  const driveStateRef = useRef({ x: 0, z: 0, yaw: 0 });
+  const rocketTimeRef = useRef(0);
+  const walkTimeRef = useRef(0);
+  const smashActiveRef = useRef(false);
+  const cannonProgressRef = useRef(0);
+  const smashDataRef = useRef<SmashPhysics[]>([]);
+
+  // 모든 브릭과 그룹을 처음 자리로 즉시 원상 복구하는 함수
+  const resetAllTransforms = () => {
+    driveStateRef.current = { x: 0, z: 0, yaw: 0 };
+    rocketTimeRef.current = 0;
+    walkTimeRef.current = 0;
+    smashActiveRef.current = false;
+    cannonProgressRef.current = 0;
+    smashDataRef.current = [];
+
+    if (buildGroupRef.current) {
+      buildGroupRef.current.position.set(0, 0, 0);
+      buildGroupRef.current.rotation.set(0, 0, 0);
+    }
+    brickWrapperRefs.current.forEach((g) => {
+      if (g) {
+        g.position.set(0, 0, 0);
+        g.rotation.set(0, 0, 0);
+      }
+    });
+    if (flameRef.current) {
+      flameRef.current.visible = false;
+    }
+    if (cannonBallRef.current) {
+      cannonBallRef.current.visible = false;
+    }
+  };
+
+  // playMode가 바뀔 때마다 위치 초기화
+  useEffect(() => {
+    resetAllTransforms();
+  }, [playMode]);
+
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+
+    // 사용자가 '처음 위치로' 또는 '마법 복구' 버튼을 눌렀을 때
+    if (lastResetRef.current !== playInputState.resetSignal) {
+      lastResetRef.current = playInputState.resetSignal;
+      resetAllTransforms();
+    }
+
+    if (!buildGroupRef.current) return;
+
+    // 0) 평상시 조립 모드
+    if (playMode === 'none') {
+      return;
+    }
+
+    // 1) 🚗 자동차 운전하기 모드
+    if (playMode === 'drive') {
+      const ds = driveStateRef.current;
+      const turnSpeed = 2.4;
+      const moveSpeed = 9.5;
+      if (playInputState.left) ds.yaw += turnSpeed * dt;
+      if (playInputState.right) ds.yaw -= turnSpeed * dt;
+
+      let forwardDir = 0;
+      if (playInputState.forward) forwardDir += 1;
+      if (playInputState.backward) forwardDir -= 1;
+
+      if (forwardDir !== 0) {
+        ds.x += Math.sin(ds.yaw) * forwardDir * moveSpeed * dt;
+        ds.z += Math.cos(ds.yaw) * forwardDir * moveSpeed * dt;
+        const limit = boardSize * 0.55;
+        ds.x = Math.max(-limit, Math.min(limit, ds.x));
+        ds.z = Math.max(-limit, Math.min(limit, ds.z));
+      }
+
+      const engineBounce = forwardDir !== 0 ? Math.abs(Math.sin(performance.now() * 0.02)) * 0.12 : 0;
+      buildGroupRef.current.position.set(ds.x, engineBounce, ds.z);
+      buildGroupRef.current.rotation.set(0, ds.yaw, 0);
+      return;
+    }
+
+    // 2) 🚀 로켓 발사 모드
+    if (playMode === 'rocket') {
+      if (playInputState.rocketLaunched) {
+        rocketTimeRef.current += dt;
+        const t = rocketTimeRef.current;
+        if (flameRef.current) {
+          flameRef.current.visible = true;
+          const flicker = 0.85 + Math.sin(t * 45) * 0.25;
+          flameRef.current.scale.set(1, flicker * (1 + Math.min(t, 1.5)), 1);
+        }
+        if (t < 0.7) {
+          // 발사 직전 부르르 진동!
+          const shake = (Math.random() - 0.5) * 0.28;
+          buildGroupRef.current.position.set(shake, 0, (Math.random() - 0.5) * 0.28);
+        } else {
+          // 하늘 높이 가속 발사!
+          const flyT = t - 0.7;
+          const height = Math.min(85, flyT * flyT * 11);
+          const wobble = Math.sin(flyT * 18) * 0.08;
+          buildGroupRef.current.position.set(wobble, height, 0);
+        }
+      } else {
+        rocketTimeRef.current = 0;
+        buildGroupRef.current.position.set(0, 0, 0);
+        if (flameRef.current) flameRef.current.visible = false;
+      }
+      return;
+    }
+
+    // 3) 🦕 공룡/로봇 걷기 모드
+    if (playMode === 'walk') {
+      walkTimeRef.current += dt;
+      const t = walkTimeRef.current;
+      const radius = Math.min(boardSize * 0.22, 4.5);
+      const angle = t * 0.85;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const hop = Math.abs(Math.sin(t * 6)) * 0.75;
+      const tilt = Math.sin(t * 6) * 0.09;
+
+      buildGroupRef.current.position.set(x, hop, z);
+      buildGroupRef.current.rotation.set(0, -angle, tilt);
+      return;
+    }
+
+    // 4) 💥 대포알 무너뜨리기 모드
+    if (playMode === 'smash') {
+      if (playInputState.smashTriggered) {
+        if (!smashActiveRef.current) {
+          smashActiveRef.current = true;
+          cannonProgressRef.current = 0;
+          // 각 브릭마다 신나는 폭발 속도 벡터 생성!
+          smashDataRef.current = bricks.map(() => {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 4 + Math.random() * 10;
+            return {
+              vx: Math.cos(angle) * speed,
+              vy: 4.5 + Math.random() * 9,
+              vz: Math.sin(angle) * speed,
+              rx: (Math.random() - 0.5) * 9,
+              ry: (Math.random() - 0.5) * 9,
+              rz: (Math.random() - 0.5) * 9,
+              px: 0,
+              py: 0,
+              pz: 0,
+              rotX: 0,
+              rotY: 0,
+              rotZ: 0,
+            };
+          });
+        }
+
+        // 거대한 검은 대포알이 정면에서 쾅 날아오는 연출
+        cannonProgressRef.current += dt * 3.2;
+        if (cannonBallRef.current) {
+          if (cannonProgressRef.current < 1.8) {
+            cannonBallRef.current.visible = true;
+            const zPos = 22 - cannonProgressRef.current * 24;
+            cannonBallRef.current.position.set(0, 3.2, zPos);
+          } else {
+            cannonBallRef.current.visible = false;
+          }
+        }
+
+        // 대포알이 작품에 닿은 순간(0.65초 경과) 브릭들이 사방팔방 와르르!
+        if (cannonProgressRef.current >= 0.65) {
+          smashDataRef.current.forEach((p, idx) => {
+            const g = brickWrapperRefs.current[idx];
+            if (!g) return;
+
+            p.vy -= 18 * dt; // 중력
+            p.px += p.vx * dt;
+            p.py += p.vy * dt;
+            p.pz += p.vz * dt;
+
+            // 바닥에 닿으면 통통 튕기며 마찰로 감속
+            if (p.py < -0.5) {
+              p.py = -0.5;
+              p.vy = -p.vy * 0.42;
+              p.vx *= 0.78;
+              p.vz *= 0.78;
+              p.rx *= 0.75;
+              p.ry *= 0.75;
+              p.rz *= 0.75;
+            }
+
+            p.rotX += p.rx * dt;
+            p.rotY += p.ry * dt;
+            p.rotZ += p.rz * dt;
+
+            g.position.set(p.px, p.py, p.pz);
+            g.rotation.set(p.rotX, p.rotY, p.rotZ);
+          });
+        }
+      }
+    }
+  });
+
+  return (
+    <>
+      <group ref={buildGroupRef}>
+        {bricks.map((brick, idx) => (
+          <group
+            key={brick.id}
+            ref={(el) => {
+              brickWrapperRefs.current[idx] = el;
+            }}
+          >
+            <LegoBrick
+              brick={brick}
+              boardSize={boardSize}
+              isEraseHover={playMode === 'none' && toolMode === 'erase' && hoveredEraseId === brick.id}
+              onPointerDown={onPointerDown}
+              onPointerUp={(e) => onBrickPointerUp(brick, e)}
+              onPointerMove={(e) => onBrickPointerMove(brick, e)}
+              onPointerOut={() => onBrickPointerOut(brick.id)}
+            />
+          </group>
+        ))}
+
+        {/* 로켓 발사 모드 전용 불꽃 추진기 연출 */}
+        <group ref={flameRef} position={[0, -0.8, 0]} visible={false}>
+          <mesh rotation={[Math.PI, 0, 0]} position={[0, -0.9, 0]}>
+            <coneGeometry args={[1.6, 3.8, 12]} />
+            <meshBasicMaterial color="#F97316" transparent opacity={0.9} />
+          </mesh>
+          <mesh rotation={[Math.PI, 0, 0]} position={[0, -0.5, 0]}>
+            <coneGeometry args={[0.95, 2.4, 12]} />
+            <meshBasicMaterial color="#FEF08A" transparent opacity={0.95} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* 무너뜨리기 모드 전용 거대 대포알 */}
+      <mesh ref={cannonBallRef} visible={false} castShadow>
+        <sphereGeometry args={[1.4, 24, 24]} />
+        <meshStandardMaterial color="#1E293B" metalness={0.85} roughness={0.25} />
+      </mesh>
+    </>
+  );
+};
+
+/**
+ * 실제 브릭 조립·삭제·미리보기·조립도 가이드·배경 테마·3D 폭죽을 처리하는 3D 월드 내부 컴포넌트
  */
 const LegoWorld: React.FC = () => {
   const boardSize = useBrickStore((s) => s.boardSize);
@@ -184,21 +525,26 @@ const LegoWorld: React.FC = () => {
   const selectedTransparent = useBrickStore((s) => s.selectedTransparent);
   const rotation = useBrickStore((s) => s.rotation);
   const toolMode = useBrickStore((s) => s.toolMode);
+  const sceneBackground = useBrickStore((s) => s.sceneBackground);
+  const playMode = useBrickStore((s) => s.playMode);
   const placeBrick = useBrickStore((s) => s.placeBrick);
   const removeBrick = useBrickStore((s) => s.removeBrick);
   const pickBrick = useBrickStore((s) => s.pickBrick);
 
   const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
+  const customBlueprint = useBrickStore((s) => s.customBlueprint);
   const currentStepIndex = useBrickStore((s) => s.currentStepIndex);
   const missionCompleted = useBrickStore((s) => s.missionCompleted);
   const placeCurrentMissionStep = useBrickStore((s) => s.placeCurrentMissionStep);
 
-  const activeBlueprint = getBlueprintById(activeBlueprintId);
+  // 기본 조립도 또는 전시실 '내 조립도'를 모두 지원!
+  const activeBlueprint = customBlueprint ?? getBlueprintById(activeBlueprintId);
   const currentMissionStep =
     activeBlueprint && !missionCompleted
       ? activeBlueprint.steps[currentStepIndex] ?? null
       : null;
   const isMissionBuilding = Boolean(currentMissionStep);
+  const isPlaying = playMode !== 'none';
 
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number; z: number } | null>(null);
   const [hoveredEraseId, setHoveredEraseId] = useState<string | null>(null);
@@ -241,7 +587,7 @@ const LegoWorld: React.FC = () => {
   const handleBoardPointerUp = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     if (!isShortTap(e)) return;
-    if (toolMode !== 'build' || isMissionBuilding) return;
+    if (isPlaying || toolMode !== 'build' || isMissionBuilding) return;
 
     const { x, y, z } = computeTargetGrid(e.point, e.face?.normal);
     placeBrick(x, z, y);
@@ -249,7 +595,7 @@ const LegoWorld: React.FC = () => {
 
   const handleBoardPointerMove = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    if (toolMode !== 'build' || isMissionBuilding || e.pointerType === 'touch') {
+    if (isPlaying || toolMode !== 'build' || isMissionBuilding || e.pointerType === 'touch') {
       if (ghostPos) setGhostPos(null);
       return;
     }
@@ -261,7 +607,7 @@ const LegoWorld: React.FC = () => {
     e.stopPropagation();
     if (!isShortTap(e)) return;
 
-    if (toolMode === 'view' || toolMode === 'pan' || isMissionBuilding) return;
+    if (isPlaying || toolMode === 'view' || toolMode === 'pan' || isMissionBuilding) return;
     if (toolMode === 'erase') {
       removeBrick(brick.id);
       setHoveredEraseId(null);
@@ -282,7 +628,7 @@ const LegoWorld: React.FC = () => {
 
   const handleBrickPointerMove = (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    if (e.pointerType === 'touch') return;
+    if (isPlaying || e.pointerType === 'touch') return;
 
     if (toolMode === 'erase') {
       setHoveredEraseId(brick.id);
@@ -300,7 +646,7 @@ const LegoWorld: React.FC = () => {
   };
 
   const ghostBrick: PlacedBrick | null = useMemo(() => {
-    if (!ghostPos || toolMode !== 'build') return null;
+    if (isPlaying || !ghostPos || toolMode !== 'build') return null;
     return {
       id: 'ghost_preview',
       typeId: selectedTypeId,
@@ -311,23 +657,27 @@ const LegoWorld: React.FC = () => {
       color: selectedColor,
       isTransparent: selectedTransparent,
     };
-  }, [ghostPos, toolMode, selectedTypeId, rotation, selectedColor, selectedTransparent]);
+  }, [isPlaying, ghostPos, toolMode, selectedTypeId, rotation, selectedColor, selectedTransparent]);
 
-  // 바닥판 크기에 맞춰 그림자 범위와 안개 거리를 동적으로 넓혀줍니다
+  const bgConfig = getBackgroundConfig(sceneBackground);
   const shadowExtent = boardSize * 0.85;
   const fogNear = Math.max(55, boardSize * 2.4);
   const fogFar = Math.max(130, boardSize * 5.2);
 
   return (
     <>
-      <color attach="background" args={['#DFF2FF']} />
-      <fog attach="fog" args={['#DFF2FF', fogNear, fogFar]} />
+      <color attach="background" args={[bgConfig.color]} />
+      <fog attach="fog" args={[bgConfig.color, fogNear, fogFar]} />
 
-      <ambientLight intensity={0.75} />
-      <hemisphereLight args={['#FFFFFF', '#B2DFDB', 0.45]} />
+      {bgConfig.showStars && (
+        <Stars radius={90} depth={45} count={1800} factor={4} saturation={0.3} fade speed={1} />
+      )}
+
+      <ambientLight intensity={bgConfig.ambient} />
+      <hemisphereLight args={[bgConfig.hemiSky, bgConfig.hemiGround, bgConfig.hemiIntensity]} />
       <directionalLight
         position={[boardSize * 1.1, boardSize * 1.6, boardSize * 1.2]}
-        intensity={1.15}
+        intensity={bgConfig.dirIntensity}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -351,20 +701,19 @@ const LegoWorld: React.FC = () => {
         onPointerOut={() => setGhostPos(null)}
       />
 
-      {bricks.map((brick) => (
-        <LegoBrick
-          key={brick.id}
-          brick={brick}
-          boardSize={boardSize}
-          isEraseHover={toolMode === 'erase' && hoveredEraseId === brick.id}
-          onPointerDown={handlePointerDown}
-          onPointerUp={(e) => handleBrickPointerUp(brick, e)}
-          onPointerMove={(e) => handleBrickPointerMove(brick, e)}
-          onPointerOut={() => setHoveredEraseId((curr) => (curr === brick.id ? null : curr))}
-        />
-      ))}
+      <PlayableBricksGroup
+        bricks={bricks}
+        boardSize={boardSize}
+        playMode={playMode}
+        toolMode={toolMode}
+        hoveredEraseId={hoveredEraseId}
+        onPointerDown={handlePointerDown}
+        onBrickPointerUp={handleBrickPointerUp}
+        onBrickPointerMove={handleBrickPointerMove}
+        onBrickPointerOut={(id) => setHoveredEraseId((curr) => (curr === id ? null : curr))}
+      />
 
-      {currentMissionStep && (
+      {!isPlaying && currentMissionStep && (
         <BlueprintGuideBrick
           step={currentMissionStep}
           boardSize={boardSize}
@@ -373,9 +722,12 @@ const LegoWorld: React.FC = () => {
         />
       )}
 
-      {!isMissionBuilding && ghostBrick && (
+      {!isPlaying && !isMissionBuilding && ghostBrick && (
         <LegoBrick brick={ghostBrick} boardSize={boardSize} isGhost />
       )}
+
+      {/* 조립도 미션 완성 시 3D 하늘에 화려하게 터지는 폭죽 연출! */}
+      {missionCompleted && <Fireworks3D />}
     </>
   );
 };

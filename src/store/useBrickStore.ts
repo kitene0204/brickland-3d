@@ -7,9 +7,12 @@ import {
   getBrickType,
   getRotatedSize,
   type PlacedBrick,
+  type PlayMode,
+  type SavedCreation,
+  type SceneBackground,
   type ToolMode,
 } from '../types/brick';
-import { getBlueprintById } from '../data/blueprints';
+import { type Blueprint, getBlueprintById } from '../data/blueprints';
 import {
   playDeleteSound,
   playRotateSound,
@@ -17,26 +20,35 @@ import {
   playStepSuccessSound,
   playVictoryFanfare,
 } from '../utils/sound';
+import { speakKorean, stopSpeech } from '../utils/speech';
 
-// 브라우저(아이패드 포함)에 아이의 작품, 바닥판 크기, 클리어 도장을 자동 저장하는 키 이름
+// 브라우저(아이패드 포함)에 안전하게 영구 저장하는 키 목록
 const STORAGE_KEY = 'brickland_3d_current_build_v1';
 const COMPLETED_KEY = 'brickland_3d_completed_missions_v1';
 const BOARD_SIZE_KEY = 'brickland_3d_board_size_v1';
+const GALLERY_KEY = 'brickland_3d_gallery_v1';
+const DAILY_KEY = 'brickland_3d_daily_challenges_v1';
+const REWARDS_KEY = 'brickland_3d_unlocked_rewards_v1';
 const MAX_HISTORY = 50;
 
-/** 저장된 브릭 데이터를 안전하게 불러오는 함수 */
-function loadSavedBricks(): PlacedBrick[] {
+function loadJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-/** 저장된 바닥판 크기를 불러오는 함수 */
+function saveJson(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // 저장 공간 부족 시 앱이 멈추지 않도록 무시
+  }
+}
+
 function loadBoardSize(): BoardSize {
   try {
     const raw = Number(localStorage.getItem(BOARD_SIZE_KEY));
@@ -47,43 +59,6 @@ function loadBoardSize(): BoardSize {
   }
 }
 
-/** 클리어한 도안 ID 목록을 불러오는 함수 */
-function loadCompletedBlueprints(): string[] {
-  try {
-    const raw = localStorage.getItem(COMPLETED_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveBricks(bricks: PlacedBrick[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(bricks));
-  } catch {
-    // 무시
-  }
-}
-
-function saveBoardSize(size: BoardSize) {
-  try {
-    localStorage.setItem(BOARD_SIZE_KEY, String(size));
-  } catch {
-    // 무시
-  }
-}
-
-function saveCompletedBlueprints(ids: string[]) {
-  try {
-    localStorage.setItem(COMPLETED_KEY, JSON.stringify(ids));
-  } catch {
-    // 무시
-  }
-}
-
-/** 두 브릭이 3차원 공간에서 서로 겹치는지 검사하는 함수 */
 function isOverlapping(
   a: { x: number; y: number; z: number; w: number; h: number; d: number },
   b: { x: number; y: number; z: number; w: number; h: number; d: number }
@@ -94,7 +69,6 @@ function isOverlapping(
   return overlapX && overlapY && overlapZ;
 }
 
-/** 특정 (x, z) 위치에 새 브릭을 놓을 때, 기존 브릭들과 겹치지 않는 가장 낮은 높이(y)를 계산합니다 */
 export function findAvailableY(
   bricks: PlacedBrick[],
   x: number,
@@ -125,16 +99,14 @@ export function findAvailableY(
       }
     }
 
-    if (conflictTop === -1) {
-      return y;
-    }
+    if (conflictTop === -1) return y;
     y = conflictTop;
   }
   return y;
 }
 
 interface BrickStoreState {
-  boardSize: BoardSize; // 16 | 24 | 32 선택 가능한 바닥판 크기
+  boardSize: BoardSize;
   bricks: PlacedBrick[];
   past: PlacedBrick[][];
   future: PlacedBrick[][];
@@ -146,16 +118,32 @@ interface BrickStoreState {
   toolMode: ToolMode;
 
   soundEnabled: boolean;
+  voiceEnabled: boolean;
   autoRotate: boolean;
   cameraPreset: CameraPreset;
   cameraTrigger: number;
 
-  // 조립도 미션 관련 상태
+  // 배경 테마 & 플레이 모드
+  sceneBackground: SceneBackground;
+  playMode: PlayMode;
+
+  // 모달 열림 상태
   missionModalOpen: boolean;
+  galleryModalOpen: boolean;
+  photoModalOpen: boolean;
+  rewardsModalOpen: boolean;
+
+  // 조립도 미션 (기본 + 내 작품 커스텀 조립도)
   activeBlueprintId: string | null;
+  customBlueprint: Blueprint | null;
   currentStepIndex: number;
   missionCompleted: boolean;
   completedBlueprints: string[];
+
+  // 내 전시실 / 오늘의 도전 / 보상 상자
+  savedCreations: SavedCreation[];
+  completedDailyDates: string[];
+  unlockedRewards: string[];
 
   // 기본 조립 액션
   setBoardSize: (size: BoardSize) => void;
@@ -170,8 +158,13 @@ interface BrickStoreState {
   redo: () => void;
   clearAll: () => void;
   toggleSound: () => void;
+  toggleVoice: () => void;
   toggleAutoRotate: () => void;
   setCameraPreset: (preset: CameraPreset) => void;
+
+  // 배경 & 플레이 모드
+  setSceneBackground: (bg: SceneBackground) => void;
+  setPlayMode: (mode: PlayMode) => void;
 
   // 조립도 미션 액션
   openMissionModal: () => void;
@@ -179,11 +172,27 @@ interface BrickStoreState {
   startMission: (blueprintId: string) => void;
   placeCurrentMissionStep: () => void;
   exitMission: () => void;
+
+  // 전시실 / 마을 합치기 / 내 조립도 / 사진관 / 보상 상자 액션
+  openGalleryModal: () => void;
+  closeGalleryModal: () => void;
+  saveCurrentCreation: (name: string, thumbnail: string) => void;
+  loadCreation: (id: string) => void;
+  mergeCreationToBoard: (id: string) => void;
+  startCustomBlueprintMission: (id: string) => void;
+  deleteCreation: (id: string) => void;
+
+  openPhotoModal: () => void;
+  closePhotoModal: () => void;
+  openRewardsModal: () => void;
+  closeRewardsModal: () => void;
+  completeTodayChallenge: (dateKey: string) => void;
+  unlockRewardColor: (rewardId: string) => void;
 }
 
 export const useBrickStore = create<BrickStoreState>((set, get) => ({
   boardSize: loadBoardSize(),
-  bricks: loadSavedBricks(),
+  bricks: loadJson<PlacedBrick[]>(STORAGE_KEY, []),
   past: [],
   future: [],
 
@@ -194,17 +203,29 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   toolMode: 'build',
 
   soundEnabled: true,
+  voiceEnabled: true,
   autoRotate: false,
   cameraPreset: 'default',
   cameraTrigger: 0,
 
+  sceneBackground: 'sky',
+  playMode: 'none',
+
   missionModalOpen: false,
+  galleryModalOpen: false,
+  photoModalOpen: false,
+  rewardsModalOpen: false,
+
   activeBlueprintId: null,
+  customBlueprint: null,
   currentStepIndex: 0,
   missionCompleted: false,
-  completedBlueprints: loadCompletedBlueprints(),
+  completedBlueprints: loadJson<string[]>(COMPLETED_KEY, []),
 
-  /** 바닥판 크기를 변경할 때 기존 브릭들을 새 바닥판 정중앙으로 자연스럽게 옮겨줍니다 */
+  savedCreations: loadJson<SavedCreation[]>(GALLERY_KEY, []),
+  completedDailyDates: loadJson<string[]>(DAILY_KEY, []),
+  unlockedRewards: loadJson<string[]>(REWARDS_KEY, []),
+
   setBoardSize: (newSize) => {
     const { boardSize: oldSize, bricks, cameraTrigger, soundEnabled } = get();
     if (newSize === oldSize) return;
@@ -219,8 +240,8 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     });
 
     playRotateSound(soundEnabled);
-    saveBoardSize(newSize);
-    saveBricks(shiftedBricks);
+    try { localStorage.setItem(BOARD_SIZE_KEY, String(newSize)); } catch {}
+    saveJson(STORAGE_KEY, shiftedBricks);
 
     set({
       boardSize: newSize,
@@ -230,18 +251,10 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     });
   },
 
-  selectBrickType: (typeId) =>
-    set({
-      selectedTypeId: typeId,
-      toolMode: 'build',
-    }),
+  selectBrickType: (typeId) => set({ selectedTypeId: typeId, toolMode: 'build' }),
 
   selectColor: (hex, isTransparent = false) =>
-    set({
-      selectedColor: hex,
-      selectedTransparent: isTransparent,
-      toolMode: 'build',
-    }),
+    set({ selectedColor: hex, selectedTransparent: isTransparent, toolMode: 'build' }),
 
   rotateBrick: () => {
     const { rotation, soundEnabled } = get();
@@ -253,14 +266,7 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
 
   placeBrick: (rawX, rawZ, preferredMinY = 0) => {
     const {
-      boardSize,
-      bricks,
-      past,
-      selectedTypeId,
-      selectedColor,
-      selectedTransparent,
-      rotation,
-      soundEnabled,
+      boardSize, bricks, past, selectedTypeId, selectedColor, selectedTransparent, rotation, soundEnabled,
     } = get();
     const type = getBrickType(selectedTypeId);
     const { w, d, h } = getRotatedSize(type, rotation);
@@ -284,13 +290,9 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     const nextPast = [...past.slice(-(MAX_HISTORY - 1)), bricks];
 
     playSnapSound(soundEnabled);
-    saveBricks(nextBricks);
+    saveJson(STORAGE_KEY, nextBricks);
 
-    set({
-      bricks: nextBricks,
-      past: nextPast,
-      future: [],
-    });
+    set({ bricks: nextBricks, past: nextPast, future: [] });
     return true;
   },
 
@@ -301,13 +303,9 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
 
     const nextPast = [...past.slice(-(MAX_HISTORY - 1)), bricks];
     playDeleteSound(soundEnabled);
-    saveBricks(nextBricks);
+    saveJson(STORAGE_KEY, nextBricks);
 
-    set({
-      bricks: nextBricks,
-      past: nextPast,
-      future: [],
-    });
+    set({ bricks: nextBricks, past: nextPast, future: [] });
   },
 
   pickBrick: (brick) => {
@@ -323,16 +321,16 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   },
 
   undo: () => {
-    const { past, bricks, future, soundEnabled, activeBlueprintId, currentStepIndex } = get();
+    const { past, bricks, future, soundEnabled, activeBlueprintId, customBlueprint, currentStepIndex } = get();
     if (past.length === 0) return;
     const previous = past[past.length - 1];
     const nextPast = past.slice(0, -1);
 
     playDeleteSound(soundEnabled);
-    saveBricks(previous);
+    saveJson(STORAGE_KEY, previous);
 
     let nextStep = currentStepIndex;
-    if (activeBlueprintId && currentStepIndex > 0) {
+    if ((activeBlueprintId || customBlueprint) && currentStepIndex > 0) {
       nextStep = Math.max(0, currentStepIndex - 1);
     }
 
@@ -352,7 +350,7 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     const nextFuture = future.slice(1);
 
     playSnapSound(soundEnabled);
-    saveBricks(next);
+    saveJson(STORAGE_KEY, next);
 
     set({
       bricks: next,
@@ -365,21 +363,27 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     const { bricks, past, soundEnabled } = get();
     if (bricks.length === 0) return;
 
+    stopSpeech();
     playDeleteSound(soundEnabled);
-    saveBricks([]);
+    saveJson(STORAGE_KEY, []);
 
     set({
       bricks: [],
       past: [...past.slice(-(MAX_HISTORY - 1)), bricks],
       future: [],
       activeBlueprintId: null,
+      customBlueprint: null,
       currentStepIndex: 0,
       missionCompleted: false,
     });
   },
 
   toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
-
+  toggleVoice: () => {
+    const next = !get().voiceEnabled;
+    if (!next) stopSpeech();
+    set({ voiceEnabled: next });
+  },
   toggleAutoRotate: () => set((state) => ({ autoRotate: !state.autoRotate })),
 
   setCameraPreset: (preset) =>
@@ -389,6 +393,12 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       cameraTrigger: state.cameraTrigger + 1,
     })),
 
+  setSceneBackground: (bg) => set({ sceneBackground: bg }),
+  setPlayMode: (mode) => {
+    if (mode !== 'none') stopSpeech();
+    set({ playMode: mode, autoRotate: false });
+  },
+
   openMissionModal: () => set({ missionModalOpen: true }),
   closeMissionModal: () => set({ missionModalOpen: false }),
 
@@ -397,15 +407,17 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     if (!blueprint || blueprint.steps.length === 0) return;
 
     const firstStep = blueprint.steps[0];
-    const { bricks, past, cameraTrigger, boardSize } = get();
+    const { bricks, past, cameraTrigger, boardSize, voiceEnabled } = get();
     const requiredSize = blueprint.boardSize ?? 16;
     const nextBoardSize = (boardSize < requiredSize ? requiredSize : boardSize) as BoardSize;
 
     const nextPast = bricks.length > 0 ? [...past.slice(-(MAX_HISTORY - 1)), bricks] : past;
-    saveBricks([]);
+    saveJson(STORAGE_KEY, []);
     if (nextBoardSize !== boardSize) {
-      saveBoardSize(nextBoardSize);
+      try { localStorage.setItem(BOARD_SIZE_KEY, String(nextBoardSize)); } catch {}
     }
+
+    speakKorean(`${blueprint.title} 만들기 시작! ${firstStep.hint}`, voiceEnabled);
 
     set({
       boardSize: nextBoardSize,
@@ -413,7 +425,9 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       past: nextPast,
       future: [],
       missionModalOpen: false,
+      playMode: 'none',
       activeBlueprintId: blueprint.id,
+      customBlueprint: null,
       currentStepIndex: 0,
       missionCompleted: false,
       autoRotate: false,
@@ -431,21 +445,22 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     const {
       boardSize,
       activeBlueprintId,
+      customBlueprint,
       currentStepIndex,
       missionCompleted,
       bricks,
       past,
       soundEnabled,
+      voiceEnabled,
       completedBlueprints,
     } = get();
 
-    const blueprint = getBlueprintById(activeBlueprintId);
+    const blueprint = customBlueprint ?? getBlueprintById(activeBlueprintId);
     if (!blueprint || missionCompleted) return;
 
     const step = blueprint.steps[currentStepIndex];
     if (!step) return;
 
-    // 도안 기준 판 크기(16 또는 24)와 현재 바닥판 크기의 차이만큼 자동 중앙 정렬!
     const bpBaseSize = blueprint.boardSize ?? BOARD_SIZE;
     const centerOffset = Math.round((boardSize - bpBaseSize) / 2);
 
@@ -465,14 +480,16 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     const nextIndex = currentStepIndex + 1;
     const isFinished = nextIndex >= blueprint.steps.length;
 
-    saveBricks(nextBricks);
+    saveJson(STORAGE_KEY, nextBricks);
 
     if (isFinished) {
       playVictoryFanfare(soundEnabled);
-      const nextCompleted = completedBlueprints.includes(blueprint.id)
-        ? completedBlueprints
-        : [...completedBlueprints, blueprint.id];
-      saveCompletedBlueprints(nextCompleted);
+      speakKorean(`와! 정말 대단해요! ${blueprint.title}을 멋지게 완성했어요!`, voiceEnabled);
+      const nextCompleted =
+        !customBlueprint && !completedBlueprints.includes(blueprint.id)
+          ? [...completedBlueprints, blueprint.id]
+          : completedBlueprints;
+      saveJson(COMPLETED_KEY, nextCompleted);
 
       set({
         bricks: nextBricks,
@@ -486,6 +503,8 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     } else {
       playStepSuccessSound(soundEnabled);
       const nextStep = blueprint.steps[nextIndex];
+      speakKorean(nextStep.hint, voiceEnabled);
+
       set({
         bricks: nextBricks,
         past: nextPast,
@@ -500,11 +519,214 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     }
   },
 
-  exitMission: () =>
+  exitMission: () => {
+    stopSpeech();
     set({
       activeBlueprintId: null,
+      customBlueprint: null,
       currentStepIndex: 0,
       missionCompleted: false,
       autoRotate: false,
-    }),
+    });
+  },
+
+  // --- 내 작품 전시실 & 마을 합치기 & 내 조립도 ---
+  openGalleryModal: () => set({ galleryModalOpen: true }),
+  closeGalleryModal: () => set({ galleryModalOpen: false }),
+
+  saveCurrentCreation: (name, thumbnail) => {
+    const { bricks, boardSize, savedCreations, soundEnabled } = get();
+    if (bricks.length === 0) return;
+
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}`;
+    const item: SavedCreation = {
+      id: `creation_${Date.now()}`,
+      name,
+      thumbnail,
+      bricks: bricks.map((b) => ({ ...b })),
+      boardSize,
+      createdAt: dateStr,
+    };
+
+    const nextList = [item, ...savedCreations].slice(0, 30);
+    playStepSuccessSound(soundEnabled);
+    saveJson(GALLERY_KEY, nextList);
+    set({ savedCreations: nextList });
+  },
+
+  loadCreation: (id) => {
+    const { savedCreations, bricks, past, cameraTrigger, soundEnabled } = get();
+    const item = savedCreations.find((c) => c.id === id);
+    if (!item) return;
+
+    const nextPast = bricks.length > 0 ? [...past.slice(-(MAX_HISTORY - 1)), bricks] : past;
+    playSnapSound(soundEnabled);
+    saveJson(STORAGE_KEY, item.bricks);
+    try { localStorage.setItem(BOARD_SIZE_KEY, String(item.boardSize)); } catch {}
+
+    set({
+      boardSize: item.boardSize,
+      bricks: item.bricks.map((b) => ({ ...b })),
+      past: nextPast,
+      future: [],
+      galleryModalOpen: false,
+      activeBlueprintId: null,
+      customBlueprint: null,
+      missionCompleted: false,
+      playMode: 'none',
+      cameraPreset: item.boardSize >= 24 ? 'wide' : 'default',
+      cameraTrigger: cameraTrigger + 1,
+    });
+  },
+
+  /** 마을 만들기: 현재 바닥판의 기존 작품을 지우지 않고 저장된 작품을 옆에 추가로 합쳐 배치! */
+  mergeCreationToBoard: (id) => {
+    const { savedCreations, bricks, past, boardSize, cameraTrigger, soundEnabled } = get();
+    const item = savedCreations.find((c) => c.id === id);
+    if (!item || item.bricks.length === 0) return;
+
+    // 마을 합치기는 공간이 넉넉해야 하므로 최소 32×32로 자동 확장
+    const targetBoard: BoardSize = boardSize < 32 ? 32 : boardSize;
+    const shiftExisting = Math.round((targetBoard - boardSize) / 2);
+    const baseBricks = bricks.map((b) => ({
+      ...b,
+      x: b.x + shiftExisting,
+      z: b.z + shiftExisting,
+    }));
+
+    // 기존 브릭들의 오른쪽 옆자리를 찾아 겹치지 않게 배치!
+    let maxExistingX = 2;
+    for (const b of baseBricks) {
+      const sz = getRotatedSize(getBrickType(b.typeId), b.rotation);
+      maxExistingX = Math.max(maxExistingX, b.x + sz.w);
+    }
+
+    let minNewX = Infinity;
+    let minNewZ = Infinity;
+    for (const b of item.bricks) {
+      minNewX = Math.min(minNewX, b.x);
+      minNewZ = Math.min(minNewZ, b.z);
+    }
+
+    const offsetX = baseBricks.length > 0 ? Math.min(targetBoard - 8, maxExistingX + 2) - minNewX : 4 - minNewX;
+    const offsetZ = Math.round(targetBoard / 2 - 4) - minNewZ;
+
+    const addedBricks: PlacedBrick[] = item.bricks.map((b, idx) => {
+      const sz = getRotatedSize(getBrickType(b.typeId), b.rotation);
+      return {
+        ...b,
+        id: `merged_${Date.now()}_${idx}`,
+        x: Math.max(0, Math.min(targetBoard - sz.w, b.x + offsetX)),
+        z: Math.max(0, Math.min(targetBoard - sz.d, b.z + offsetZ)),
+      };
+    });
+
+    const merged = [...baseBricks, ...addedBricks];
+    const nextPast = [...past.slice(-(MAX_HISTORY - 1)), bricks];
+
+    playVictoryFanfare(soundEnabled);
+    saveJson(STORAGE_KEY, merged);
+    try { localStorage.setItem(BOARD_SIZE_KEY, String(targetBoard)); } catch {}
+
+    set({
+      boardSize: targetBoard,
+      bricks: merged,
+      past: nextPast,
+      future: [],
+      galleryModalOpen: false,
+      activeBlueprintId: null,
+      customBlueprint: null,
+      playMode: 'none',
+      cameraPreset: 'wide',
+      cameraTrigger: cameraTrigger + 1,
+    });
+  },
+
+  /** 자유 조립 → 내 조립도 미션으로 변환! (아이가 쌓은 순서 그대로 1단계부터 따라 만들기!) */
+  startCustomBlueprintMission: (id) => {
+    const { savedCreations, bricks, past, cameraTrigger, voiceEnabled } = get();
+    const item = savedCreations.find((c) => c.id === id);
+    if (!item || item.bricks.length === 0) return;
+
+    const customBp: Blueprint = {
+      id: `custom_${item.id}`,
+      title: `[내 조립도] ${item.name}`,
+      emoji: '⭐',
+      theme: '건물',
+      difficulty: 2,
+      boardSize: item.boardSize === 24 ? 24 : 16,
+      description: '내가 직접 만든 작품을 1단계부터 다시 조립해 보세요!',
+      steps: item.bricks.map((b, idx) => ({
+        typeId: b.typeId,
+        x: b.x,
+        y: b.y,
+        z: b.z,
+        rotation: b.rotation,
+        color: b.color,
+        isTransparent: b.isTransparent,
+        hint: `${idx + 1}번째 브릭! ${getBrickType(b.typeId).name}을 반짝이는 곳에 끼워보세요!`,
+      })),
+    };
+
+    const first = customBp.steps[0];
+    const nextPast = bricks.length > 0 ? [...past.slice(-(MAX_HISTORY - 1)), bricks] : past;
+    saveJson(STORAGE_KEY, []);
+    speakKorean(`${item.name} 내 조립도 도전 시작! ${first.hint}`, voiceEnabled);
+
+    set({
+      boardSize: item.boardSize,
+      bricks: [],
+      past: nextPast,
+      future: [],
+      galleryModalOpen: false,
+      playMode: 'none',
+      activeBlueprintId: customBp.id,
+      customBlueprint: customBp,
+      currentStepIndex: 0,
+      missionCompleted: false,
+      autoRotate: false,
+      selectedTypeId: first.typeId,
+      selectedColor: first.color,
+      selectedTransparent: Boolean(first.isTransparent),
+      rotation: first.rotation,
+      toolMode: 'build',
+      cameraPreset: item.boardSize >= 24 ? 'wide' : 'default',
+      cameraTrigger: cameraTrigger + 1,
+    });
+  },
+
+  deleteCreation: (id) => {
+    const { savedCreations, soundEnabled } = get();
+    const next = savedCreations.filter((c) => c.id !== id);
+    playDeleteSound(soundEnabled);
+    saveJson(GALLERY_KEY, next);
+    set({ savedCreations: next });
+  },
+
+  // --- 사진관 & 보상 상자 / 오늘의 도전 ---
+  openPhotoModal: () => set({ photoModalOpen: true }),
+  closePhotoModal: () => set({ photoModalOpen: false }),
+  openRewardsModal: () => set({ rewardsModalOpen: true }),
+  closeRewardsModal: () => set({ rewardsModalOpen: false }),
+
+  completeTodayChallenge: (dateKey) => {
+    const { completedDailyDates, soundEnabled, voiceEnabled } = get();
+    if (completedDailyDates.includes(dateKey)) return;
+    const next = [...completedDailyDates, dateKey];
+    playVictoryFanfare(soundEnabled);
+    speakKorean('오늘의 도전 성공! 별 하나를 받았어요! 정말 잘했어요!', voiceEnabled);
+    saveJson(DAILY_KEY, next);
+    set({ completedDailyDates: next });
+  },
+
+  unlockRewardColor: (rewardId) => {
+    const { unlockedRewards, soundEnabled, voiceEnabled } = get();
+    if (unlockedRewards.includes(rewardId)) return;
+    const next = [...unlockedRewards, rewardId];
+    playVictoryFanfare(soundEnabled);
+    speakKorean('짜잔! 스페셜 브릭 보상 상자가 열렸어요!', voiceEnabled);
+    saveJson(REWARDS_KEY, next);
+    set({ unlockedRewards: next });
+  },
 }));

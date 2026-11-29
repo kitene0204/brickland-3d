@@ -9,13 +9,19 @@ import {
   Blocks,
   BookOpen,
   Grid3X3,
+  Image as ImageIcon,
+  Play,
+  Camera,
+  Gift,
+  MessageSquareText,
 } from 'lucide-react';
 import { BOARD_SIZE_OPTIONS } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
 
 /**
  * 상단 툴바 컴포넌트
- * 조립도 미션, 바닥판 크기 선택(16/24/32), 되돌리기/다시하기, 턴테이블 회전, 소리, 전체 지우기를 제공합니다.
+ * 조립도, 내 전시실, 놀기(플레이 모드), 사진 찍기, 보상 상자/오늘의 도전,
+ * 바닥판 크기 선택, 되돌리기/다시하기, 360° 회전, 소리, 목소리 안내, 전체 지우기를 제공합니다.
  */
 export const TopBar: React.FC = () => {
   const boardSize = useBrickStore((s) => s.boardSize);
@@ -23,60 +29,121 @@ export const TopBar: React.FC = () => {
   const canUndo = useBrickStore((s) => s.past.length > 0);
   const canRedo = useBrickStore((s) => s.future.length > 0);
   const soundEnabled = useBrickStore((s) => s.soundEnabled);
+  const voiceEnabled = useBrickStore((s) => s.voiceEnabled);
   const autoRotate = useBrickStore((s) => s.autoRotate);
   const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
+  const playMode = useBrickStore((s) => s.playMode);
+  const savedCount = useBrickStore((s) => s.savedCreations.length);
 
   const setBoardSize = useBrickStore((s) => s.setBoardSize);
   const undo = useBrickStore((s) => s.undo);
   const redo = useBrickStore((s) => s.redo);
   const toggleSound = useBrickStore((s) => s.toggleSound);
+  const toggleVoice = useBrickStore((s) => s.toggleVoice);
   const toggleAutoRotate = useBrickStore((s) => s.toggleAutoRotate);
   const clearAll = useBrickStore((s) => s.clearAll);
   const openMissionModal = useBrickStore((s) => s.openMissionModal);
+  const openGalleryModal = useBrickStore((s) => s.openGalleryModal);
+  const openPhotoModal = useBrickStore((s) => s.openPhotoModal);
+  const openRewardsModal = useBrickStore((s) => s.openRewardsModal);
+  const setPlayMode = useBrickStore((s) => s.setPlayMode);
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
 
   return (
     <>
-      <header className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-center justify-between gap-2 px-3 py-3 sm:px-5">
-        {/* 왼쪽: 로고 + 조립도 미션 버튼 + 바닥판 크기 선택 */}
-        <div className="pointer-events-auto flex items-center gap-2">
-          <div className="flex items-center gap-2.5 rounded-2xl bg-white/90 px-3 py-2 shadow-lg backdrop-blur-md border-2 border-white">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-sm">
-              <Blocks className="h-5 w-5" />
+      <header className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+        {/* 왼쪽: 로고 + 핵심 재미 버튼 5종 (조립도 / 전시실 / 놀기 / 사진 / 보상) + 바닥판 크기 */}
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-2 rounded-2xl bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md border-2 border-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-sm">
+              <Blocks className="h-4 w-4" />
             </div>
-            <div className="hidden leading-tight sm:block">
-              <h1 className="text-base font-extrabold tracking-tight text-slate-800">
+            <div className="hidden leading-tight xl:block">
+              <h1 className="text-sm font-extrabold tracking-tight text-slate-800">
                 브릭랜드 <span className="text-sky-600">3D</span>
               </h1>
-              <p className="text-xs font-bold text-slate-500">
-                내 브릭 <span className="text-orange-500">{brickCount}</span>개
+              <p className="text-[11px] font-bold text-slate-500">
+                브릭 <span className="text-orange-500">{brickCount}</span>개
               </p>
             </div>
           </div>
 
-          {/* 조립도 미션 열기 버튼 */}
+          {/* 조립도 미션 */}
           <button
             type="button"
             onClick={openMissionModal}
-            className={`flex h-12 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-extrabold shadow-lg transition active:scale-95 border-2 border-white ${
+            className={`flex h-11 items-center gap-1 rounded-2xl px-3 text-xs font-extrabold shadow-lg transition active:scale-95 border-2 border-white sm:text-sm ${
               activeBlueprintId
                 ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white'
                 : 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white hover:brightness-105'
             }`}
           >
-            <BookOpen className="h-5 w-5" />
+            <BookOpen className="h-4 w-4" />
             <span>조립도</span>
           </button>
 
-          {/* 바닥판 크기 선택 버튼 (16×16 / 24×24 / 32×32) */}
+          {/* 내 작품 전시실 */}
+          <button
+            type="button"
+            onClick={openGalleryModal}
+            className="flex h-11 items-center gap-1 rounded-2xl bg-gradient-to-r from-violet-500 to-purple-600 px-3 text-xs font-extrabold text-white shadow-lg transition active:scale-95 border-2 border-white hover:brightness-105 sm:text-sm"
+          >
+            <ImageIcon className="h-4 w-4" />
+            <span>전시실</span>
+            {savedCount > 0 && (
+              <span className="ml-0.5 rounded-full bg-white/25 px-1.5 py-0.5 text-[10px]">
+                {savedCount}
+              </span>
+            )}
+          </button>
+
+          {/* 만든 걸로 놀기 (플레이 모드) */}
+          <button
+            type="button"
+            onClick={() => setPlayMode(playMode === 'none' ? 'drive' : 'none')}
+            disabled={brickCount === 0 && playMode === 'none'}
+            title="만든 작품으로 운전·로켓발사·걷기·무너뜨리기 놀기!"
+            className={`flex h-11 items-center gap-1 rounded-2xl px-3 text-xs font-extrabold shadow-lg transition active:scale-95 border-2 border-white disabled:opacity-45 sm:text-sm ${
+              playMode !== 'none'
+                ? 'bg-rose-500 text-white ring-2 ring-rose-300'
+                : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:brightness-105'
+            }`}
+          >
+            <Play className="h-4 w-4 fill-current" />
+            <span>{playMode !== 'none' ? '놀기 끝' : '놀기'}</span>
+          </button>
+
+          {/* 사진관 (배경 변경 + 기념사진 저장) */}
+          <button
+            type="button"
+            onClick={openPhotoModal}
+            title="배경을 바꾸고 멋진 기념사진 찍기!"
+            className="flex h-11 items-center gap-1 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 px-3 text-xs font-extrabold text-white shadow-lg transition active:scale-95 border-2 border-white hover:brightness-105 sm:text-sm"
+          >
+            <Camera className="h-4 w-4" />
+            <span className="hidden sm:inline">사진</span>
+          </button>
+
+          {/* 보상 상자 & 오늘의 도전 */}
+          <button
+            type="button"
+            onClick={openRewardsModal}
+            title="오늘의 도전 & 황금·야광 브릭 보상 상자!"
+            className="flex h-11 items-center gap-1 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 px-3 text-xs font-extrabold text-amber-950 shadow-lg transition active:scale-95 border-2 border-white hover:brightness-105 sm:text-sm"
+          >
+            <Gift className="h-4 w-4" />
+            <span className="hidden md:inline">보상</span>
+          </button>
+
+          {/* 바닥판 크기 선택 버튼 (16×16 ~ 64×64) */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setSizeMenuOpen((o) => !o)}
               title="레고 바닥판 크기 바꾸기"
-              className="flex h-12 items-center gap-1.5 rounded-2xl bg-white/90 px-3 text-xs font-extrabold text-emerald-700 shadow-lg backdrop-blur-md border-2 border-white transition active:scale-95 hover:bg-emerald-50 sm:text-sm"
+              className="flex h-11 items-center gap-1 rounded-2xl bg-white/95 px-2.5 text-xs font-extrabold text-emerald-700 shadow-lg backdrop-blur-md border-2 border-white transition active:scale-95 hover:bg-emerald-50"
             >
               <Grid3X3 className="h-4 w-4 text-emerald-600" />
               <span>
@@ -85,7 +152,7 @@ export const TopBar: React.FC = () => {
             </button>
 
             {sizeMenuOpen && (
-              <div className="absolute top-14 left-0 z-30 flex w-48 flex-col gap-1.5 rounded-2xl border-2 border-emerald-100 bg-white p-2 shadow-2xl">
+              <div className="absolute top-13 left-0 z-30 flex w-48 flex-col gap-1.5 rounded-2xl border-2 border-emerald-100 bg-white p-2 shadow-2xl">
                 <p className="px-2 pt-0.5 text-[11px] font-extrabold text-slate-400">
                   레고 바닥판 크기 선택
                 </p>
@@ -117,21 +184,21 @@ export const TopBar: React.FC = () => {
           </div>
         </div>
 
-        {/* 오른쪽: 아이패드용 큼직한 액션 버튼들 (되돌리기 / 다시실행 한글 라벨 항상 표시!) */}
-        <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl bg-white/95 p-1.5 shadow-lg backdrop-blur-md border-2 border-white">
+        {/* 오른쪽: 되돌리기 / 다시실행 / 360° / 효과음 / 목소리 / 모두 치우기 */}
+        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-white/95 p-1 shadow-lg backdrop-blur-md border-2 border-white">
           <button
             type="button"
             onClick={undo}
             disabled={!canUndo}
             title="되돌리기 (Ctrl+Z)"
-            className={`flex h-11 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 sm:px-3 sm:text-sm ${
+            className={`flex h-10 items-center gap-1 rounded-xl px-2 text-xs font-extrabold transition active:scale-95 sm:px-2.5 ${
               canUndo
                 ? 'bg-sky-500 text-white shadow-sm hover:bg-sky-600'
                 : 'bg-slate-100 text-slate-400 opacity-50'
             }`}
           >
-            <Undo2 className="h-4 w-4 sm:h-5 sm:w-5" />
-            <span>되돌리기</span>
+            <Undo2 className="h-4 w-4" />
+            <span className="hidden lg:inline">되돌리기</span>
           </button>
 
           <button
@@ -139,45 +206,57 @@ export const TopBar: React.FC = () => {
             onClick={redo}
             disabled={!canRedo}
             title="다시 실행 (Ctrl+Y)"
-            className={`flex h-11 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 sm:px-3 sm:text-sm ${
+            className={`flex h-10 items-center gap-1 rounded-xl px-2 text-xs font-extrabold transition active:scale-95 sm:px-2.5 ${
               canRedo
                 ? 'bg-indigo-500 text-white shadow-sm hover:bg-indigo-600'
                 : 'bg-slate-100 text-slate-400 opacity-50'
             }`}
           >
-            <Redo2 className="h-4 w-4 sm:h-5 sm:w-5" />
-            <span>다시실행</span>
+            <Redo2 className="h-4 w-4" />
+            <span className="hidden lg:inline">다시실행</span>
           </button>
 
-          <div className="mx-0.5 h-7 w-px bg-slate-200" />
+          <div className="mx-0.5 h-6 w-px bg-slate-200" />
 
           <button
             type="button"
             onClick={toggleAutoRotate}
             title="360도 자동 회전 감상"
-            className={`flex h-11 items-center gap-1.5 rounded-xl px-3 font-bold transition active:scale-95 ${
+            className={`flex h-10 items-center gap-1 rounded-xl px-2.5 font-bold transition active:scale-95 ${
               autoRotate
                 ? 'bg-amber-400 text-slate-900 shadow-md ring-2 ring-amber-300'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            <RefreshCw className={`h-5 w-5 ${autoRotate ? 'animate-spin' : ''}`} />
-            <span className="hidden text-sm md:inline">
-              {autoRotate ? '빙글빙글!' : '360°'}
-            </span>
+            <RefreshCw className={`h-4 w-4 ${autoRotate ? 'animate-spin' : ''}`} />
+            <span className="hidden text-xs xl:inline">360°</span>
           </button>
 
           <button
             type="button"
             onClick={toggleSound}
-            title={soundEnabled ? '소리 끄기' : '소리 켜기'}
-            className={`flex h-11 w-11 items-center justify-center rounded-xl transition active:scale-95 ${
+            title={soundEnabled ? '효과음 끄기' : '효과음 켜기'}
+            className={`flex h-10 w-10 items-center justify-center rounded-xl transition active:scale-95 ${
               soundEnabled
                 ? 'bg-sky-100 text-sky-600'
                 : 'bg-slate-100 text-slate-400'
             }`}
           >
-            {soundEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+            {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleVoice}
+            title={voiceEnabled ? '목소리 안내 끄기' : '목소리 안내 켜기'}
+            className={`flex h-10 items-center justify-center gap-1 rounded-xl px-2 text-xs font-extrabold transition active:scale-95 ${
+              voiceEnabled
+                ? 'bg-emerald-100 text-emerald-700'
+                : 'bg-slate-100 text-slate-400'
+            }`}
+          >
+            <MessageSquareText className="h-4 w-4" />
+            <span className="hidden xl:inline">{voiceEnabled ? '음성' : '무음'}</span>
           </button>
 
           <button
@@ -185,9 +264,9 @@ export const TopBar: React.FC = () => {
             onClick={() => brickCount > 0 && setConfirmClear(true)}
             disabled={brickCount === 0}
             title="모두 치우기"
-            className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-500 transition active:scale-95 hover:bg-rose-100 disabled:opacity-35"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-500 transition active:scale-95 hover:bg-rose-100 disabled:opacity-35"
           >
-            <Trash2 className="h-5 w-5" />
+            <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </header>

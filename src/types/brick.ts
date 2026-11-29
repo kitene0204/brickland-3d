@@ -26,6 +26,22 @@ export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
+/** 3D 배경 테마 (사진관 & 낮/밤 분위기 전환) */
+export type SceneBackground = 'sky' | 'space' | 'ocean' | 'night';
+
+/** 내 작품 전시실(보관함) 저장 항목 */
+export interface SavedCreation {
+  id: string;
+  name: string;
+  thumbnail: string; // 3D 캔버스 캡처 이미지 (data URL)
+  bricks: PlacedBrick[];
+  boardSize: BoardSize;
+  createdAt: string;
+}
+
+/** 플레이 모드 종류 (만든 걸로 놀기!) */
+export type PlayMode = 'none' | 'drive' | 'rocket' | 'walk' | 'smash';
+
 /** 브릭 카테고리 (하단 13개 탭) */
 export type BrickCategory =
   | 'basic'

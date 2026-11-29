@@ -16,6 +16,7 @@ import { CmfFigure } from './CmfFigure';
 import { LegoRacerItem } from './LegoRacerItem';
 import { LegoCityItem } from './LegoCityItem';
 import { NinjagoItem } from './NinjagoItem';
+import { getSpecialColorEffect } from '../data/dailyChallenges';
 
 interface LegoBrickProps {
   brick: PlacedBrick;
@@ -100,10 +101,13 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
   const displayColor = isEraseHover ? '#FF3B30' : brick.color;
   const transparent = isGhost || Boolean(brick.isTransparent) || isEraseHover;
   const opacity = isGhost ? 0.52 : isEraseHover ? 0.78 : brick.isTransparent ? 0.6 : 1;
+  const specialEffect = !isEraseHover ? getSpecialColorEffect(brick.color) : null;
   const matProps = {
     color: displayColor,
-    roughness: brick.isTransparent ? 0.1 : 0.28,
-    metalness: brick.isTransparent ? 0.1 : 0.04,
+    roughness: specialEffect === 'metallic' ? 0.16 : brick.isTransparent ? 0.1 : 0.28,
+    metalness: specialEffect === 'metallic' ? 0.85 : brick.isTransparent ? 0.1 : 0.04,
+    emissive: specialEffect === 'glow' ? displayColor : '#000000',
+    emissiveIntensity: specialEffect === 'glow' ? 0.72 : 0,
     transparent,
     opacity,
   };

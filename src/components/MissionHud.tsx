@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { CheckCircle2, X, Trophy, RotateCcw, BookOpen, Eye } from 'lucide-react';
+import { CheckCircle2, X, Trophy, RotateCcw, BookOpen, Eye, Play } from 'lucide-react';
 import { getBlueprintById } from '../data/blueprints';
 import { getBrickType } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
 
 /**
- * 조립도 미션 진행 중 상단에 표시되는 친절한 안내 바(HUD)와
- * 마지막 단계를 완성했을 때 터지는 축하 팝업을 담당하는 컴포넌트
+ * 조립도 미션(기본 조립도 + 내 작품 커스텀 조립도) 진행 중 상단에 표시되는 안내 바(HUD)와
+ * 마지막 단계를 완성했을 때 3D 폭죽과 함께 터지는 축하 팝업을 담당하는 컴포넌트
  */
 export const MissionHud: React.FC = () => {
   const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
+  const customBlueprint = useBrickStore((s) => s.customBlueprint);
   const currentStepIndex = useBrickStore((s) => s.currentStepIndex);
   const missionCompleted = useBrickStore((s) => s.missionCompleted);
 
@@ -17,11 +18,12 @@ export const MissionHud: React.FC = () => {
   const exitMission = useBrickStore((s) => s.exitMission);
   const openMissionModal = useBrickStore((s) => s.openMissionModal);
   const startMission = useBrickStore((s) => s.startMission);
+  const setPlayMode = useBrickStore((s) => s.setPlayMode);
 
   // 완성 축하 팝업을 닫고 360도로 구경할 때 사용하는 로컬 상태
   const [celebrationDismissed, setCelebrationDismissed] = useState(false);
 
-  const blueprint = getBlueprintById(activeBlueprintId);
+  const blueprint = customBlueprint ?? getBlueprintById(activeBlueprintId);
   if (!blueprint) return null;
 
   const totalSteps = blueprint.steps.length;
@@ -110,11 +112,10 @@ export const MissionHud: React.FC = () => {
       {missionCompleted && !celebrationDismissed && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-[2px]">
           <div className="relative w-full max-w-md overflow-hidden rounded-3xl border-4 border-amber-300 bg-white p-6 text-center shadow-2xl">
-            {/* 알록달록 상단 축하 리본 */}
             <div className="mb-3 flex justify-center gap-2 text-3xl animate-bounce">
-              <span>🎉</span>
+              <span>🎆</span>
               <span>{blueprint.emoji}</span>
-              <span>🎊</span>
+              <span>🎉</span>
             </div>
 
             <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-extrabold text-amber-800">
@@ -128,18 +129,30 @@ export const MissionHud: React.FC = () => {
               <span className="text-sky-600">{blueprint.title}</span> 완성!
             </h2>
             <p className="mt-2 text-sm font-medium text-slate-500">
-              뒤에서 작품이 360도로 멋지게 돌고 있어요!
+              하늘에서 3D 폭죽이 팡팡 터지고 있어요!
               <br />
-              원하는 브릭을 더 붙여서 나만의 작품으로 꾸밀 수도 있어요.
+              완성한 작품으로 바로 운전하고 놀아볼까요?
             </p>
 
             <div className="mt-5 flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => setCelebrationDismissed(true)}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 text-base font-extrabold text-white shadow-md active:scale-95"
+                onClick={() => {
+                  setCelebrationDismissed(true);
+                  setPlayMode('drive');
+                }}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-base font-extrabold text-white shadow-md active:scale-95"
               >
-                <Eye className="h-5 w-5" />
+                <Play className="h-5 w-5 fill-current" />
+                <span>완성품으로 바로 놀기!</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCelebrationDismissed(true)}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-amber-100 text-sm font-extrabold text-amber-900 active:scale-95"
+              >
+                <Eye className="h-4 w-4" />
                 <span>360°로 더 구경 &amp; 꾸미기</span>
               </button>
 
@@ -150,22 +163,24 @@ export const MissionHud: React.FC = () => {
                     setCelebrationDismissed(false);
                     openMissionModal();
                   }}
-                  className="flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-sky-500 text-sm font-extrabold text-white shadow-md active:scale-95"
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-sky-500 text-sm font-extrabold text-white shadow-md active:scale-95"
                 >
                   <BookOpen className="h-4 w-4" />
                   <span>다른 조립도</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCelebrationDismissed(false);
-                    startMission(blueprint.id);
-                  }}
-                  className="flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-slate-100 text-sm font-extrabold text-slate-700 active:scale-95"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  <span>다시 만들기</span>
-                </button>
+                {!customBlueprint && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCelebrationDismissed(false);
+                      startMission(blueprint.id);
+                    }}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-slate-100 text-sm font-extrabold text-slate-700 active:scale-95"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>다시 만들기</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
