@@ -16,6 +16,7 @@ import { CmfFigure } from './CmfFigure';
 import { LegoRacerItem } from './LegoRacerItem';
 import { LegoCityItem } from './LegoCityItem';
 import { NinjagoItem } from './NinjagoItem';
+import { ExtraSpecialBrick } from './ExtraSpecialBrick';
 import { getSpecialColorEffect } from '../data/dailyChallenges';
 
 interface LegoBrickProps {
@@ -509,6 +510,19 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
       {type.shape === 'ninjago_item' && (
         <NinjagoItem
           typeId={brick.typeId}
+          isGhost={isGhost}
+          isEraseHover={isEraseHover}
+        />
+      )}
+
+      {/* 23. 확장 경사·탈것·꾸미기 특수 브릭 18종! */}
+      {type.shape === 'extra_part' && (
+        <ExtraSpecialBrick
+          typeId={brick.typeId}
+          color={displayColor}
+          bw={bw}
+          bd={bd}
+          worldHeight={worldHeight}
           isGhost={isGhost}
           isEraseHover={isEraseHover}
         />

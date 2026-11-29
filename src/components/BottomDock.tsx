@@ -35,7 +35,7 @@ const BrickMiniIcon: React.FC<{
 
   const cols = brick.depth;
   const rows = brick.width;
-  const dotSize = cols >= 5 ? 4.5 : 6;
+  const dotSize = cols >= 7 || rows >= 4 ? 3.5 : cols >= 5 ? 4.5 : 6;
 
   return (
     <div
