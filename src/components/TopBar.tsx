@@ -117,27 +117,36 @@ export const TopBar: React.FC = () => {
           </div>
         </div>
 
-        {/* 오른쪽: 아이패드용 큼직한 액션 버튼들 */}
-        <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl bg-white/90 p-1.5 shadow-lg backdrop-blur-md border-2 border-white">
+        {/* 오른쪽: 아이패드용 큼직한 액션 버튼들 (되돌리기 / 다시실행 한글 라벨 항상 표시!) */}
+        <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl bg-white/95 p-1.5 shadow-lg backdrop-blur-md border-2 border-white">
           <button
             type="button"
             onClick={undo}
             disabled={!canUndo}
-            title="되돌리기"
-            className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition active:scale-95 disabled:opacity-35 sm:w-auto sm:gap-1.5 sm:px-3"
+            title="되돌리기 (Ctrl+Z)"
+            className={`flex h-11 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 sm:px-3 sm:text-sm ${
+              canUndo
+                ? 'bg-sky-500 text-white shadow-sm hover:bg-sky-600'
+                : 'bg-slate-100 text-slate-400 opacity-50'
+            }`}
           >
-            <Undo2 className="h-5 w-5" />
-            <span className="hidden text-sm font-bold md:inline">되돌리기</span>
+            <Undo2 className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span>되돌리기</span>
           </button>
 
           <button
             type="button"
             onClick={redo}
             disabled={!canRedo}
-            title="다시하기"
-            className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition active:scale-95 disabled:opacity-35"
+            title="다시 실행 (Ctrl+Y)"
+            className={`flex h-11 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 sm:px-3 sm:text-sm ${
+              canRedo
+                ? 'bg-indigo-500 text-white shadow-sm hover:bg-indigo-600'
+                : 'bg-slate-100 text-slate-400 opacity-50'
+            }`}
           >
-            <Redo2 className="h-5 w-5" />
+            <Redo2 className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span>다시실행</span>
           </button>
 
           <div className="mx-0.5 h-7 w-px bg-slate-200" />
