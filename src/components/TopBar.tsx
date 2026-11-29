@@ -56,16 +56,16 @@ export const TopBar: React.FC = () => {
       <header className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
         {/* 왼쪽: 로고 + 핵심 재미 버튼 5종 (조립도 / 전시실 / 놀기 / 사진 / 보상) + 바닥판 크기 */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center gap-2 rounded-2xl bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md border-2 border-white">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-sm">
+          <div className="flex items-center gap-2 rounded-2xl bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md border-2 border-[#FFD502]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E3000B] text-white shadow-sm ring-2 ring-[#FFD502]/70">
               <Blocks className="h-4 w-4" />
             </div>
             <div className="hidden leading-tight xl:block">
-              <h1 className="font-brand text-base tracking-tight text-slate-800">
-                브릭랜드 <span className="text-sky-600">3D</span>
+              <h1 className="font-brand text-base tracking-tight text-slate-900">
+                브릭랜드 <span className="text-[#E3000B]">3D</span>
               </h1>
               <p className="font-badge text-xs font-bold text-slate-500">
-                브릭 <span className="text-orange-500">{brickCount}</span>개
+                브릭 <span className="text-[#E3000B]">{brickCount}</span>개
               </p>
             </div>
           </div>
@@ -76,7 +76,7 @@ export const TopBar: React.FC = () => {
             onClick={openMissionModal}
             className={`flex h-11 items-center gap-1 rounded-2xl px-3 text-xs font-extrabold shadow-lg transition active:scale-95 border-2 border-white sm:text-sm ${
               activeBlueprintId
-                ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white'
+                ? 'bg-[#E3000B] text-white ring-2 ring-[#FFD502]'
                 : 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white hover:brightness-105'
             }`}
           >
@@ -126,14 +126,14 @@ export const TopBar: React.FC = () => {
             <span className="hidden sm:inline">사진</span>
           </button>
 
-          {/* 보상 상자 & 오늘의 도전 */}
+          {/* 보상 상자 & 오늘의 도전 (레고 시그니처 옐로우 포인트) */}
           <button
             type="button"
             onClick={openRewardsModal}
             title="오늘의 도전 & 황금·야광 브릭 보상 상자!"
-            className="flex h-11 items-center gap-1 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 px-3 text-xs font-extrabold text-amber-950 shadow-lg transition active:scale-95 border-2 border-white hover:brightness-105 sm:text-sm"
+            className="flex h-11 items-center gap-1 rounded-2xl bg-[#FFD502] px-3 text-xs font-extrabold text-slate-900 shadow-lg transition active:scale-95 border-2 border-white hover:brightness-105 sm:text-sm"
           >
-            <Gift className="h-4 w-4" />
+            <Gift className="h-4 w-4 text-[#E3000B]" />
             <span className="hidden md:inline">보상</span>
           </button>
 

@@ -40,7 +40,7 @@ export const MissionHud: React.FC = () => {
       {/* 미션 진행 중 안내 HUD (상단 중앙) */}
       {!missionCompleted && currentStep && (
         <div className="pointer-events-none fixed top-[74px] left-1/2 z-20 w-[calc(100%-160px)] max-w-lg -translate-x-1/2">
-          <div className="pointer-events-auto rounded-3xl border-2 border-amber-300 bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md">
+          <div className="pointer-events-auto rounded-3xl border-2 border-[#FFD502] bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">{blueprint.emoji}</span>
@@ -69,10 +69,10 @@ export const MissionHud: React.FC = () => {
               </button>
             </div>
 
-            {/* 진행률 게이지 바 */}
+            {/* 진행률 게이지 바 (레고 시그니처 옐로우 → 레드 그라데이션) */}
             <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-[#FFD502] to-[#E3000B] transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -111,15 +111,15 @@ export const MissionHud: React.FC = () => {
       {/* 완성 축하 폭죽 팝업! */}
       {missionCompleted && !celebrationDismissed && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-[2px]">
-          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border-4 border-amber-300 bg-white p-6 text-center shadow-2xl">
+          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border-4 border-[#FFD502] bg-white p-6 text-center shadow-2xl">
             <div className="mb-3 flex justify-center gap-2 text-3xl animate-bounce">
               <span>🎆</span>
               <span>{blueprint.emoji}</span>
               <span>🎉</span>
             </div>
 
-            <div className="font-badge mx-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold text-amber-800">
-              <Trophy className="h-4 w-4 text-amber-600" />
+            <div className="font-badge mx-auto inline-flex items-center gap-1.5 rounded-full bg-[#FFD502]/35 px-3.5 py-1 text-xs font-bold text-[#B80009]">
+              <Trophy className="h-4 w-4 text-[#E3000B]" />
               <span>레고 마스터 배지 획득!</span>
             </div>
 

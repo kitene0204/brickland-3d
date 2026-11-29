@@ -302,9 +302,9 @@ export const BRICK_CATALOG: BrickType[] = [
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
 export const BRICK_COLORS: BrickColor[] = [
-  { id: 'red', name: '빨강', hex: '#E52521' },
+  { id: 'red', name: '레고 빨강', hex: '#E3000B' },
   { id: 'orange', name: '주황', hex: '#FF7A00' },
-  { id: 'yellow', name: '노랑', hex: '#FFD500' },
+  { id: 'yellow', name: '레고 노랑', hex: '#FFD502' },
   { id: 'lime', name: '연두', hex: '#7AC70C' },
   { id: 'green', name: '초록', hex: '#1B8A3D' },
   { id: 'sky', name: '하늘', hex: '#29B6F6' },

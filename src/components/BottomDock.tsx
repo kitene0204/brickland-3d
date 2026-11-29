@@ -125,7 +125,7 @@ export const BottomDock: React.FC = () => {
   }
 
   return (
-    <aside className="fixed top-20 bottom-3 right-3 z-20 flex w-[235px] flex-col overflow-hidden rounded-3xl border-2 border-white bg-white/93 p-2.5 shadow-2xl backdrop-blur-md sm:right-4 sm:w-[275px]">
+    <aside className="fixed top-20 bottom-3 right-3 z-20 flex w-[235px] flex-col overflow-hidden rounded-3xl border-2 border-white border-t-4 border-t-[#FFD502] bg-white/93 p-2.5 shadow-2xl backdrop-blur-md sm:right-4 sm:w-[275px]">
       {/* 상단 컨트롤 줄: 색상 토글 + 접기 버튼 */}
       <div className="flex items-center justify-between gap-1.5 border-b border-slate-100 pb-2">
         <button
@@ -253,7 +253,7 @@ export const BottomDock: React.FC = () => {
               onClick={() => selectBrickType(brick.id)}
               className={`flex h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 transition active:scale-95 ${
                 isSelected
-                  ? 'bg-sky-100 ring-2 ring-sky-500 shadow-sm'
+                  ? 'bg-[#FFD502]/20 ring-2 ring-[#E3000B] shadow-sm'
                   : 'bg-slate-100 hover:bg-slate-200/80'
               }`}
             >

@@ -74,12 +74,12 @@ export const ToolSidebar: React.FC = () => {
 
       <div className="my-0.5 h-px w-full bg-slate-200" />
 
-      {/* 브릭 90도 돌리기 버튼 */}
+      {/* 브릭 90도 돌리기 버튼 (레고 시그니처 옐로우 소프트 포인트) */}
       <button
         type="button"
         onClick={rotateBrick}
         title="브릭 90도 돌리기 (단축키 R)"
-        className="flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-xl bg-amber-100 text-amber-800 transition active:scale-95 hover:bg-amber-200"
+        className="flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#FFD502] bg-[#FFD502]/30 text-slate-900 transition active:scale-95 hover:bg-[#FFD502]/55"
       >
         <RotateCw
           className="h-4 w-4 transition-transform duration-200"
