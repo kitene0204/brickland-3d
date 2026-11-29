@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { EXTRA_BLUEPRINTS } from './extraBlueprints';
+import { BONUS_BLUEPRINTS } from './bonusBlueprints';
 
 export interface BlueprintStep {
   typeId: string;
@@ -1566,6 +1567,7 @@ export const BLUEPRINTS: Blueprint[] = [
     ],
   },
   ...EXTRA_BLUEPRINTS,
+  ...BONUS_BLUEPRINTS,
 ];
 
 /** ID로 조립도 정보를 찾는 도우미 함수 */
