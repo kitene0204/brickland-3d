@@ -271,7 +271,18 @@ const PlayableBricksGroup: React.FC<{
 
   // 플레이 모드 물리/애니메이션 내부 상태 (리렌더링 없이 60fps 부드럽게 갱신)
   const lastResetRef = useRef(playInputState.resetSignal);
+  const lastJumpRef = useRef(playInputState.jumpSignal);
+  const lastRoarRef = useRef(playInputState.roarSignal);
   const driveStateRef = useRef({ x: 0, z: 0, yaw: 0 });
+  const dinoStateRef = useRef({
+    x: 0,
+    z: 0,
+    y: 0,
+    vy: 0,
+    yaw: 0,
+    stridePhase: 0,
+    roarTimer: 0,
+  });
   const rocketTimeRef = useRef(0);
   const walkTimeRef = useRef(0);
   const smashActiveRef = useRef(false);
@@ -281,6 +292,7 @@ const PlayableBricksGroup: React.FC<{
   // 모든 브릭과 그룹을 처음 자리로 즉시 원상 복구하는 함수
   const resetAllTransforms = () => {
     driveStateRef.current = { x: 0, z: 0, yaw: 0 };
+    dinoStateRef.current = { x: 0, z: 0, y: 0, vy: 0, yaw: 0, stridePhase: 0, roarTimer: 0 };
     rocketTimeRef.current = 0;
     walkTimeRef.current = 0;
     smashActiveRef.current = false;
@@ -381,19 +393,88 @@ const PlayableBricksGroup: React.FC<{
       return;
     }
 
-    // 3) 🦕 공룡/로봇 걷기 모드
+    // 3) 🦕 공룡/로봇 직접 조종 모드 (방향키 걷기 + 점프! + 크앙! 포효 + 자동 산책)
     if (playMode === 'walk') {
-      walkTimeRef.current += dt;
-      const t = walkTimeRef.current;
-      const radius = Math.min(boardSize * 0.22, 4.5);
-      const angle = t * 0.85;
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-      const hop = Math.abs(Math.sin(t * 6)) * 0.75;
-      const tilt = Math.sin(t * 6) * 0.09;
+      const dino = dinoStateRef.current;
 
-      buildGroupRef.current.position.set(x, hop, z);
-      buildGroupRef.current.rotation.set(0, -angle, tilt);
+      // 점프 버튼 감지 (바닥에 있을 때 힘차게 점프!)
+      if (lastJumpRef.current !== playInputState.jumpSignal) {
+        lastJumpRef.current = playInputState.jumpSignal;
+        if (dino.y <= 0.05) {
+          dino.vy = 11.5;
+        }
+      }
+
+      // 크앙! 포효 버튼 감지
+      if (lastRoarRef.current !== playInputState.roarSignal) {
+        lastRoarRef.current = playInputState.roarSignal;
+        dino.roarTimer = 0.85;
+      }
+
+      // 점프 중력 계산
+      if (dino.y > 0 || dino.vy > 0) {
+        dino.y += dino.vy * dt;
+        dino.vy -= 28 * dt;
+        if (dino.y <= 0) {
+          dino.y = 0;
+          dino.vy = 0;
+        }
+      }
+
+      // 포효 연출 (몸을 뒤로 살짝 치켜들고 부르르 떨림!)
+      let roarPitch = 0;
+      let roarShakeX = 0;
+      if (dino.roarTimer > 0) {
+        dino.roarTimer = Math.max(0, dino.roarTimer - dt);
+        roarPitch = -0.22 * Math.sin((dino.roarTimer / 0.85) * Math.PI);
+        roarShakeX = (Math.random() - 0.5) * 0.18;
+      }
+
+      if (playInputState.autoWalk) {
+        // 자동 산책 토글이 켜졌을 때
+        walkTimeRef.current += dt;
+        const t = walkTimeRef.current;
+        const radius = Math.min(boardSize * 0.22, 4.5);
+        const angle = t * 0.85;
+        dino.x = Math.cos(angle) * radius;
+        dino.z = Math.sin(angle) * radius;
+        dino.yaw = -angle;
+        const hop = Math.abs(Math.sin(t * 6)) * 0.7;
+        const tilt = Math.sin(t * 6) * 0.1;
+
+        buildGroupRef.current.position.set(dino.x + roarShakeX, dino.y + hop, dino.z);
+        buildGroupRef.current.rotation.set(roarPitch, dino.yaw, tilt);
+        return;
+      }
+
+      // 직접 조종: 방향키로 쿵쾅쿵쾅 걷고 회전!
+      const turnSpeed = 2.6;
+      const walkSpeed = 6.8;
+      if (playInputState.left) dino.yaw += turnSpeed * dt;
+      if (playInputState.right) dino.yaw -= turnSpeed * dt;
+
+      let moveDir = 0;
+      if (playInputState.forward) moveDir += 1;
+      if (playInputState.backward) moveDir -= 1;
+
+      const isMoving = moveDir !== 0 || playInputState.left || playInputState.right;
+      if (moveDir !== 0) {
+        dino.x += Math.sin(dino.yaw) * moveDir * walkSpeed * dt;
+        dino.z += Math.cos(dino.yaw) * moveDir * walkSpeed * dt;
+        const limit = boardSize * 0.55;
+        dino.x = Math.max(-limit, Math.min(limit, dino.x));
+        dino.z = Math.max(-limit, Math.min(limit, dino.z));
+      }
+
+      // 걸을 때 공룡 특유의 쿵쾅 뒤뚱뒤뚱 걸음걸이!
+      if (isMoving) {
+        dino.stridePhase += dt * 10;
+      }
+      const stompHop = isMoving && dino.y === 0 ? Math.abs(Math.sin(dino.stridePhase)) * 0.55 : 0;
+      const waddleRoll = isMoving ? Math.sin(dino.stridePhase) * 0.11 : 0;
+
+      buildGroupRef.current.position.set(dino.x + roarShakeX, dino.y + stompHop, dino.z);
+      buildGroupRef.current.rotation.set(roarPitch, dino.yaw, waddleRoll);
       return;
     }
 
