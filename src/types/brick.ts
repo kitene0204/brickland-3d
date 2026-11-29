@@ -1,12 +1,21 @@
 // ============================================================================
-// 브릭랜드 3D — 브릭 데이터 구조 및 상수 정의
-// 실제 레고 비율을 참고하여 1스터드 = 1단위, 플레이트 1장 = 0.4높이, 일반 브릭 = 1.2높이(플레이트 3장)로 맞췄습니다.
+// 브릭랜드 3D — 31종 브릭 데이터 구조, 20가지 색상 팔레트 및 바닥판 크기 정의
+// 실제 레고 비율: 1스터드 = 1단위, 플레이트 1장 = 0.4높이, 일반 브릭 = 1.2높이(3유닛)
 // ============================================================================
 
-/** 바닥판 크기 (16 x 16 스터드) */
+/** 기본 바닥판 크기 (호환성 유지용 상수) */
 export const BOARD_SIZE = 16;
 
-/** 높이 단위: 실제 레고처럼 일반 브릭(3유닛) = 납작 플레이트(1유닛) x 3 */
+/** 선택 가능한 레고 바닥판 크기 (16×16 기본 / 24×24 넓음 / 32×32 초대형 시티판) */
+export type BoardSize = 16 | 24 | 32;
+
+export const BOARD_SIZE_OPTIONS: { size: BoardSize; label: string; desc: string }[] = [
+  { size: 16, label: '16×16', desc: '기본 판' },
+  { size: 24, label: '24×24', desc: '넓은 판' },
+  { size: 32, label: '32×32', desc: '초대형 시티' },
+];
+
+/** 높이 단위: 일반 브릭(3유닛) = 납작 플레이트(1유닛) x 3 */
 export const UNIT_HEIGHT = 0.4;
 
 /** 도구 모드 종류 */
@@ -15,26 +24,50 @@ export type ToolMode = 'build' | 'view' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
+/** 브릭 카테고리 (하단 5개 탭) */
+export type BrickCategory = 'basic' | 'plate' | 'slope' | 'special' | 'deco';
+
+/** 3D 렌더링 모양 종류 */
+export type BrickShape =
+  | 'box'      // 일반 네모 블록 & 납작 플레이트 (윗면 돌기 있음)
+  | 'tile'     // 매끈 타일 (윗면 돌기 없음)
+  | 'slope'    // 경사(지붕/자동차 보닛) 브릭
+  | 'cone'     // 꼬깔(원뿔) 브릭
+  | 'cylinder' // 둥근 원기둥 브릭
+  | 'dome'     // 둥근 돔(반구) 브릭
+  | 'wheel'    // 타이어 + 은색 휠 자동차 바퀴
+  | 'eye'      // 귀여운 눈알 브릭
+  | 'window'   // 창틀 + 투명 유리 창문 브릭
+  | 'door'     // 문틀 + 손잡이 2층 높이 출입문 브릭
+  | 'lamp'     // 반짝이는 둥근 램프/경광등
+  | 'tree'     // 소나무/풀숲 장식
+  | 'flower'   // 알록달록 꽃 장식
+  | 'antenna'  // 우주선/로봇/옥상 레이더 안테나
+  | 'console'  // 레트로 게임기/조종석 버튼 계기판
+  | 'sign';    // 피자집/다이소/병원/경찰서용 입체 간판 블록
+
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
   id: string;
-  name: string;        // 아이가 이해하기 쉬운 한글 이름
+  name: string;
   width: number;       // 가로 스터드 개수 (X축 기준)
   depth: number;       // 세로 스터드 개수 (Z축 기준)
-  heightUnits: number; // 높이 단위 (일반 브릭 = 3, 납작 플레이트 = 1)
-  category: 'basic' | 'plate';
+  heightUnits: number; // 높이 단위 (일반=3, 납작=1, 문=6)
+  category: BrickCategory;
+  shape: BrickShape;
+  icon?: string;       // 특수 브릭 버튼에 표시할 직관적인 이모지
 }
 
 /** 3D 공간에 실제로 놓인 브릭 하나를 나타내는 데이터 */
 export interface PlacedBrick {
   id: string;
-  typeId: string;       // BrickType의 id
-  x: number;            // 바닥판 기준 시작 격자 X (0 ~ BOARD_SIZE - 1)
-  y: number;            // 쌓인 높이 층수 (heightUnits 단위, 바닥은 0)
-  z: number;            // 바닥판 기준 시작 격자 Z (0 ~ BOARD_SIZE - 1)
-  rotation: 0 | 1 | 2 | 3; // 90도 단위 회전 (0=0°, 1=90°, 2=180°, 3=270°)
-  color: string;        // 16진수 색상 코드 (예: '#E52521')
-  isTransparent?: boolean; // 투명(유리) 브릭 여부
+  typeId: string;
+  x: number;
+  y: number;
+  z: number;
+  rotation: 0 | 1 | 2 | 3;
+  color: string;
+  isTransparent?: boolean;
 }
 
 /** 색상 팔레트 항목 */
@@ -45,19 +78,60 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 1단계 기본 브릭 카탈로그 */
-export const BRICK_CATALOG: BrickType[] = [
-  { id: '1x1', name: '1×1 꼬마', width: 1, depth: 1, heightUnits: 3, category: 'basic' },
-  { id: '1x2', name: '1×2 블록', width: 1, depth: 2, heightUnits: 3, category: 'basic' },
-  { id: '1x4', name: '1×4 기둥', width: 1, depth: 4, heightUnits: 3, category: 'basic' },
-  { id: '2x2', name: '2×2 네모', width: 2, depth: 2, heightUnits: 3, category: 'basic' },
-  { id: '2x4', name: '2×4 대표', width: 2, depth: 4, heightUnits: 3, category: 'basic' },
-  { id: '2x6', name: '2×6 긴블록', width: 2, depth: 6, heightUnits: 3, category: 'basic' },
-  { id: 'p2x2', name: '2×2 납작', width: 2, depth: 2, heightUnits: 1, category: 'plate' },
-  { id: 'p2x4', name: '2×4 납작', width: 2, depth: 4, heightUnits: 1, category: 'plate' },
+/** 하단 5개 카테고리 탭 정보 */
+export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
+  { id: 'basic', label: '기본', emoji: '🧱' },
+  { id: 'plate', label: '납작', emoji: '📏' },
+  { id: 'slope', label: '경사·둥근', emoji: '📐' },
+  { id: 'special', label: '탈것·눈알', emoji: '🚗' },
+  { id: 'deco', label: '꾸미기', emoji: '🌿' },
 ];
 
-/** 레고 공식 감성의 선명한 색상 팔레트 (공룡·마인크래프트·건물·우주 모두 표현 가능) */
+/** 총 31종 브릭 카탈로그 */
+export const BRICK_CATALOG: BrickType[] = [
+  // 1. 기본 블록 (9종)
+  { id: '1x1', name: '1×1 꼬마', width: 1, depth: 1, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '1x2', name: '1×2 블록', width: 1, depth: 2, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '1x3', name: '1×3 블록', width: 1, depth: 3, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '1x4', name: '1×4 기둥', width: 1, depth: 4, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '1x6', name: '1×6 긴막대', width: 1, depth: 6, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '2x2', name: '2×2 네모', width: 2, depth: 2, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '2x3', name: '2×3 블록', width: 2, depth: 3, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '2x4', name: '2×4 대표', width: 2, depth: 4, heightUnits: 3, category: 'basic', shape: 'box' },
+  { id: '2x6', name: '2×6 긴블록', width: 2, depth: 6, heightUnits: 3, category: 'basic', shape: 'box' },
+
+  // 2. 납작 & 매끈 타일 (6종)
+  { id: 'p1x1', name: '1×1 납작', width: 1, depth: 1, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p1x2', name: '1×2 납작', width: 1, depth: 2, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p1x4', name: '1×4 납작', width: 1, depth: 4, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p2x2', name: '2×2 납작', width: 2, depth: 2, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 'p2x4', name: '2×4 납작', width: 2, depth: 4, heightUnits: 1, category: 'plate', shape: 'box' },
+  { id: 't2x2', name: '매끈 타일', width: 2, depth: 2, heightUnits: 1, category: 'plate', shape: 'tile', icon: '⬜' },
+
+  // 3. 경사 & 둥근 브릭 (6종)
+  { id: 'slope1x2', name: '1×2 경사', width: 1, depth: 2, heightUnits: 3, category: 'slope', shape: 'slope', icon: '📐' },
+  { id: 'slope2x2', name: '2×2 지붕', width: 2, depth: 2, heightUnits: 3, category: 'slope', shape: 'slope', icon: '🏠' },
+  { id: 'slope2x3', name: '긴 경사', width: 2, depth: 3, heightUnits: 3, category: 'slope', shape: 'slope', icon: '🏎️' },
+  { id: 'cone1x1', name: '꼬깔 콘', width: 1, depth: 1, heightUnits: 3, category: 'slope', shape: 'cone', icon: '🔺' },
+  { id: 'cyl1x1', name: '원기둥', width: 1, depth: 1, heightUnits: 3, category: 'slope', shape: 'cylinder', icon: '🛢️' },
+  { id: 'dome2x2', name: '둥근 돔', width: 2, depth: 2, heightUnits: 3, category: 'slope', shape: 'dome', icon: '🛸' },
+
+  // 4. 탈것 & 캐릭터 특수 브릭 (5종)
+  { id: 'wheel1x2', name: '자동차 바퀴', width: 1, depth: 2, heightUnits: 3, category: 'special', shape: 'wheel', icon: '🛞' },
+  { id: 'eye1x1', name: '귀여운 눈알', width: 1, depth: 1, heightUnits: 3, category: 'special', shape: 'eye', icon: '👀' },
+  { id: 'window1x2', name: '유리 창문', width: 1, depth: 2, heightUnits: 3, category: 'special', shape: 'window', icon: '🪟' },
+  { id: 'door1x2', name: '출입문', width: 1, depth: 2, heightUnits: 6, category: 'special', shape: 'door', icon: '🚪' },
+  { id: 'lamp1x1', name: '경광등·램프', width: 1, depth: 1, heightUnits: 2, category: 'special', shape: 'lamp', icon: '🚨' },
+
+  // 5. 꾸미기 & 레트로 브릭 (5종)
+  { id: 'tree1x1', name: '미니 나무', width: 1, depth: 1, heightUnits: 5, category: 'deco', shape: 'tree', icon: '🌲' },
+  { id: 'flower1x1', name: '꽃 장식', width: 1, depth: 1, heightUnits: 2, category: 'deco', shape: 'flower', icon: '🌸' },
+  { id: 'antenna1x1', name: '레이더 안테나', width: 1, depth: 1, heightUnits: 5, category: 'deco', shape: 'antenna', icon: '📡' },
+  { id: 'console1x2', name: '레트로 계기판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'console', icon: '🎛️' },
+  { id: 'sign1x2', name: '가게 간판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'sign', icon: '🪧' },
+];
+
+/** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
 export const BRICK_COLORS: BrickColor[] = [
   { id: 'red', name: '빨강', hex: '#E52521' },
   { id: 'orange', name: '주황', hex: '#FF7A00' },
@@ -74,12 +148,17 @@ export const BRICK_COLORS: BrickColor[] = [
   { id: 'lightGray', name: '밝은회색', hex: '#B4BCC4' },
   { id: 'darkGray', name: '진한회색', hex: '#545E68' },
   { id: 'black', name: '검정', hex: '#22262B' },
-  { id: 'glassBlue', name: '투명유리', hex: '#7CE8FF', isTransparent: true },
+  // 투명 브릭 5종 (유리, 사이렌, 로켓 불꽃, 헤드라이트, UFO 에너지!)
+  { id: 'glassBlue', name: '투명 유리', hex: '#7CE8FF', isTransparent: true },
+  { id: 'glassRed', name: '투명 빨강', hex: '#FF3B4E', isTransparent: true },
+  { id: 'glassOrange', name: '투명 불꽃', hex: '#FF9500', isTransparent: true },
+  { id: 'glassYellow', name: '투명 노랑', hex: '#FFE94D', isTransparent: true },
+  { id: 'glassGreen', name: '투명 에메랄드', hex: '#39E68B', isTransparent: true },
 ];
 
 /** 브릭 ID로 카탈로그 정보를 찾는 도우미 함수 */
 export function getBrickType(typeId: string): BrickType {
-  return BRICK_CATALOG.find((b) => b.id === typeId) ?? BRICK_CATALOG[4]; // 기본값: 2x4
+  return BRICK_CATALOG.find((b) => b.id === typeId) ?? BRICK_CATALOG[7]; // 기본값: 2x4
 }
 
 /** 회전(0, 1, 2, 3)에 따라 실제 X/Z 차지 크기를 반환하는 함수 */

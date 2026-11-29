@@ -2,21 +2,23 @@ import React, { useMemo, useRef } from 'react';
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { Edges } from '@react-three/drei';
 import * as THREE from 'three';
-import { getBrickType, getRotatedSize, UNIT_HEIGHT } from '../types/brick';
+import { BOARD_SIZE, getBrickType, getRotatedSize, UNIT_HEIGHT } from '../types/brick';
 import type { BlueprintStep } from '../data/blueprints';
 import { gridToWorldCenter } from './LegoBrick';
 
 interface BlueprintGuideBrickProps {
   step: BlueprintStep;
+  boardSize: number;
   onPlaceStep: () => void;
 }
 
 /**
  * 조립도 미션에서 "지금 여기에 끼우세요!"라고 반짝반짝 알려주는 3D 홀로그램 가이드 브릭
- * 아이가 손가락으로 이 반짝이는 블록을 톡! 누르면 정확히 그 자리에 "딩동!" 조립됩니다.
+ * 바닥판 크기가 16, 24, 32 중 무엇이든 정중앙에 맞춰 표시됩니다.
  */
 export const BlueprintGuideBrick: React.FC<BlueprintGuideBrickProps> = ({
   step,
+  boardSize,
   onPlaceStep,
 }) => {
   const matRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -25,9 +27,19 @@ export const BlueprintGuideBrick: React.FC<BlueprintGuideBrickProps> = ({
   const type = getBrickType(step.typeId);
   const { w, d, h } = getRotatedSize(type, step.rotation);
   const worldHeight = h * UNIT_HEIGHT;
-  const { cx, cy, cz } = gridToWorldCenter(step.x, step.y, step.z, w, h, d);
 
-  // 윗면 스터드(돌기) 위치 계산
+  // 바닥판 크기에 따른 중앙 정렬 오프셋 계산
+  const centerOffset = Math.round((boardSize - BOARD_SIZE) / 2);
+  const { cx, cy, cz } = gridToWorldCenter(
+    step.x + centerOffset,
+    step.y,
+    step.z + centerOffset,
+    w,
+    h,
+    d,
+    boardSize
+  );
+
   const studPositions = useMemo(() => {
     const positions: [number, number, number][] = [];
     const studY = worldHeight / 2 + 0.09;
@@ -39,10 +51,9 @@ export const BlueprintGuideBrick: React.FC<BlueprintGuideBrickProps> = ({
     return positions;
   }, [w, d, worldHeight]);
 
-  // 은은하게 맥박처럼 반짝이는 애니메이션 (8살 아이 눈에도 한눈에 쏙 들어옵니다!)
   useFrame(({ clock }) => {
     if (!matRef.current) return;
-    const pulse = (Math.sin(clock.getElapsedTime() * 4.2) + 1) / 2; // 0 ~ 1 반복
+    const pulse = (Math.sin(clock.getElapsedTime() * 4.2) + 1) / 2;
     matRef.current.opacity = 0.35 + pulse * 0.35;
     matRef.current.emissiveIntensity = 0.25 + pulse * 0.55;
   });
@@ -59,7 +70,6 @@ export const BlueprintGuideBrick: React.FC<BlueprintGuideBrickProps> = ({
       e.clientX - pointerDownPos.current.x,
       e.clientY - pointerDownPos.current.y
     );
-    // 드래그 회전과 구분하기 위해 10px 이하 짧은 탭일 때만 끼우기 실행!
     if (dist <= 10) {
       onPlaceStep();
     }
@@ -71,7 +81,6 @@ export const BlueprintGuideBrick: React.FC<BlueprintGuideBrickProps> = ({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
     >
-      {/* 반짝이는 가이드 몸체 + 노란 네온 테두리 */}
       <mesh>
         <boxGeometry args={[w - 0.02, worldHeight - 0.01, d - 0.02]} />
         <meshStandardMaterial
@@ -86,7 +95,6 @@ export const BlueprintGuideBrick: React.FC<BlueprintGuideBrickProps> = ({
         <Edges scale={1.03} threshold={15} color="#FFE066" />
       </mesh>
 
-      {/* 가이드 윗면 돌기 */}
       {studPositions.map((pos, idx) => (
         <mesh key={idx} position={pos}>
           <cylinderGeometry args={[0.31, 0.31, 0.18, 16]} />

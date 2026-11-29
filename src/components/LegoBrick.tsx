@@ -1,9 +1,17 @@
 import React, { useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { BOARD_SIZE, getBrickType, getRotatedSize, type PlacedBrick, UNIT_HEIGHT } from '../types/brick';
+import * as THREE from 'three';
+import {
+  BOARD_SIZE,
+  getBrickType,
+  getRotatedSize,
+  type PlacedBrick,
+  UNIT_HEIGHT,
+} from '../types/brick';
 
 interface LegoBrickProps {
   brick: PlacedBrick;
+  boardSize?: number;     // 현재 바닥판 크기 (16 | 24 | 32)
   isGhost?: boolean;      // 놓기 전 미리보기(반투명) 여부
   isEraseHover?: boolean; // 지우개 모드에서 가리켰을 때 강조 여부
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
@@ -14,10 +22,18 @@ interface LegoBrickProps {
 
 /**
  * 격자 좌표(x, y, z)를 Three.js 3D 공간의 중심 좌표로 변환하는 함수
- * 바닥판의 정중앙이 (0, 0, 0)이 되도록 좌표를 맞춰줍니다.
+ * 바닥판 크기가 16, 24, 32 중 무엇이든 바닥판 정중앙이 (0, 0, 0)이 되도록 맞춥니다.
  */
-export function gridToWorldCenter(x: number, y: number, z: number, w: number, h: number, d: number) {
-  const halfBoard = BOARD_SIZE / 2;
+export function gridToWorldCenter(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  boardSize = BOARD_SIZE
+) {
+  const halfBoard = boardSize / 2;
   return {
     cx: x - halfBoard + w / 2,
     cy: (y + h / 2) * UNIT_HEIGHT,
@@ -25,11 +41,37 @@ export function gridToWorldCenter(x: number, y: number, z: number, w: number, h:
   };
 }
 
+/** 경사(지붕/보닛) 브릭의 직각삼각 프리즘 3D 형상을 생성하는 도우미 함수 */
+function createSlopeGeometry(width: number, height: number, depth: number) {
+  const shape = new THREE.Shape();
+  const halfD = (depth - 0.03) / 2;
+  const halfH = (height - 0.015) / 2;
+  // 옆면(Z-Y 평면) 단면: 뒤쪽(-Z)이 높고 앞쪽(+Z)으로 비스듬히 내려가는 레고 경사 모양
+  shape.moveTo(-halfD, -halfH);
+  shape.lineTo(halfD, -halfH);
+  shape.lineTo(halfD, -halfH + 0.18); // 앞쪽 끝 얇은 턱
+  shape.lineTo(-halfD + 0.88, halfH); // 뒤쪽 1칸 위 평평한 부분 시작
+  shape.lineTo(-halfD, halfH);
+  shape.closePath();
+
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth: width - 0.03,
+    bevelEnabled: false,
+  });
+  // Extrude는 +Z로 돌출되므로 X축 폭이 되도록 회전 및 중앙 정렬
+  geom.rotateY(Math.PI / 2);
+  geom.translate(-(width - 0.03) / 2, 0, 0);
+  geom.computeVertexNormals();
+  return geom;
+}
+
 /**
- * 실제 레고처럼 윗면에 동그란 스터드(돌기)와 플라스틱 광택이 있는 3D 레고 브릭 컴포넌트
+ * 31종 모든 레고 브릭(기본, 타일, 경사, 꼬깔, 원기둥, 돔, 바퀴, 눈알, 창문, 문, 램프, 나무, 꽃, 안테나, 계기판, 간판)을
+ * 진짜 레고처럼 입체적으로 그려주는 컴포넌트
  */
 export const LegoBrick: React.FC<LegoBrickProps> = ({
   brick,
+  boardSize = BOARD_SIZE,
   isGhost = false,
   isEraseHover = false,
   onPointerDown,
@@ -41,60 +83,357 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
   const { w, d, h } = getRotatedSize(type, brick.rotation);
 
   const worldHeight = h * UNIT_HEIGHT;
-  const { cx, cy, cz } = gridToWorldCenter(brick.x, brick.y, brick.z, w, h, d);
+  const { cx, cy, cz } = gridToWorldCenter(brick.x, brick.y, brick.z, w, h, d, boardSize);
 
-  // 브릭 윗면에 배치할 스터드(돌기)들의 상대 좌표 목록을 미리 계산합니다
+  // 기본 치수(회전 전) — 내부 그룹을 Y축 회전하여 모든 특수 브릭의 방향을 정확히 맞춥니다
+  const bw = type.width;
+  const bd = type.depth;
+
+  const displayColor = isEraseHover ? '#FF3B30' : brick.color;
+  const transparent = isGhost || Boolean(brick.isTransparent) || isEraseHover;
+  const opacity = isGhost ? 0.52 : isEraseHover ? 0.78 : brick.isTransparent ? 0.6 : 1;
+  const matProps = {
+    color: displayColor,
+    roughness: brick.isTransparent ? 0.1 : 0.28,
+    metalness: brick.isTransparent ? 0.1 : 0.04,
+    transparent,
+    opacity,
+  };
+
+  // 경사 브릭 지오메트리 메모이제이션
+  const slopeGeom = useMemo(() => {
+    if (type.shape !== 'slope' && type.shape !== 'console') return null;
+    return createSlopeGeometry(bw, worldHeight, bd);
+  }, [type.shape, bw, worldHeight, bd]);
+
+  // 윗면 스터드(돌기) 좌표 계산 (회전 전 로컬 좌표)
   const studPositions = useMemo(() => {
     const positions: [number, number, number][] = [];
     const studY = worldHeight / 2 + 0.09;
-    for (let ix = 0; ix < w; ix++) {
-      for (let iz = 0; iz < d; iz++) {
-        positions.push([
-          ix - w / 2 + 0.5,
-          studY,
-          iz - d / 2 + 0.5,
-        ]);
+
+    if (type.shape === 'box' || type.shape === 'window' || type.shape === 'door' || type.shape === 'eye' || type.shape === 'sign') {
+      for (let ix = 0; ix < bw; ix++) {
+        for (let iz = 0; iz < bd; iz++) {
+          positions.push([ix - bw / 2 + 0.5, studY, iz - bd / 2 + 0.5]);
+        }
       }
+    } else if (type.shape === 'slope') {
+      // 경사 브릭은 뒤쪽(-Z) 높은 줄에만 스터드가 올라갑니다
+      for (let ix = 0; ix < bw; ix++) {
+        positions.push([ix - bw / 2 + 0.5, studY, -bd / 2 + 0.45]);
+      }
+    } else if (type.shape === 'cylinder') {
+      positions.push([0, studY, 0]);
     }
     return positions;
-  }, [w, d, worldHeight]);
+  }, [type.shape, bw, bd, worldHeight]);
 
-  // 투명 여부와 색상 결정 (지우개 호버 시 빨간빛으로 알려줌)
-  const displayColor = isEraseHover ? '#FF3B30' : brick.color;
-  const transparent = isGhost || Boolean(brick.isTransparent) || isEraseHover;
-  const opacity = isGhost ? 0.52 : isEraseHover ? 0.78 : brick.isTransparent ? 0.58 : 1;
+  // Y축 회전 각도 (rotation 1 = 90도 시계방향)
+  const rotY = -brick.rotation * (Math.PI / 2);
 
   return (
     <group
       position={[cx, cy, cz]}
+      rotation={[0, rotY, 0]}
       onPointerDown={isGhost ? undefined : onPointerDown}
       onPointerUp={isGhost ? undefined : onPointerUp}
       onPointerMove={isGhost ? undefined : onPointerMove}
       onPointerOut={isGhost ? undefined : onPointerOut}
     >
-      {/* 레고 브릭 몸체: 실제 레고처럼 0.985 크기로 아주 미세한 틈을 주어 경계가 선명합니다 */}
-      <mesh castShadow={!isGhost} receiveShadow={!isGhost}>
-        <boxGeometry args={[w - 0.03, worldHeight - 0.015, d - 0.03]} />
-        <meshStandardMaterial
-          color={displayColor}
-          roughness={brick.isTransparent ? 0.1 : 0.28}
-          metalness={brick.isTransparent ? 0.1 : 0.04}
-          transparent={transparent}
-          opacity={opacity}
-        />
-      </mesh>
+      {/* 1. 기본 박스 / 매끈 타일 / 눈알 / 간판 본체 */}
+      {(type.shape === 'box' || type.shape === 'tile' || type.shape === 'eye' || type.shape === 'sign') && (
+        <mesh castShadow={!isGhost} receiveShadow={!isGhost}>
+          <boxGeometry args={[bw - 0.03, worldHeight - 0.015, bd - 0.03]} />
+          <meshStandardMaterial {...matProps} />
+        </mesh>
+      )}
+
+      {/* 2. 눈알 브릭 디테일 (정면 +Z에 귀여운 흰자 + 검은 동공 + 반짝임!) */}
+      {type.shape === 'eye' && (
+        <group position={[0, 0.02, bd / 2 - 0.005]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.38, 0.38, 0.04, 20]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.2} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0, -0.02, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.2, 0.2, 0.04, 18]} />
+            <meshStandardMaterial color="#111827" roughness={0.15} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0.08, 0.07, 0.035]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.06, 0.06, 0.03, 12]} />
+            <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={0.4} transparent={transparent} opacity={opacity} />
+          </mesh>
+        </group>
+      )}
+
+      {/* 3. 가게 간판 블록 디테일 (정면 +X/+Z에 하얀 액자판 & 노란 별 포인트!) */}
+      {type.shape === 'sign' && (
+        <group position={[bw / 2 - 0.005, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <mesh>
+            <boxGeometry args={[bd - 0.28, worldHeight - 0.28, 0.05]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.25} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0, 0, 0.03]}>
+            <boxGeometry args={[bd - 0.55, 0.26, 0.04]} />
+            <meshStandardMaterial color="#FFD500" roughness={0.25} transparent={transparent} opacity={opacity} />
+          </mesh>
+        </group>
+      )}
+
+      {/* 4. 경사(지붕/자동차 보닛) 브릭 & 레트로 계기판 */}
+      {(type.shape === 'slope' || type.shape === 'console') && slopeGeom && (
+        <mesh geometry={slopeGeom} castShadow={!isGhost} receiveShadow={!isGhost}>
+          <meshStandardMaterial {...matProps} />
+        </mesh>
+      )}
+
+      {/* 레트로 계기판 버튼 디테일 */}
+      {type.shape === 'console' && (
+        <group position={[0, 0.08, 0.16]} rotation={[-0.58, 0, 0]}>
+          {/* 초록 액정 화면 */}
+          <mesh position={[0, 0.14, 0.02]}>
+            <boxGeometry args={[bw - 0.26, 0.34, 0.04]} />
+            <meshStandardMaterial color="#7AC70C" emissive="#4CAF50" emissiveIntensity={0.35} />
+          </mesh>
+          {/* 빨강/노랑/파랑 레트로 버튼 3개 */}
+          <mesh position={[-0.24, -0.22, 0.03]}>
+            <boxGeometry args={[0.16, 0.16, 0.05]} />
+            <meshStandardMaterial color="#E52521" />
+          </mesh>
+          <mesh position={[0, -0.22, 0.03]}>
+            <boxGeometry args={[0.16, 0.16, 0.05]} />
+            <meshStandardMaterial color="#FFD500" />
+          </mesh>
+          <mesh position={[0.24, -0.22, 0.03]}>
+            <boxGeometry args={[0.16, 0.16, 0.05]} />
+            <meshStandardMaterial color="#29B6F6" />
+          </mesh>
+        </group>
+      )}
+
+      {/* 5. 꼬깔(콘) 브릭 */}
+      {type.shape === 'cone' && (
+        <group>
+          <mesh castShadow={!isGhost} receiveShadow={!isGhost}>
+            <cylinderGeometry args={[0.16, 0.47, worldHeight - 0.02, 20]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          <mesh position={[0, worldHeight / 2 + 0.05, 0]}>
+            <cylinderGeometry args={[0.16, 0.16, 0.12, 16]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+        </group>
+      )}
+
+      {/* 6. 원기둥 브릭 */}
+      {type.shape === 'cylinder' && (
+        <mesh castShadow={!isGhost} receiveShadow={!isGhost}>
+          <cylinderGeometry args={[0.47, 0.47, worldHeight - 0.015, 22]} />
+          <meshStandardMaterial {...matProps} />
+        </mesh>
+      )}
+
+      {/* 7. 둥근 돔(반구) 브릭 */}
+      {type.shape === 'dome' && (
+        <group>
+          <mesh position={[0, -worldHeight / 2 + 0.12, 0]} castShadow={!isGhost} receiveShadow={!isGhost}>
+            <cylinderGeometry args={[0.96, 0.96, 0.24, 24]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          <mesh position={[0, -worldHeight / 2 + 0.2, 0]} castShadow={!isGhost} receiveShadow={!isGhost}>
+            <sphereGeometry args={[0.94, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+        </group>
+      )}
+
+      {/* 8. 자동차 바퀴 블록 (타이어 + 은색 휠 + 차축 받침) */}
+      {type.shape === 'wheel' && (
+        <group>
+          {/* 위쪽 연결 차대 블록 */}
+          <mesh position={[0, worldHeight * 0.28, 0]} castShadow={!isGhost} receiveShadow={!isGhost}>
+            <boxGeometry args={[bw - 0.06, worldHeight * 0.4, bd - 0.06]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          {/* 앞뒤 2개의 검은 고무 타이어 + 은색 휠 */}
+          {[-0.48, 0.48].map((zOff, i) => (
+            <group key={i} position={[0, -0.06, zOff]}>
+              <mesh rotation={[0, 0, Math.PI / 2]} castShadow={!isGhost}>
+                <cylinderGeometry args={[0.48, 0.48, bw + 0.12, 22]} />
+                <meshStandardMaterial color="#1F2429" roughness={0.75} transparent={transparent} opacity={opacity} />
+              </mesh>
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.26, 0.26, bw + 0.16, 16]} />
+                <meshStandardMaterial color="#CBD5E1" metalness={0.5} roughness={0.25} transparent={transparent} opacity={opacity} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      )}
+
+      {/* 9. 유리 창문 브릭 (창틀 + 투명 유리) */}
+      {type.shape === 'window' && (
+        <group>
+          {/* 상·하·좌·우 창틀 */}
+          <mesh position={[0, worldHeight / 2 - 0.1, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[bw - 0.04, 0.2, bd - 0.04]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          <mesh position={[0, -worldHeight / 2 + 0.1, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[bw - 0.04, 0.2, bd - 0.04]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          <mesh position={[0, 0, -bd / 2 + 0.12]} castShadow={!isGhost}>
+            <boxGeometry args={[bw - 0.04, worldHeight - 0.02, 0.22]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          <mesh position={[0, 0, bd / 2 - 0.12]} castShadow={!isGhost}>
+            <boxGeometry args={[bw - 0.04, worldHeight - 0.02, 0.22]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          {/* 반짝이는 투명 유리판 */}
+          <mesh>
+            <boxGeometry args={[0.14, worldHeight - 0.24, bd - 0.28]} />
+            <meshStandardMaterial color="#8BE9FD" transparent opacity={0.5} roughness={0.08} metalness={0.15} />
+          </mesh>
+        </group>
+      )}
+
+      {/* 10. 2층 높이 출입문 브릭 (문틀 + 문짝 + 작은 유리 + 금색 손잡이!) */}
+      {type.shape === 'door' && (
+        <group>
+          {/* 문틀 상단 & 양 기둥 */}
+          <mesh position={[0, worldHeight / 2 - 0.12, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[bw - 0.04, 0.24, bd - 0.04]} />
+            <meshStandardMaterial color="#E2E8F0" roughness={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0, 0, -bd / 2 + 0.11]} castShadow={!isGhost}>
+            <boxGeometry args={[bw - 0.04, worldHeight - 0.02, 0.2]} />
+            <meshStandardMaterial color="#E2E8F0" roughness={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0, 0, bd / 2 - 0.11]} castShadow={!isGhost}>
+            <boxGeometry args={[bw - 0.04, worldHeight - 0.02, 0.2]} />
+            <meshStandardMaterial color="#E2E8F0" roughness={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 문짝 하단 */}
+          <mesh position={[0, -worldHeight * 0.22, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.26, worldHeight * 0.52, bd - 0.26]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          {/* 문짝 상단 유리 */}
+          <mesh position={[0, worldHeight * 0.22, 0]}>
+            <boxGeometry args={[0.14, worldHeight * 0.38, bd - 0.34]} />
+            <meshStandardMaterial color="#8BE9FD" transparent opacity={0.5} roughness={0.08} />
+          </mesh>
+          {/* 금색 문손잡이 */}
+          <mesh position={[0.18, -0.05, 0.42]}>
+            <sphereGeometry args={[0.09, 12, 12]} />
+            <meshStandardMaterial color="#FACC15" metalness={0.6} roughness={0.2} />
+          </mesh>
+          <mesh position={[-0.18, -0.05, 0.42]}>
+            <sphereGeometry args={[0.09, 12, 12]} />
+            <meshStandardMaterial color="#FACC15" metalness={0.6} roughness={0.2} />
+          </mesh>
+        </group>
+      )}
+
+      {/* 11. 반짝이는 경광등 / 램프 */}
+      {type.shape === 'lamp' && (
+        <group>
+          <mesh position={[0, -worldHeight / 2 + 0.12, 0]} castShadow={!isGhost}>
+            <cylinderGeometry args={[0.42, 0.44, 0.24, 18]} />
+            <meshStandardMaterial color="#CBD5E1" roughness={0.3} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0, 0.08, 0]} castShadow={!isGhost}>
+            <cylinderGeometry args={[0.32, 0.36, worldHeight - 0.24, 18]} />
+            <meshStandardMaterial
+              color={displayColor}
+              emissive={displayColor}
+              emissiveIntensity={0.45}
+              transparent
+              opacity={isGhost ? 0.45 : 0.78}
+              roughness={0.1}
+            />
+          </mesh>
+        </group>
+      )}
+
+      {/* 12. 미니 나무 장식 */}
+      {type.shape === 'tree' && (
+        <group>
+          {/* 갈색 줄기 */}
+          <mesh position={[0, -worldHeight / 2 + 0.35, 0]} castShadow={!isGhost}>
+            <cylinderGeometry args={[0.18, 0.22, 0.7, 14]} />
+            <meshStandardMaterial color="#7C4A27" roughness={0.6} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 3단 소나무 잎 (선택한 색으로 벚꽃나무·가을나무·초록나무 모두 표현 가능!) */}
+          <mesh position={[0, -0.1, 0]} castShadow={!isGhost}>
+            <coneGeometry args={[0.56, 0.75, 16]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          <mesh position={[0, 0.32, 0]} castShadow={!isGhost}>
+            <coneGeometry args={[0.45, 0.68, 16]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          <mesh position={[0, 0.7, 0]} castShadow={!isGhost}>
+            <coneGeometry args={[0.3, 0.55, 16]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+        </group>
+      )}
+
+      {/* 13. 꽃 장식 */}
+      {type.shape === 'flower' && (
+        <group>
+          <mesh position={[0, -worldHeight / 2 + 0.2, 0]} castShadow={!isGhost}>
+            <cylinderGeometry args={[0.12, 0.16, 0.4, 12]} />
+            <meshStandardMaterial color="#2E7D32" roughness={0.5} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 가운데 노란 꽃술 */}
+          <mesh position={[0, 0.12, 0]} castShadow={!isGhost}>
+            <cylinderGeometry args={[0.16, 0.16, 0.18, 14]} />
+            <meshStandardMaterial color="#FFD500" roughness={0.3} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 5개 꽃잎 */}
+          {[0, 1, 2, 3, 4].map((idx) => {
+            const angle = (idx * Math.PI * 2) / 5;
+            return (
+              <mesh
+                key={idx}
+                position={[Math.cos(angle) * 0.26, 0.1, Math.sin(angle) * 0.26]}
+                castShadow={!isGhost}
+              >
+                <sphereGeometry args={[0.16, 12, 12]} />
+                <meshStandardMaterial {...matProps} />
+              </mesh>
+            );
+          })}
+        </group>
+      )}
+
+      {/* 14. 레이더 안테나 */}
+      {type.shape === 'antenna' && (
+        <group>
+          <mesh position={[0, -worldHeight / 2 + 0.16, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.85, 0.32, 0.85]} />
+            <meshStandardMaterial {...matProps} />
+          </mesh>
+          <mesh position={[0, 0.12, 0]} castShadow={!isGhost}>
+            <cylinderGeometry args={[0.07, 0.1, worldHeight - 0.4, 12]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.5} roughness={0.25} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0, worldHeight / 2 - 0.12, 0]} castShadow={!isGhost}>
+            <sphereGeometry args={[0.2, 14, 14]} />
+            <meshStandardMaterial color={displayColor} emissive={displayColor} emissiveIntensity={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+        </group>
+      )}
 
       {/* 브릭 윗면의 동그란 레고 돌기(스터드)들 */}
       {studPositions.map((pos, idx) => (
         <mesh key={idx} position={pos} castShadow={!isGhost} receiveShadow={!isGhost}>
           <cylinderGeometry args={[0.31, 0.31, 0.18, 18]} />
-          <meshStandardMaterial
-            color={displayColor}
-            roughness={brick.isTransparent ? 0.1 : 0.26}
-            metalness={brick.isTransparent ? 0.1 : 0.04}
-            transparent={transparent}
-            opacity={opacity}
-          />
+          <meshStandardMaterial {...matProps} />
         </mesh>
       ))}
     </group>
