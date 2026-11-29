@@ -26,7 +26,7 @@ export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 브릭 카테고리 (하단 12개 탭) */
+/** 브릭 카테고리 (하단 13개 탭) */
 export type BrickCategory =
   | 'basic'
   | 'plate'
@@ -39,33 +39,35 @@ export type BrickCategory =
   | 'animal'
   | 'cmf'
   | 'racers'
-  | 'city';
+  | 'city'
+  | 'ninjago';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
-  | 'box'        // 일반 네모 블록 & 납작 플레이트 (윗면 돌기 있음)
-  | 'tile'       // 매끈 타일 (윗면 돌기 없음)
-  | 'slope'      // 경사(지붕/자동차 보닛) 브릭
-  | 'cone'       // 꼬깔(원뿔) 브릭
-  | 'cylinder'   // 둥근 원기둥 브릭
-  | 'dome'       // 둥근 돔(반구) 브릭
-  | 'wheel'      // 타이어 + 은색 휠 자동차 바퀴
-  | 'eye'        // 귀여운 눈알 브릭
-  | 'window'     // 창틀 + 투명 유리 창문 브릭
-  | 'door'       // 문틀 + 손잡이 2층 높이 출입문 브릭
-  | 'lamp'       // 반짝이는 둥근 램프/경광등
-  | 'tree'       // 소나무/풀숲 장식
-  | 'flower'     // 알록달록 꽃 장식
-  | 'antenna'    // 우주선/로봇/옥상 레이더 안테나
-  | 'console'    // 레트로 게임기/조종석 버튼 계기판
-  | 'sign'       // 피자집/다이소/병원/경찰서용 입체 간판 블록
-  | 'figure'     // 3D 레고 미니피규어
-  | 'mc_fig'     // 마인크래프트 레고 피규어·몹·TNT
-  | 'hero_fig'   // 슈퍼히어로 레고 미니피규어
-  | 'animal_fig' // 동물 코스튬 레고 미니피규어
-  | 'cmf_fig'    // 레고 미니피겨 시리즈(CMF) 올스타
-  | 'racer_item' // 레고 레이서(LEGO Racers) 자동차·드라이버·서킷
-  | 'city_item'; // 레고 시티(LEGO City) 소방차·구급차·헬기·열차·도로판!
+  | 'box'          // 일반 네모 블록 & 납작 플레이트 (윗면 돌기 있음)
+  | 'tile'         // 매끈 타일 (윗면 돌기 없음)
+  | 'slope'        // 경사(지붕/자동차 보닛) 브릭
+  | 'cone'         // 꼬깔(원뿔) 브릭
+  | 'cylinder'     // 둥근 원기둥 브릭
+  | 'dome'         // 둥근 돔(반구) 브릭
+  | 'wheel'        // 타이어 + 은색 휠 자동차 바퀴
+  | 'eye'          // 귀여운 눈알 브릭
+  | 'window'       // 창틀 + 투명 유리 창문 브릭
+  | 'door'         // 문틀 + 손잡이 2층 높이 출입문 브릭
+  | 'lamp'         // 반짝이는 둥근 램프/경광등
+  | 'tree'         // 소나무/풀숲 장식
+  | 'flower'       // 알록달록 꽃 장식
+  | 'antenna'      // 우주선/로봇/옥상 레이더 안테나
+  | 'console'      // 레트로 게임기/조종석 버튼 계기판
+  | 'sign'         // 피자집/다이소/병원/경찰서용 입체 간판 블록
+  | 'figure'       // 3D 레고 미니피규어
+  | 'mc_fig'       // 마인크래프트 레고 피규어·몹·TNT
+  | 'hero_fig'     // 슈퍼히어로 레고 미니피규어
+  | 'animal_fig'   // 동물 코스튬 레고 미니피규어
+  | 'cmf_fig'      // 레고 미니피겨 시리즈(CMF) 올스타
+  | 'racer_item'   // 레고 레이서(LEGO Racers) 자동차·드라이버·서킷
+  | 'city_item'    // 레고 시티(LEGO City) 소방차·구급차·헬기·열차·도로판
+  | 'ninjago_item'; // 레고 닌자고(LEGO Ninjago) 6대 닌자·드래곤·메카·수도원!
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
@@ -99,7 +101,7 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 12개 카테고리 탭 정보 */
+/** 하단 13개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
@@ -113,6 +115,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'cmf', label: '미니피겨', emoji: '🌟' },
   { id: 'racers', label: '레이서', emoji: '🏎️' },
   { id: 'city', label: '레고 시티', emoji: '🏙️' },
+  { id: 'ninjago', label: '닌자고', emoji: '🐉' },
 ];
 
 /** 총 31종 브릭 카탈로그 */
@@ -265,6 +268,20 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'city_streetlight', name: '시티 가로등', width: 1, depth: 1, heightUnits: 6, category: 'city', shape: 'city_item', icon: '💡' },
   { id: 'city_hydrant', name: '빨간 소화전', width: 1, depth: 1, heightUnits: 3, category: 'city', shape: 'city_item', icon: '🧯' },
   { id: 'city_bench', name: '공원 벤치', width: 2, depth: 1, heightUnits: 2, category: 'city', shape: 'city_item', icon: '🪑' },
+
+  // 13. 레고 닌자고 (LEGO Ninjago) 12종 (6대 닌자 + 마스터 우 + 가마돈 + 황금 드래곤 + 파이어 메카!)
+  { id: 'nin_lloyd', name: '로이드(그린)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🟢' },
+  { id: 'nin_kai', name: '카이(불)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🔥' },
+  { id: 'nin_jay', name: '제이(번개)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '⚡' },
+  { id: 'nin_zane', name: '쟌(얼음)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '❄️' },
+  { id: 'nin_cole', name: '콜(흙)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🪨' },
+  { id: 'nin_nya', name: '니야(물)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '💧' },
+  { id: 'nin_wu', name: '마스터 우', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '👒' },
+  { id: 'nin_garmadon', name: '가마돈(4팔)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '😈' },
+  { id: 'nin_dragon', name: '황금 드래곤', width: 3, depth: 5, heightUnits: 5, category: 'ninjago', shape: 'ninjago_item', icon: '🐉' },
+  { id: 'nin_mech', name: '파이어 메카', width: 2, depth: 2, heightUnits: 8, category: 'ninjago', shape: 'ninjago_item', icon: '🤖' },
+  { id: 'nin_spinner', name: '스핀짓주 팽이', width: 2, depth: 2, heightUnits: 3, category: 'ninjago', shape: 'ninjago_item', icon: '🌀' },
+  { id: 'nin_dojo_gate', name: '수도원 대문', width: 4, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '⛩️' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
