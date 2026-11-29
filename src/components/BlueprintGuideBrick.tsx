@@ -9,16 +9,18 @@ import { gridToWorldCenter } from './LegoBrick';
 interface BlueprintGuideBrickProps {
   step: BlueprintStep;
   boardSize: number;
+  bpBoardSize?: number;
   onPlaceStep: () => void;
 }
 
 /**
  * 조립도 미션에서 "지금 여기에 끼우세요!"라고 반짝반짝 알려주는 3D 홀로그램 가이드 브릭
- * 바닥판 크기가 16, 24, 32 중 무엇이든 정중앙에 맞춰 표시됩니다.
+ * 바닥판 크기가 16, 24, 32, 48, 64 중 무엇이든 도안이 정중앙에 맞춰 표시됩니다.
  */
 export const BlueprintGuideBrick: React.FC<BlueprintGuideBrickProps> = ({
   step,
   boardSize,
+  bpBoardSize = BOARD_SIZE,
   onPlaceStep,
 }) => {
   const matRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -29,7 +31,7 @@ export const BlueprintGuideBrick: React.FC<BlueprintGuideBrickProps> = ({
   const worldHeight = h * UNIT_HEIGHT;
 
   // 바닥판 크기에 따른 중앙 정렬 오프셋 계산
-  const centerOffset = Math.round((boardSize - BOARD_SIZE) / 2);
+  const centerOffset = Math.round((boardSize - bpBoardSize) / 2);
   const { cx, cy, cz } = gridToWorldCenter(
     step.x + centerOffset,
     step.y,

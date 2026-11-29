@@ -368,6 +368,7 @@ const LegoWorld: React.FC = () => {
         <BlueprintGuideBrick
           step={currentMissionStep}
           boardSize={boardSize}
+          bpBoardSize={activeBlueprint?.boardSize ?? 16}
           onPlaceStep={placeCurrentMissionStep}
         />
       )}

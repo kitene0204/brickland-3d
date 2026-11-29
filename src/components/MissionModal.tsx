@@ -201,6 +201,12 @@ export const MissionModal: React.FC = () => {
                     {bp.theme}
                   </span>
 
+                  {bp.boardSize === 24 && (
+                    <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                      🏙️ 24×24 시티
+                    </span>
+                  )}
+
                   {isMaster ? (
                     <span className="flex items-center gap-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
                       <Crown className="h-3 w-3" />

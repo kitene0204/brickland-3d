@@ -398,11 +398,17 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
 
     const firstStep = blueprint.steps[0];
     const { bricks, past, cameraTrigger, boardSize } = get();
+    const requiredSize = blueprint.boardSize ?? 16;
+    const nextBoardSize = (boardSize < requiredSize ? requiredSize : boardSize) as BoardSize;
 
     const nextPast = bricks.length > 0 ? [...past.slice(-(MAX_HISTORY - 1)), bricks] : past;
     saveBricks([]);
+    if (nextBoardSize !== boardSize) {
+      saveBoardSize(nextBoardSize);
+    }
 
     set({
+      boardSize: nextBoardSize,
       bricks: [],
       past: nextPast,
       future: [],
@@ -416,7 +422,7 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       selectedTransparent: Boolean(firstStep.isTransparent),
       rotation: firstStep.rotation,
       toolMode: 'build',
-      cameraPreset: blueprint.difficulty === 4 || boardSize >= 24 ? 'wide' : 'default',
+      cameraPreset: blueprint.difficulty === 4 || nextBoardSize >= 24 ? 'wide' : 'default',
       cameraTrigger: cameraTrigger + 1,
     });
   },
@@ -439,8 +445,9 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     const step = blueprint.steps[currentStepIndex];
     if (!step) return;
 
-    // 바닥판이 24x24나 32x32로 커져 있어도 조립도 작품이 정중앙에 놓이도록 자동 오프셋 적용!
-    const centerOffset = Math.round((boardSize - BOARD_SIZE) / 2);
+    // 도안 기준 판 크기(16 또는 24)와 현재 바닥판 크기의 차이만큼 자동 중앙 정렬!
+    const bpBaseSize = blueprint.boardSize ?? BOARD_SIZE;
+    const centerOffset = Math.round((boardSize - bpBaseSize) / 2);
 
     const newBrick: PlacedBrick = {
       id: `mission_${blueprint.id}_${currentStepIndex}_${Date.now()}`,
