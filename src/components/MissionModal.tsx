@@ -5,6 +5,8 @@ import { useBrickStore } from '../store/useBrickStore';
 
 const THEMES: ('전체' | Blueprint['theme'])[] = [
   '전체',
+  '레고 시티',
+  '닌자고',
   '공룡',
   '마인크래프트',
   '우주',

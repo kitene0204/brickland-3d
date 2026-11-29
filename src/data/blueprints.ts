@@ -18,7 +18,7 @@ export interface Blueprint {
   id: string;
   title: string;
   emoji: string;
-  theme: '공룡' | '마인크래프트' | '우주' | '자동차' | '로봇' | '레트로' | '건물';
+  theme: '공룡' | '마인크래프트' | '우주' | '자동차' | '로봇' | '레트로' | '건물' | '레고 시티' | '닌자고';
   difficulty: 1 | 2 | 3 | 4; // 1: 초급, 2: 중급, 3: 고급, 4: 마스터 대작
   description: string;
   steps: BlueprintStep[];
@@ -26,10 +26,10 @@ export interface Blueprint {
 
 /** 완성한 작품 수에 따라 아드님의 레고 빌더 등급(칭호)을 계산합니다 */
 export function getBuilderRank(completedCount: number) {
-  if (completedCount >= 14) return { emoji: '👑', title: '전설의 레고 킹', next: null };
-  if (completedCount >= 10) return { emoji: '🏆', title: '마스터 빌더', next: 14 };
-  if (completedCount >= 6) return { emoji: '🌟', title: '프로 빌더', next: 10 };
-  if (completedCount >= 3) return { emoji: '🧱', title: '주니어 빌더', next: 6 };
+  if (completedCount >= 20) return { emoji: '👑', title: '전설의 레고 킹', next: null };
+  if (completedCount >= 14) return { emoji: '🏆', title: '마스터 빌더', next: 20 };
+  if (completedCount >= 8) return { emoji: '🌟', title: '프로 빌더', next: 14 };
+  if (completedCount >= 3) return { emoji: '🧱', title: '주니어 빌더', next: 8 };
   return { emoji: '🐣', title: '새싹 빌더', next: 3 };
 }
 
@@ -51,6 +51,7 @@ const C = {
   darkGray: '#545E68',
   black: '#22262B',
   glass: '#7CE8FF',
+  flame: '#FF9500',
 };
 
 export const BLUEPRINTS: Blueprint[] = [
@@ -615,6 +616,315 @@ export const BLUEPRINTS: Blueprint[] = [
       { typeId: '1x4', x: 8, y: 9, z: 4, rotation: 1, color: C.darkGray, hint: '옥상 뒤 오른쪽 돌 성벽을 세워요!' },
       { typeId: '1x1', x: 7, y: 9, z: 6, rotation: 0, color: C.brown, hint: '옥상 중앙에 깃발 기둥을 세워요!' },
       { typeId: '1x2', x: 7, y: 12, z: 6, rotation: 1, color: C.green, hint: '초록색 마인크래프트 깃발을 달면 요새 완성!' },
+    ],
+  },
+
+  // ==========================================================================
+  // 🏙️ 레고 시티 (LEGO City) 공식 인기 세트 스타일 조립도 4종!
+  // ==========================================================================
+
+  // --------------------------------------------------------------------------
+  // 17. 레고 시티 — 버거 트럭 (Set 60404 스타일, 중급 17단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'city-bp-burger-truck',
+    title: '시티 버거 트럭 (60404풍)',
+    emoji: '🍔',
+    theme: '레고 시티',
+    difficulty: 2,
+    description: '지붕 위에 거대한 햄버거 간판이 올라간 레고 시티 인기 버거 푸드트럭!',
+    steps: [
+      { typeId: 'wheel1x2', x: 6, y: 0, z: 9, rotation: 1, color: C.darkGray, hint: '버거 트럭 왼쪽 앞바퀴를 놓아요!' },
+      { typeId: 'wheel1x2', x: 8, y: 0, z: 9, rotation: 1, color: C.darkGray, hint: '오른쪽 앞바퀴를 놓아요!' },
+      { typeId: 'wheel1x2', x: 6, y: 0, z: 5, rotation: 1, color: C.darkGray, hint: '왼쪽 뒷바퀴를 놓아요!' },
+      { typeId: 'wheel1x2', x: 8, y: 0, z: 5, rotation: 1, color: C.darkGray, hint: '오른쪽 뒷바퀴를 놓아요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 8, rotation: 1, color: C.sky, hint: '하늘색 푸드트럭 앞쪽 차대를 올려요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 6, rotation: 1, color: C.sky, hint: '하늘색 가운데 차대를 연결해요!' },
+      { typeId: '1x4', x: 6, y: 3, z: 5, rotation: 1, color: C.red, hint: '뒤쪽 빨간 범퍼를 붙여요!' },
+      { typeId: '1x4', x: 6, y: 6, z: 9, rotation: 1, color: C.glass, isTransparent: true, hint: '투명 유리 운전석 앞유리를 끼워요!' },
+      { typeId: 'window1x2', x: 6, y: 6, z: 6, rotation: 0, color: C.white, hint: '왼쪽 버거 주문 창문을 달아요!' },
+      { typeId: 'window1x2', x: 9, y: 6, z: 6, rotation: 0, color: C.white, hint: '오른쪽 주문 창문을 달아요!' },
+      { typeId: '1x4', x: 6, y: 6, z: 5, rotation: 1, color: C.white, hint: '하얀 주방 뒷벽을 세워요!' },
+      { typeId: 'p2x4', x: 6, y: 9, z: 8, rotation: 1, color: C.white, hint: '운전석 하얀 지붕을 덮어요!' },
+      { typeId: 'p2x4', x: 6, y: 9, z: 6, rotation: 1, color: C.white, hint: '주방 하얀 지붕을 덮어요!' },
+      { typeId: 'p2x2', x: 7, y: 10, z: 6, rotation: 0, color: C.tan, hint: '지붕 위 거대 햄버거 아랫빵을 올려요!' },
+      { typeId: 'p2x2', x: 7, y: 11, z: 6, rotation: 0, color: C.brown, hint: '지글지글 두툼한 갈색 고기 패티!' },
+      { typeId: 'p2x2', x: 7, y: 12, z: 6, rotation: 0, color: C.lime, hint: '아삭한 초록 양상추와 치즈를 올려요!' },
+      { typeId: 'dome2x2', x: 7, y: 13, z: 6, rotation: 0, color: C.orange, hint: '노릇한 둥근 햄버거 윗빵을 덮으면 버거 트럭 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 18. 레고 시티 — 특급 고속열차 (Set 60337 스타일, 고급 19단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'city-bp-express-train',
+    title: '시티 특급 고속열차 (60337풍)',
+    emoji: '🚆',
+    theme: '레고 시티',
+    difficulty: 3,
+    description: '네온 연두·하양·검정의 날렵한 유선형 앞코! 레고 시티 대표 고속 여객열차!',
+    steps: [
+      { typeId: '2x4', x: 6, y: 0, z: 10, rotation: 1, color: C.darkGray, hint: '열차 앞쪽 철길 바퀴 대차를 놓아요!' },
+      { typeId: '2x4', x: 6, y: 0, z: 4, rotation: 1, color: C.darkGray, hint: '열차 뒤쪽 철길 바퀴 대차를 놓아요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 10, rotation: 1, color: C.lime, hint: '시그니처 네온 연두색 앞범퍼를 올려요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 8, rotation: 1, color: C.white, hint: '하얀색 고속열차 1번 차체를 연결해요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 6, rotation: 1, color: C.white, hint: '하얀색 2번 차체를 연결해요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 4, rotation: 1, color: C.lime, hint: '뒤쪽 네온 연두색 차체를 연결해요!' },
+      { typeId: '1x1', x: 6, y: 6, z: 11, rotation: 0, color: C.yellow, hint: '반짝이는 왼쪽 열차 헤드라이트!' },
+      { typeId: '1x1', x: 9, y: 6, z: 11, rotation: 0, color: C.yellow, hint: '반짝이는 오른쪽 열차 헤드라이트!' },
+      { typeId: 'slope1x2', x: 7, y: 6, z: 10, rotation: 0, color: C.black, hint: '날렵한 고속열차 앞코 왼쪽 경사면!' },
+      { typeId: 'slope1x2', x: 8, y: 6, z: 10, rotation: 0, color: C.black, hint: '날렵한 고속열차 앞코 오른쪽 경사면!' },
+      { typeId: '1x4', x: 6, y: 6, z: 9, rotation: 1, color: C.glass, isTransparent: true, hint: '기관사 투명 유리창을 끼워요!' },
+      { typeId: 'window1x2', x: 6, y: 6, z: 7, rotation: 0, color: C.black, hint: '왼쪽 객실 전망 창문을 끼워요!' },
+      { typeId: 'window1x2', x: 9, y: 6, z: 7, rotation: 0, color: C.black, hint: '오른쪽 객실 전망 창문을 끼워요!' },
+      { typeId: 'window1x2', x: 6, y: 6, z: 5, rotation: 0, color: C.black, hint: '왼쪽 뒷객실 창문을 끼워요!' },
+      { typeId: 'window1x2', x: 9, y: 6, z: 5, rotation: 0, color: C.black, hint: '오른쪽 뒷객실 창문을 끼워요!' },
+      { typeId: '1x4', x: 6, y: 6, z: 4, rotation: 1, color: C.white, hint: '열차 뒷벽을 깔끔하게 막아요!' },
+      { typeId: 'p2x4', x: 6, y: 9, z: 8, rotation: 1, color: C.lime, hint: '연두색 유선형 앞지붕을 덮어요!' },
+      { typeId: 'p2x4', x: 6, y: 9, z: 6, rotation: 1, color: C.white, hint: '하얀색 객실 지붕을 덮어요!' },
+      { typeId: 'p2x4', x: 6, y: 9, z: 4, rotation: 1, color: C.lime, hint: '뒷지붕을 덮으면 시티 특급열차 출발 준비 끝!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 19. 레고 시티 — 소방 구조선 (Set 60373 스타일, 고급 21단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'city-bp-fire-boat',
+    title: '시티 소방 구조선 (60373풍)',
+    emoji: '🚤',
+    theme: '레고 시티',
+    difficulty: 3,
+    description: '파도를 가르며 물대포를 쏘는 빨강·하양·노랑 레고 시티 해상 소방 구조선!',
+    steps: [
+      { typeId: '2x4', x: 6, y: 0, z: 5, rotation: 1, color: C.red, hint: '빨간 구조선 뒷선체를 놓아요!' },
+      { typeId: '2x4', x: 6, y: 0, z: 7, rotation: 1, color: C.red, hint: '빨간 구조선 중앙 선체를 놓아요!' },
+      { typeId: '2x4', x: 6, y: 0, z: 9, rotation: 1, color: C.red, hint: '빨간 구조선 앞선체를 놓아요!' },
+      { typeId: '1x2', x: 7, y: 0, z: 11, rotation: 1, color: C.red, hint: '파도를 가르는 뾰족한 뱃머리를 붙여요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 5, rotation: 1, color: C.white, hint: '하얀 갑판 뒤쪽을 올려요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 7, rotation: 1, color: C.white, hint: '하얀 갑판 가운데를 올려요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 9, rotation: 1, color: C.yellow, hint: '노란 안전 띠 앞갑판을 올려요!' },
+      { typeId: 'slope1x2', x: 7, y: 3, z: 11, rotation: 0, color: C.white, hint: '뱃머리 경사 장식을 붙여요!' },
+      { typeId: '1x1', x: 6, y: 6, z: 10, rotation: 0, color: C.darkGray, hint: '앞갑판에 소방 물대포 받침을 세워요!' },
+      { typeId: '1x2', x: 6, y: 9, z: 10, rotation: 0, color: C.glass, isTransparent: true, hint: '쏴아아! 발사되는 투명 파란 물줄기!' },
+      { typeId: '1x4', x: 6, y: 6, z: 8, rotation: 1, color: C.glass, isTransparent: true, hint: '조타실 앞쪽 넓은 투명 유리창!' },
+      { typeId: '1x2', x: 6, y: 6, z: 6, rotation: 0, color: C.white, hint: '조타실 왼쪽 벽을 세워요!' },
+      { typeId: '1x2', x: 9, y: 6, z: 6, rotation: 0, color: C.white, hint: '조타실 오른쪽 벽을 세워요!' },
+      { typeId: '1x2', x: 7, y: 6, z: 6, rotation: 1, color: C.red, hint: '조타실 뒤쪽을 빨간색으로 막아요!' },
+      { typeId: 'p2x4', x: 6, y: 9, z: 7, rotation: 1, color: C.red, hint: '빨간 조타실 지붕을 덮어요!' },
+      { typeId: 'lamp1x1', x: 6, y: 10, z: 8, rotation: 0, color: C.blue, hint: '지붕 왼쪽 파란 구조 경광등!' },
+      { typeId: 'lamp1x1', x: 9, y: 10, z: 8, rotation: 0, color: C.red, hint: '지붕 오른쪽 빨간 구조 경광등!' },
+      { typeId: 'antenna1x1', x: 8, y: 10, z: 7, rotation: 0, color: C.yellow, hint: '해상 통신 레이더 안테나를 세워요!' },
+      { typeId: 'cyl1x1', x: 6, y: 6, z: 5, rotation: 0, color: C.darkGray, hint: '선미 왼쪽 제트 엔진 배기구!' },
+      { typeId: 'cyl1x1', x: 9, y: 6, z: 5, rotation: 0, color: C.darkGray, hint: '선미 오른쪽 제트 엔진 배기구!' },
+      { typeId: '1x2', x: 7, y: 6, z: 5, rotation: 1, color: C.orange, hint: '구조 튜브를 실으면 소방 구조선 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 20. 레고 시티 — 경찰서 본부 & 감옥 (Set 60316 스타일, 마스터 30단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'city-bp-police-hq',
+    title: '시티 경찰서 본부 & 감옥 (60316풍)',
+    emoji: '🚔',
+    theme: '레고 시티',
+    difficulty: 4,
+    description: '왼쪽 철창 감옥, 오른쪽 2층 경찰 지휘본부, 옥상 헬기장까지! 레고 시티 대표 경찰서!',
+    steps: [
+      { typeId: '2x6', x: 3, y: 0, z: 5, rotation: 1, color: C.lightGray, hint: '왼쪽 감옥동 1층 회색 뒷벽을 세워요!' },
+      { typeId: '2x4', x: 9, y: 0, z: 5, rotation: 1, color: C.white, hint: '오른쪽 본부동 1층 하얀 뒷벽을 세워요!' },
+      { typeId: '1x2', x: 3, y: 0, z: 7, rotation: 0, color: C.lightGray, hint: '감옥 왼쪽 벽을 세워요!' },
+      { typeId: '1x1', x: 4, y: 0, z: 8, rotation: 0, color: C.darkGray, hint: '감옥 철창 기둥 1번!' },
+      { typeId: '1x1', x: 6, y: 0, z: 8, rotation: 0, color: C.darkGray, hint: '감옥 철창 기둥 2번!' },
+      { typeId: '1x2', x: 8, y: 0, z: 7, rotation: 0, color: C.blue, hint: '감옥과 본부 사이 파란 중앙 기둥!' },
+      { typeId: 'door1x2', x: 9, y: 0, z: 8, rotation: 1, color: C.blue, hint: '경찰서 본부 2층 높이 출입문을 달아요!' },
+      { typeId: '1x2', x: 12, y: 0, z: 7, rotation: 0, color: C.white, hint: '본부 오른쪽 끝 벽을 세워요!' },
+      { typeId: '2x6', x: 3, y: 3, z: 5, rotation: 1, color: C.lightGray, hint: '감옥동 1층 상단 뒷벽을 쌓아요!' },
+      { typeId: '2x4', x: 9, y: 3, z: 5, rotation: 1, color: C.white, hint: '본부동 1층 상단 뒷벽을 쌓아요!' },
+      { typeId: '1x2', x: 3, y: 3, z: 7, rotation: 0, color: C.lightGray, hint: '감옥 왼쪽 벽 2단!' },
+      { typeId: '1x1', x: 4, y: 3, z: 8, rotation: 0, color: C.darkGray, hint: '감옥 철창 위쪽 1번!' },
+      { typeId: '1x1', x: 6, y: 3, z: 8, rotation: 0, color: C.darkGray, hint: '감옥 철창 위쪽 2번!' },
+      { typeId: '1x2', x: 8, y: 3, z: 7, rotation: 0, color: C.blue, hint: '중앙 파란 기둥 2단!' },
+      { typeId: '1x2', x: 12, y: 3, z: 7, rotation: 0, color: C.white, hint: '본부 오른쪽 벽 2단!' },
+      { typeId: '2x6', x: 3, y: 6, z: 5, rotation: 1, color: C.blue, hint: '2층 파란 경찰 띠 바닥(뒤 왼쪽)!' },
+      { typeId: '2x4', x: 9, y: 6, z: 5, rotation: 1, color: C.blue, hint: '2층 파란 경찰 띠 바닥(뒤 오른쪽)!' },
+      { typeId: '2x6', x: 3, y: 6, z: 7, rotation: 1, color: C.blue, hint: '2층 파란 경찰 띠 바닥(앞 왼쪽)!' },
+      { typeId: '2x4', x: 9, y: 6, z: 7, rotation: 1, color: C.blue, hint: '2층 파란 경찰 띠 바닥(앞 오른쪽)!' },
+      { typeId: '2x4', x: 9, y: 9, z: 5, rotation: 1, color: C.white, hint: '2층 경찰 지휘실 뒷벽을 세워요!' },
+      { typeId: '1x2', x: 8, y: 9, z: 7, rotation: 0, color: C.white, hint: '2층 지휘실 왼쪽 벽!' },
+      { typeId: '1x2', x: 12, y: 9, z: 7, rotation: 0, color: C.white, hint: '2층 지휘실 오른쪽 벽!' },
+      { typeId: 'window1x2', x: 9, y: 9, z: 8, rotation: 1, color: C.blue, hint: '2층 지휘실 큰 유리창!' },
+      { typeId: 'p2x4', x: 4, y: 9, z: 6, rotation: 1, color: C.yellow, hint: '감옥동 옥상에 노란 경찰 헬기 착륙장!' },
+      { typeId: '2x4', x: 9, y: 12, z: 5, rotation: 1, color: C.blue, hint: '지휘실 파란 지붕 뒤쪽을 덮어요!' },
+      { typeId: '2x4', x: 9, y: 12, z: 7, rotation: 1, color: C.blue, hint: '지휘실 파란 지붕 앞쪽을 덮어요!' },
+      { typeId: 'sign1x2', x: 10, y: 15, z: 8, rotation: 1, color: C.blue, hint: '옥상 정면에 멋진 경찰서 간판을 달아요!' },
+      { typeId: 'lamp1x1', x: 9, y: 15, z: 8, rotation: 0, color: C.blue, hint: '파란 경찰 사이렌 경광등!' },
+      { typeId: 'lamp1x1', x: 12, y: 15, z: 8, rotation: 0, color: C.red, hint: '빨간 경찰 사이렌 경광등!' },
+      { typeId: 'antenna1x1', x: 10, y: 15, z: 6, rotation: 0, color: C.lightGray, hint: '옥상 무선 통신 안테나를 세우면 경찰서 본부 완성!' },
+    ],
+  },
+
+  // ==========================================================================
+  // 🐉 레고 닌자고 (LEGO Ninjago) 공식 인기 세트 스타일 조립도 4종!
+  // ==========================================================================
+
+  // --------------------------------------------------------------------------
+  // 21. 닌자고 — 카이의 파이어 메카 (Set 70500 스타일, 중급 18단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'ninjago-bp-fire-mech',
+    title: '카이의 파이어 메카 (70500풍)',
+    emoji: '🔥',
+    theme: '닌자고',
+    difficulty: 2,
+    description: '선명한 빨강·검정·황금 갑옷과 타오르는 불꽃 대검! 불의 닌자 카이의 대표 메카!',
+    steps: [
+      { typeId: '1x2', x: 6, y: 0, z: 7, rotation: 0, color: C.black, hint: '검은 강철 왼발을 놓아요!' },
+      { typeId: '1x2', x: 9, y: 0, z: 7, rotation: 0, color: C.black, hint: '검은 강철 오른발을 놓아요!' },
+      { typeId: '1x2', x: 6, y: 3, z: 7, rotation: 0, color: C.red, hint: '빨간 파이어 왼다리를 올려요!' },
+      { typeId: '1x2', x: 9, y: 3, z: 7, rotation: 0, color: C.red, hint: '빨간 파이어 오른다리를 올려요!' },
+      { typeId: '2x4', x: 6, y: 6, z: 7, rotation: 1, color: C.black, hint: '검은 메카 허리 관절을 연결해요!' },
+      { typeId: '2x4', x: 6, y: 9, z: 7, rotation: 1, color: C.red, hint: '강렬한 빨간 메카 가슴 장갑을 올려요!' },
+      { typeId: '1x2', x: 7, y: 9, z: 9, rotation: 1, color: C.yellow, hint: '황금빛 조종석 방패를 가슴에 달아요!' },
+      { typeId: '1x2', x: 5, y: 9, z: 7, rotation: 0, color: C.red, hint: '빨간 왼팔을 장착해요!' },
+      { typeId: '1x2', x: 10, y: 9, z: 7, rotation: 0, color: C.red, hint: '빨간 오른팔을 장착해요!' },
+      { typeId: '1x1', x: 5, y: 12, z: 7, rotation: 0, color: C.yellow, hint: '황금 왼쪽 어깨 갑옷!' },
+      { typeId: '1x1', x: 10, y: 12, z: 7, rotation: 0, color: C.yellow, hint: '황금 오른쪽 어깨 갑옷!' },
+      { typeId: '1x2', x: 10, y: 9, z: 9, rotation: 0, color: C.flame, isTransparent: true, hint: '화르륵! 오른손 투명 불꽃 대검!' },
+      { typeId: '1x1', x: 10, y: 9, z: 11, rotation: 0, color: C.yellow, hint: '불꽃 대검 끝 황금 칼날!' },
+      { typeId: '1x1', x: 6, y: 12, z: 6, rotation: 0, color: C.yellow, hint: '등 뒤 왼쪽 닌자 황금 깃발!' },
+      { typeId: '1x1', x: 9, y: 12, z: 6, rotation: 0, color: C.yellow, hint: '등 뒤 오른쪽 닌자 황금 깃발!' },
+      { typeId: '2x2', x: 7, y: 12, z: 7, rotation: 0, color: C.red, hint: '빨간 사무라이 메카 머리를 올려요!' },
+      { typeId: '1x2', x: 7, y: 12, z: 9, rotation: 1, color: C.black, hint: '카리스마 넘치는 검은 바이저 눈!' },
+      { typeId: '1x2', x: 7, y: 15, z: 8, rotation: 1, color: C.yellow, hint: '이마에 황금 뿔 장식을 달면 파이어 메카 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 22. 닌자고 — 스핀짓주 수도원 도장 (Set 70670 스타일, 고급 24단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'ninjago-bp-monastery',
+    title: '스핀짓주 수도원 도장 (70670풍)',
+    emoji: '⛩️',
+    theme: '닌자고',
+    difficulty: 3,
+    description: '돌 기단, 베이지 전통 벽, 붉은 기와 처마 지붕과 분재 나무까지! 닌자들의 수련 도장!',
+    steps: [
+      { typeId: '2x6', x: 5, y: 0, z: 5, rotation: 1, color: C.darkGray, hint: '수도원 뒤쪽 회색 돌 기단을 깔아요!' },
+      { typeId: '2x6', x: 5, y: 0, z: 7, rotation: 1, color: C.darkGray, hint: '수도원 앞쪽 회색 돌 기단을 깔아요!' },
+      { typeId: '1x2', x: 7, y: 0, z: 9, rotation: 1, color: C.lightGray, hint: '도장으로 올라가는 돌 계단을 놓아요!' },
+      { typeId: 'tree1x1', x: 4, y: 0, z: 9, rotation: 0, color: C.green, hint: '앞마당 왼쪽에 멋진 초록 분재 나무를 심어요!' },
+      { typeId: 'tree1x1', x: 11, y: 0, z: 9, rotation: 0, color: C.pink, hint: '앞마당 오른쪽에 화사한 분홍 벚꽃 나무를 심어요!' },
+      { typeId: 'cyl1x1', x: 5, y: 3, z: 8, rotation: 0, color: C.red, hint: '앞 왼쪽 붉은 수도원 기둥을 세워요!' },
+      { typeId: 'cyl1x1', x: 10, y: 3, z: 8, rotation: 0, color: C.red, hint: '앞 오른쪽 붉은 수도원 기둥을 세워요!' },
+      { typeId: '2x6', x: 5, y: 3, z: 5, rotation: 1, color: C.tan, hint: '베이지색 동양풍 도장 뒷벽을 세워요!' },
+      { typeId: '1x2', x: 5, y: 3, z: 7, rotation: 1, color: C.tan, hint: '도장 왼쪽 옆벽을 채워요!' },
+      { typeId: '1x2', x: 9, y: 3, z: 7, rotation: 1, color: C.tan, hint: '도장 오른쪽 옆벽을 채워요!' },
+      { typeId: '1x2', x: 7, y: 3, z: 7, rotation: 1, color: C.yellow, hint: '도장 중앙 황금 무기 거치대!' },
+      { typeId: 'cyl1x1', x: 5, y: 6, z: 8, rotation: 0, color: C.red, hint: '앞 왼쪽 붉은 기둥 2단!' },
+      { typeId: 'cyl1x1', x: 10, y: 6, z: 8, rotation: 0, color: C.red, hint: '앞 오른쪽 붉은 기둥 2단!' },
+      { typeId: '2x6', x: 5, y: 6, z: 5, rotation: 1, color: C.tan, hint: '베이지색 도장 2단 뒷벽!' },
+      { typeId: '1x2', x: 7, y: 6, z: 8, rotation: 1, color: C.red, hint: '출입구 위 붉은 도장 현판!' },
+      { typeId: '2x6', x: 5, y: 9, z: 5, rotation: 1, color: C.red, hint: '웅장한 붉은 기와 지붕 뒤쪽!' },
+      { typeId: '2x6', x: 5, y: 9, z: 7, rotation: 1, color: C.red, hint: '웅장한 붉은 기와 지붕 앞쪽!' },
+      { typeId: '1x2', x: 4, y: 9, z: 7, rotation: 0, color: C.black, hint: '왼쪽으로 날렵하게 뻗은 검은 처마 끝!' },
+      { typeId: '1x2', x: 11, y: 9, z: 7, rotation: 0, color: C.black, hint: '오른쪽으로 날렵하게 뻗은 검은 처마 끝!' },
+      { typeId: '2x4', x: 6, y: 12, z: 6, rotation: 1, color: C.red, hint: '2단 빨간 탑 지붕을 올려요!' },
+      { typeId: '1x4', x: 6, y: 15, z: 6, rotation: 1, color: C.black, hint: '지붕 꼭대기 검은 용마루!' },
+      { typeId: 'cone1x1', x: 6, y: 15, z: 7, rotation: 0, color: C.yellow, hint: '지붕 왼쪽 황금 첨탑 장식!' },
+      { typeId: 'cone1x1', x: 9, y: 15, z: 7, rotation: 0, color: C.yellow, hint: '지붕 오른쪽 황금 첨탑 장식!' },
+      { typeId: 'lamp1x1', x: 7, y: 18, z: 6, rotation: 0, color: C.yellow, hint: '꼭대기 황금 보주를 올리면 스핀짓주 수도원 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 23. 닌자고 — 로이드의 황금 울트라 드래곤 (Set 71774 스타일, 마스터 28단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'ninjago-bp-golden-dragon',
+    title: '황금 울트라 드래곤 (71774풍)',
+    emoji: '🐉',
+    theme: '닌자고',
+    difficulty: 4,
+    description: '황금·하양·에메랄드 빛으로 빛나는 거대한 날개와 용의 뿔! 로이드의 전설 드래곤!',
+    steps: [
+      { typeId: '1x2', x: 5, y: 0, z: 9, rotation: 0, color: C.yellow, hint: '황금 왼쪽 앞발을 놓아요!' },
+      { typeId: '1x2', x: 10, y: 0, z: 9, rotation: 0, color: C.yellow, hint: '황금 오른쪽 앞발을 놓아요!' },
+      { typeId: '1x2', x: 5, y: 0, z: 5, rotation: 0, color: C.yellow, hint: '황금 왼쪽 뒷발을 놓아요!' },
+      { typeId: '1x2', x: 10, y: 0, z: 5, rotation: 0, color: C.yellow, hint: '황금 오른쪽 뒷발을 놓아요!' },
+      { typeId: '1x2', x: 5, y: 3, z: 9, rotation: 0, color: C.white, hint: '하얀 왼쪽 앞다리 갑옷!' },
+      { typeId: '1x2', x: 10, y: 3, z: 9, rotation: 0, color: C.white, hint: '하얀 오른쪽 앞다리 갑옷!' },
+      { typeId: '1x2', x: 5, y: 3, z: 5, rotation: 0, color: C.white, hint: '하얀 왼쪽 뒷다리 갑옷!' },
+      { typeId: '1x2', x: 10, y: 3, z: 5, rotation: 0, color: C.white, hint: '하얀 오른쪽 뒷다리 갑옷!' },
+      { typeId: '2x6', x: 5, y: 6, z: 8, rotation: 1, color: C.yellow, hint: '거대한 황금 드래곤 가슴 몸통!' },
+      { typeId: '2x6', x: 5, y: 6, z: 5, rotation: 1, color: C.yellow, hint: '거대한 황금 드래곤 허리 몸통!' },
+      { typeId: '1x4', x: 6, y: 6, z: 7, rotation: 1, color: C.green, hint: '로이드의 에메랄드 초록 에너지 심장!' },
+      { typeId: '2x4', x: 7, y: 6, z: 1, rotation: 0, color: C.yellow, hint: '뒤로 길게 뻗은 황금 드래곤 꼬리!' },
+      { typeId: 'cone1x1', x: 7, y: 9, z: 1, rotation: 0, color: C.white, hint: '꼬리 끝 날카로운 칼날 장식!' },
+      { typeId: '2x4', x: 6, y: 9, z: 6, rotation: 1, color: C.white, hint: '등 위 하얀 드래곤 안장(로이드 좌석)!' },
+      { typeId: 'p2x4', x: 1, y: 9, z: 7, rotation: 1, color: C.yellow, hint: '왼쪽으로 활짝 펼친 1단 황금 날개!' },
+      { typeId: 'p2x4', x: 11, y: 9, z: 7, rotation: 1, color: C.yellow, hint: '오른쪽으로 활짝 펼친 1단 황금 날개!' },
+      { typeId: 'p2x4', x: 1, y: 10, z: 6, rotation: 1, color: C.white, hint: '왼쪽 하얀 깃털 날개 장식!' },
+      { typeId: 'p2x4', x: 11, y: 10, z: 6, rotation: 1, color: C.white, hint: '오른쪽 하얀 깃털 날개 장식!' },
+      { typeId: '1x2', x: 1, y: 11, z: 7, rotation: 1, color: C.green, hint: '왼쪽 날개 끝 에메랄드 빛!' },
+      { typeId: '1x2', x: 13, y: 11, z: 7, rotation: 1, color: C.green, hint: '오른쪽 날개 끝 에메랄드 빛!' },
+      { typeId: '2x2', x: 7, y: 9, z: 9, rotation: 0, color: C.yellow, hint: '위로 솟은 황금 드래곤 목!' },
+      { typeId: '2x2', x: 7, y: 12, z: 10, rotation: 0, color: C.yellow, hint: '앞으로 뻗은 늠름한 용의 턱!' },
+      { typeId: '1x2', x: 7, y: 12, z: 12, rotation: 1, color: C.white, hint: '입 앞쪽 하얀 용의 이빨!' },
+      { typeId: '2x4', x: 7, y: 15, z: 10, rotation: 0, color: C.yellow, hint: '황금 울트라 드래곤의 위엄 있는 머리!' },
+      { typeId: '1x1', x: 7, y: 18, z: 12, rotation: 0, color: C.lime, hint: '번쩍이는 왼쪽 초록 용의 눈!' },
+      { typeId: '1x1', x: 8, y: 18, z: 12, rotation: 0, color: C.lime, hint: '번쩍이는 오른쪽 초록 용의 눈!' },
+      { typeId: 'cone1x1', x: 7, y: 18, z: 10, rotation: 0, color: C.white, hint: '왼쪽 날카로운 용의 뿔!' },
+      { typeId: 'cone1x1', x: 8, y: 18, z: 10, rotation: 0, color: C.white, hint: '오른쪽 용의 뿔을 올리면 황금 울트라 드래곤 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 24. 닌자고 — 데스티니 바운티 드래곤 전함 (Set 71797 스타일, 마스터 32단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'ninjago-bp-destiny-bounty',
+    title: '데스티니 바운티 전함 (71797풍)',
+    emoji: '⛵',
+    theme: '닌자고',
+    difficulty: 4,
+    description: '갈색 나무 선체, 황금 드래곤 뱃머리, 2층 동양식 선실과 우뚝 솟은 돛대! 닌자고 최고 인기 전함!',
+    steps: [
+      { typeId: '2x4', x: 6, y: 0, z: 3, rotation: 1, color: C.brown, hint: '전함 뒤쪽 갈색 나무 선체를 놓아요!' },
+      { typeId: '2x4', x: 6, y: 0, z: 5, rotation: 1, color: C.brown, hint: '중앙 뒤쪽 갈색 선체를 연결해요!' },
+      { typeId: '2x4', x: 6, y: 0, z: 7, rotation: 1, color: C.brown, hint: '중앙 앞쪽 갈색 선체를 연결해요!' },
+      { typeId: '2x4', x: 6, y: 0, z: 9, rotation: 1, color: C.brown, hint: '앞쪽 갈색 선체를 연결해요!' },
+      { typeId: '1x2', x: 7, y: 0, z: 11, rotation: 1, color: C.yellow, hint: '황금 뱃머리 받침을 놓아요!' },
+      { typeId: '1x6', x: 5, y: 3, z: 4, rotation: 0, color: C.red, hint: '왼쪽 붉은 전함 난간 벽을 세워요!' },
+      { typeId: '1x6', x: 10, y: 3, z: 4, rotation: 0, color: C.red, hint: '오른쪽 붉은 전함 난간 벽을 세워요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 3, rotation: 1, color: C.brown, hint: '선미 1층 갑판을 깔아요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 5, rotation: 1, color: C.tan, hint: '중앙 나무 갑판을 깔아요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 7, rotation: 1, color: C.tan, hint: '앞쪽 나무 갑판을 깔아요!' },
+      { typeId: '2x4', x: 6, y: 3, z: 9, rotation: 1, color: C.red, hint: '뱃머리 붉은 갑판 장식을 올려요!' },
+      { typeId: '2x2', x: 7, y: 3, z: 11, rotation: 0, color: C.yellow, hint: '데스티니 바운티의 상징! 황금 드래곤 뱃머리!' },
+      { typeId: '1x1', x: 7, y: 6, z: 12, rotation: 0, color: C.green, hint: '황금 드래곤 뱃머리의 초록 눈 1!' },
+      { typeId: '1x1', x: 8, y: 6, z: 12, rotation: 0, color: C.green, hint: '황금 드래곤 뱃머리의 초록 눈 2!' },
+      { typeId: 'cone1x1', x: 7, y: 6, z: 11, rotation: 0, color: C.yellow, hint: '드래곤 선수상 왼쪽 뿔!' },
+      { typeId: 'cone1x1', x: 8, y: 6, z: 11, rotation: 0, color: C.yellow, hint: '드래곤 선수상 오른쪽 뿔!' },
+      { typeId: '2x4', x: 6, y: 6, z: 3, rotation: 1, color: C.tan, hint: '선미 2층 동양식 선실 벽을 세워요!' },
+      { typeId: 'window1x2', x: 7, y: 6, z: 5, rotation: 1, color: C.red, hint: '선실 정면 붉은 창문을 달아요!' },
+      { typeId: '2x4', x: 6, y: 9, z: 3, rotation: 1, color: C.red, hint: '선실 붉은 기와 지붕을 덮어요!' },
+      { typeId: '1x4', x: 6, y: 9, z: 5, rotation: 1, color: C.black, hint: '지붕 앞 검은 기와 처마!' },
+      { typeId: '1x2', x: 7, y: 12, z: 4, rotation: 1, color: C.yellow, hint: '선실 꼭대기 황금 용마루 장식!' },
+      { typeId: 'cyl1x1', x: 7, y: 6, z: 8, rotation: 0, color: C.brown, hint: '중앙에 튼튼한 나무 돛대 1단을 세워요!' },
+      { typeId: 'cyl1x1', x: 7, y: 9, z: 8, rotation: 0, color: C.brown, hint: '나무 돛대 2단을 높이 올려요!' },
+      { typeId: 'cyl1x1', x: 7, y: 12, z: 8, rotation: 0, color: C.brown, hint: '나무 돛대 3단을 올려요!' },
+      { typeId: 'cyl1x1', x: 7, y: 15, z: 8, rotation: 0, color: C.brown, hint: '나무 돛대 4단을 올려요!' },
+      { typeId: '1x6', x: 5, y: 9, z: 9, rotation: 1, color: C.white, hint: '바람을 가득 머금은 하얀 대형 돛 1단!' },
+      { typeId: '1x6', x: 5, y: 12, z: 9, rotation: 1, color: C.red, hint: '붉은 드래곤 문양 대형 돛 2단!' },
+      { typeId: '1x6', x: 5, y: 15, z: 9, rotation: 1, color: C.white, hint: '하얀 대형 돛 3단!' },
+      { typeId: '1x4', x: 6, y: 18, z: 9, rotation: 1, color: C.yellow, hint: '돛대 꼭대기 황금 가로대!' },
+      { typeId: 'lamp1x1', x: 5, y: 6, z: 9, rotation: 0, color: C.flame, hint: '갑판 왼쪽 붉은 등불을 켜요!' },
+      { typeId: 'lamp1x1', x: 10, y: 6, z: 9, rotation: 0, color: C.flame, hint: '갑판 오른쪽 붉은 등불을 켜요!' },
+      { typeId: 'cone1x1', x: 7, y: 18, z: 8, rotation: 0, color: C.yellow, hint: '돛대 꼭대기 황금 깃발을 꽂으면 데스티니 바운티 완성!' },
     ],
   },
 ];
