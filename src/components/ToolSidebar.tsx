@@ -52,7 +52,7 @@ export const ToolSidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="fixed top-20 left-3 z-20 flex flex-col gap-2 rounded-2xl bg-white/90 p-2 shadow-lg backdrop-blur-md border-2 border-white sm:left-5">
+    <aside className="fixed top-20 left-3 z-20 flex flex-col gap-1.5 rounded-2xl bg-white/92 p-1.5 shadow-lg backdrop-blur-md border-2 border-white sm:left-4">
       {tools.map((t) => {
         const isActive = toolMode === t.mode;
         return (
@@ -60,14 +60,14 @@ export const ToolSidebar: React.FC = () => {
             key={t.mode}
             type="button"
             onClick={() => setToolMode(t.mode)}
-            className={`flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl transition active:scale-95 ${
+            className={`flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-xl transition active:scale-95 ${
               isActive
                 ? t.activeClass
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             {t.icon}
-            <span className="text-[11px] font-extrabold">{t.label}</span>
+            <span className="text-[10px] font-extrabold">{t.label}</span>
           </button>
         );
       })}
@@ -79,13 +79,13 @@ export const ToolSidebar: React.FC = () => {
         type="button"
         onClick={rotateBrick}
         title="브릭 90도 돌리기 (단축키 R)"
-        className="flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-amber-100 text-amber-800 transition active:scale-95 hover:bg-amber-200"
+        className="flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-xl bg-amber-100 text-amber-800 transition active:scale-95 hover:bg-amber-200"
       >
         <RotateCw
-          className="h-5 w-5 transition-transform duration-200"
+          className="h-4 w-4 transition-transform duration-200"
           style={{ transform: `rotate(${rotation * 90}deg)` }}
         />
-        <span className="text-[11px] font-extrabold">{rotation * 90}°</span>
+        <span className="text-[10px] font-extrabold">{rotation * 90}°</span>
       </button>
     </aside>
   );
