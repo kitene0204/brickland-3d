@@ -26,7 +26,7 @@ export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 브릭 카테고리 (하단 11개 탭) */
+/** 브릭 카테고리 (하단 12개 탭) */
 export type BrickCategory =
   | 'basic'
   | 'plate'
@@ -38,7 +38,8 @@ export type BrickCategory =
   | 'hero'
   | 'animal'
   | 'cmf'
-  | 'racers';
+  | 'racers'
+  | 'city';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
@@ -63,7 +64,8 @@ export type BrickShape =
   | 'hero_fig'   // 슈퍼히어로 레고 미니피규어
   | 'animal_fig' // 동물 코스튬 레고 미니피규어
   | 'cmf_fig'    // 레고 미니피겨 시리즈(CMF) 올스타
-  | 'racer_item'; // 레고 레이서(LEGO Racers) 자동차·드라이버·서킷!
+  | 'racer_item' // 레고 레이서(LEGO Racers) 자동차·드라이버·서킷
+  | 'city_item'; // 레고 시티(LEGO City) 소방차·구급차·헬기·열차·도로판!
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
@@ -97,7 +99,7 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 11개 카테고리 탭 정보 */
+/** 하단 12개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
@@ -110,6 +112,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'animal', label: '동물 피규어', emoji: '🐾' },
   { id: 'cmf', label: '미니피겨', emoji: '🌟' },
   { id: 'racers', label: '레이서', emoji: '🏎️' },
+  { id: 'city', label: '레고 시티', emoji: '🏙️' },
 ];
 
 /** 총 31종 브릭 카탈로그 */
@@ -248,6 +251,20 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'racer_driver_blue', name: '블루 드라이버', width: 1, depth: 1, heightUnits: 6, category: 'racers', shape: 'racer_item', icon: '🏁' },
   { id: 'racer_arch', name: '결승선 아치', width: 4, depth: 1, heightUnits: 6, category: 'racers', shape: 'racer_item', icon: '🚦' },
   { id: 'racer_barrier', name: '서킷 배리어', width: 2, depth: 1, heightUnits: 2, category: 'racers', shape: 'racer_item', icon: '🚧' },
+
+  // 12. 레고 시티 (LEGO City) 12종 (소방차·구급차·버스·헬기·포크레인·고속열차·도로판·거리소품!)
+  { id: 'city_firetruck', name: '소방 사다리차', width: 2, depth: 4, heightUnits: 4, category: 'city', shape: 'city_item', icon: '🚒' },
+  { id: 'city_ambulance', name: '119 구급차', width: 2, depth: 4, heightUnits: 4, category: 'city', shape: 'city_item', icon: '🚑' },
+  { id: 'city_bus', name: '시티 버스', width: 2, depth: 5, heightUnits: 4, category: 'city', shape: 'city_item', icon: '🚌' },
+  { id: 'city_heli', name: '경찰 헬리콥터', width: 3, depth: 5, heightUnits: 5, category: 'city', shape: 'city_item', icon: '🚁' },
+  { id: 'city_excavator', name: '공사 포크레인', width: 2, depth: 4, heightUnits: 4, category: 'city', shape: 'city_item', icon: '🚜' },
+  { id: 'city_train', name: '시티 고속열차', width: 2, depth: 5, heightUnits: 4, category: 'city', shape: 'city_item', icon: '🚆' },
+  { id: 'city_road_straight', name: '직선 도로(4×4)', width: 4, depth: 4, heightUnits: 1, category: 'city', shape: 'city_item', icon: '🛣️' },
+  { id: 'city_road_cross', name: '사거리 도로(4×4)', width: 4, depth: 4, heightUnits: 1, category: 'city', shape: 'city_item', icon: '➕' },
+  { id: 'city_traffic_light', name: '신호등', width: 1, depth: 1, heightUnits: 6, category: 'city', shape: 'city_item', icon: '🚦' },
+  { id: 'city_streetlight', name: '시티 가로등', width: 1, depth: 1, heightUnits: 6, category: 'city', shape: 'city_item', icon: '💡' },
+  { id: 'city_hydrant', name: '빨간 소화전', width: 1, depth: 1, heightUnits: 3, category: 'city', shape: 'city_item', icon: '🧯' },
+  { id: 'city_bench', name: '공원 벤치', width: 2, depth: 1, heightUnits: 2, category: 'city', shape: 'city_item', icon: '🪑' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */

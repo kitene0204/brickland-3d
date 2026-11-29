@@ -14,6 +14,7 @@ import { HeroFigure } from './HeroFigure';
 import { AnimalCostumeFigure } from './AnimalCostumeFigure';
 import { CmfFigure } from './CmfFigure';
 import { LegoRacerItem } from './LegoRacerItem';
+import { LegoCityItem } from './LegoCityItem';
 
 interface LegoBrickProps {
   brick: PlacedBrick;
@@ -484,6 +485,15 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
       {/* 20. 레고 레이서 (LEGO Racers) 10종! */}
       {type.shape === 'racer_item' && (
         <LegoRacerItem
+          typeId={brick.typeId}
+          isGhost={isGhost}
+          isEraseHover={isEraseHover}
+        />
+      )}
+
+      {/* 21. 레고 시티 (LEGO City) 12종! */}
+      {type.shape === 'city_item' && (
+        <LegoCityItem
           typeId={brick.typeId}
           isGhost={isGhost}
           isEraseHover={isEraseHover}
