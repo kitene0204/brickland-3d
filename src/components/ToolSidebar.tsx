@@ -1,0 +1,86 @@
+import React from 'react';
+import { Hammer, Eye, Eraser, Pipette, RotateCw } from 'lucide-react';
+import type { ToolMode } from '../types/brick';
+import { useBrickStore } from '../store/useBrickStore';
+
+/**
+ * 좌측 아이패드용 큼직한 도구 사이드바
+ * 조립 / 구경(회전 전용) / 지우개 / 복사(스포이드) / 90도 돌리기 버튼을 제공합니다.
+ */
+export const ToolSidebar: React.FC = () => {
+  const toolMode = useBrickStore((s) => s.toolMode);
+  const rotation = useBrickStore((s) => s.rotation);
+  const setToolMode = useBrickStore((s) => s.setToolMode);
+  const rotateBrick = useBrickStore((s) => s.rotateBrick);
+
+  const tools: {
+    mode: ToolMode;
+    label: string;
+    icon: React.ReactNode;
+    activeClass: string;
+  }[] = [
+    {
+      mode: 'build',
+      label: '조립',
+      icon: <Hammer className="h-5 w-5" />,
+      activeClass: 'bg-sky-500 text-white shadow-md ring-2 ring-sky-200',
+    },
+    {
+      mode: 'view',
+      label: '구경',
+      icon: <Eye className="h-5 w-5" />,
+      activeClass: 'bg-emerald-500 text-white shadow-md ring-2 ring-emerald-200',
+    },
+    {
+      mode: 'erase',
+      label: '지우개',
+      icon: <Eraser className="h-5 w-5" />,
+      activeClass: 'bg-rose-500 text-white shadow-md ring-2 ring-rose-200',
+    },
+    {
+      mode: 'pick',
+      label: '복사',
+      icon: <Pipette className="h-5 w-5" />,
+      activeClass: 'bg-violet-500 text-white shadow-md ring-2 ring-violet-200',
+    },
+  ];
+
+  return (
+    <aside className="fixed top-20 left-3 z-20 flex flex-col gap-2 rounded-2xl bg-white/90 p-2 shadow-lg backdrop-blur-md border-2 border-white sm:left-5">
+      {tools.map((t) => {
+        const isActive = toolMode === t.mode;
+        return (
+          <button
+            key={t.mode}
+            type="button"
+            onClick={() => setToolMode(t.mode)}
+            className={`flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl transition active:scale-95 ${
+              isActive
+                ? t.activeClass
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            {t.icon}
+            <span className="text-[11px] font-extrabold">{t.label}</span>
+          </button>
+        );
+      })}
+
+      <div className="my-0.5 h-px w-full bg-slate-200" />
+
+      {/* 브릭 90도 돌리기 버튼 */}
+      <button
+        type="button"
+        onClick={rotateBrick}
+        title="브릭 90도 돌리기 (단축키 R)"
+        className="flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-amber-100 text-amber-800 transition active:scale-95 hover:bg-amber-200"
+      >
+        <RotateCw
+          className="h-5 w-5 transition-transform duration-200"
+          style={{ transform: `rotate(${rotation * 90}deg)` }}
+        />
+        <span className="text-[11px] font-extrabold">{rotation * 90}°</span>
+      </button>
+    </aside>
+  );
+};
