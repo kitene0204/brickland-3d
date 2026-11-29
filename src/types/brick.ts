@@ -13,7 +13,7 @@ export const UNIT_HEIGHT = 0.4;
 export type ToolMode = 'build' | 'view' | 'erase' | 'pick';
 
 /** 360도 카메라 원터치 시점 프리셋 */
-export type CameraPreset = 'default' | 'front' | 'back' | 'left' | 'right' | 'top';
+export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {

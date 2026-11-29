@@ -16,14 +16,15 @@ import { getBlueprintById } from '../data/blueprints';
 import { LegoBrick } from './LegoBrick';
 import { BlueprintGuideBrick } from './BlueprintGuideBrick';
 
-/** 원터치 시점 버튼별 카메라 목표 위치 (앞/뒤/좌/우/위/기본) */
+/** 원터치 시점 버튼별 카메라 목표 위치 (앞/뒤/좌/우/위/기본/대작용 와이드) */
 const CAMERA_PRESETS: Record<CameraPreset, [number, number, number]> = {
   default: [15, 14, 15],
-  front: [0, 8, 22],
-  back: [0, 8, -22],
-  left: [-22, 8, 0],
-  right: [22, 8, 0],
-  top: [0.01, 26, 0.01],
+  wide: [21, 19, 21],
+  front: [0, 9, 24],
+  back: [0, 9, -24],
+  left: [-24, 9, 0],
+  right: [24, 9, 0],
+  top: [0.01, 28, 0.01],
 };
 
 /**
@@ -71,9 +72,9 @@ const CameraRig: React.FC = () => {
       autoRotate={autoRotate}
       autoRotateSpeed={2.2}
       minDistance={6}
-      maxDistance={42}
+      maxDistance={58}
       maxPolarAngle={Math.PI / 2 - 0.04} // 바닥 아래로 카메라가 파고들지 않게 제한
-      target={[0, 1.5, 0]}
+      target={[0, 2.5, 0]}
       onStart={() => {
         // 사용자가 직접 손가락/마우스로 돌리기 시작하면 시점 이동 애니메이션을 즉시 양보합니다
         targetPosRef.current = null;

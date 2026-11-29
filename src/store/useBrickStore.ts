@@ -363,7 +363,8 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       selectedTransparent: Boolean(firstStep.isTransparent),
       rotation: firstStep.rotation,
       toolMode: 'build',
-      cameraPreset: 'default',
+      // Lv.4 초대형 마스터 대작은 전체가 시원하게 보이도록 와이드 카메라로 자동 전환!
+      cameraPreset: blueprint.difficulty === 4 ? 'wide' : 'default',
       cameraTrigger: cameraTrigger + 1,
     });
   },
