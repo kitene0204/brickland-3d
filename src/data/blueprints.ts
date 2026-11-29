@@ -18,7 +18,19 @@ export interface Blueprint {
   id: string;
   title: string;
   emoji: string;
-  theme: '공룡' | '마인크래프트' | '우주' | '자동차' | '로봇' | '레트로' | '건물' | '레고 시티' | '닌자고';
+  theme:
+    | '공룡'
+    | '마인크래프트'
+    | '우주'
+    | '자동차'
+    | '로봇'
+    | '레트로'
+    | '건물'
+    | '레고 시티'
+    | '닌자고'
+    | '히어로'
+    | '레이서'
+    | '해적·성';
   difficulty: 1 | 2 | 3 | 4; // 1: 초급, 2: 중급, 3: 고급, 4: 마스터 대작
   boardSize?: 16 | 24;       // 24: 도로·건물·차량·피규어가 어우러지는 24×24 시티/월드 디오라마!
   description: string;
@@ -27,11 +39,11 @@ export interface Blueprint {
 
 /** 완성한 작품 수에 따라 아드님의 레고 빌더 등급(칭호)을 계산합니다 */
 export function getBuilderRank(completedCount: number) {
-  if (completedCount >= 20) return { emoji: '👑', title: '전설의 레고 킹', next: null };
-  if (completedCount >= 14) return { emoji: '🏆', title: '마스터 빌더', next: 20 };
-  if (completedCount >= 8) return { emoji: '🌟', title: '프로 빌더', next: 14 };
-  if (completedCount >= 3) return { emoji: '🧱', title: '주니어 빌더', next: 8 };
-  return { emoji: '🐣', title: '새싹 빌더', next: 3 };
+  if (completedCount >= 24) return { emoji: '👑', title: '전설의 레고 킹', next: null };
+  if (completedCount >= 16) return { emoji: '🏆', title: '마스터 빌더', next: 24 };
+  if (completedCount >= 10) return { emoji: '🌟', title: '프로 빌더', next: 16 };
+  if (completedCount >= 4) return { emoji: '🧱', title: '주니어 빌더', next: 10 };
+  return { emoji: '🐣', title: '새싹 빌더', next: 4 };
 }
 
 // 도안에서 자주 쓰는 레고 색상 상수
@@ -964,6 +976,269 @@ export const BLUEPRINTS: Blueprint[] = [
       { typeId: 'nin_zane', x: 5, y: 0, z: 11, rotation: 0, color: C.white, hint: '얼음의 닌자 쟌!' },
       { typeId: 'nin_cole', x: 4, y: 0, z: 13, rotation: 0, color: C.black, hint: '흙의 닌자 콜!' },
       { typeId: 'nin_garmadon', x: 14, y: 0, z: 16, rotation: 0, color: C.black, hint: '4팔 어둠의 제왕 가마돈까지 놓으면 항구 결전 완성!' },
+    ],
+  },
+
+  // ==========================================================================
+  // 🌟 전 세계 레고 전설 시리즈 24×24 디오라마 6종 추가!
+  // ==========================================================================
+
+  // --------------------------------------------------------------------------
+  // 25. 히어로 — 어벤져스 타워 & 뉴욕 거리 (Set 76269풍, 24×24 마스터 32단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'hero-bp-avengers-tower',
+    title: '어벤져스 타워 & 뉴욕 거리 (76269풍)',
+    emoji: '🦸',
+    theme: '히어로',
+    difficulty: 4,
+    boardSize: 24,
+    description: '진한 회색 철골과 반짝이는 유리 4층 초고층 어벤져스 타워, 뉴욕 도로, 아이언맨·토르 vs 로키 대결!',
+    steps: [
+      { typeId: 'city_road_straight', x: 4, y: 0, z: 15, rotation: 1, color: C.darkGray, hint: '뉴욕 맨해튼 도로 1번을 깔아요!' },
+      { typeId: 'city_road_straight', x: 8, y: 0, z: 15, rotation: 1, color: C.darkGray, hint: '뉴욕 맨해튼 도로 2번을 연결해요!' },
+      { typeId: 'city_road_straight', x: 12, y: 0, z: 15, rotation: 1, color: C.darkGray, hint: '뉴욕 맨해튼 도로 3번을 연결해요!' },
+      { typeId: 'city_road_straight', x: 16, y: 0, z: 15, rotation: 1, color: C.darkGray, hint: '뉴욕 맨해튼 도로 4번을 연결해요!' },
+      { typeId: 'city_traffic_light', x: 7, y: 0, z: 14, rotation: 0, color: C.darkGray, hint: '뉴욕 거리 신호등을 세워요!' },
+      { typeId: 'city_streetlight', x: 16, y: 0, z: 14, rotation: 0, color: C.darkGray, hint: '뉴욕 거리 가로등을 세워요!' },
+      { typeId: '2x6', x: 8, y: 0, z: 6, rotation: 1, color: C.darkGray, hint: '어벤져스 타워 1층 회색 강철 뒷벽!' },
+      { typeId: '1x2', x: 8, y: 0, z: 8, rotation: 0, color: C.darkGray, hint: '1층 왼쪽 강철 기둥!' },
+      { typeId: '1x2', x: 13, y: 0, z: 8, rotation: 0, color: C.darkGray, hint: '1층 오른쪽 강철 기둥!' },
+      { typeId: 'door1x2', x: 10, y: 0, z: 9, rotation: 1, color: C.sky, hint: '타워 로비 유리 출입문을 달아요!' },
+      { typeId: '2x6', x: 8, y: 3, z: 6, rotation: 1, color: C.darkGray, hint: '2층 강철 뒷벽!' },
+      { typeId: '1x4', x: 9, y: 6, z: 9, rotation: 1, color: C.glass, isTransparent: true, hint: '3층 반짝이는 전면 유리벽!' },
+      { typeId: '2x6', x: 8, y: 6, z: 6, rotation: 1, color: C.darkGray, hint: '3층 강철 뒷벽!' },
+      { typeId: '1x2', x: 8, y: 6, z: 8, rotation: 0, color: C.darkGray, hint: '3층 왼쪽 기둥!' },
+      { typeId: '1x2', x: 13, y: 6, z: 8, rotation: 0, color: C.darkGray, hint: '3층 오른쪽 기둥!' },
+      { typeId: '2x6', x: 8, y: 9, z: 6, rotation: 1, color: C.darkGray, hint: '4층 강철 뒷벽!' },
+      { typeId: '1x4', x: 9, y: 9, z: 9, rotation: 1, color: C.glass, isTransparent: true, hint: '4층 투명 유리 전망창!' },
+      { typeId: '2x4', x: 9, y: 12, z: 6, rotation: 1, color: C.lightGray, hint: '어벤져스 퀸젯 이착륙 데크!' },
+      { typeId: '1x4', x: 9, y: 12, z: 8, rotation: 1, color: C.glass, isTransparent: true, hint: '5층 하늘빛 유리 전망대!' },
+      { typeId: '2x4', x: 9, y: 15, z: 6, rotation: 1, color: C.darkGray, hint: '최상층 펜트하우스 본체!' },
+      { typeId: '1x2', x: 10, y: 15, z: 8, rotation: 1, color: C.sky, hint: '타워 정면 빛나는 어벤져스 A 심볼!' },
+      { typeId: '2x4', x: 9, y: 18, z: 6, rotation: 1, color: C.lightGray, hint: '타워 경사 꼭대기 지붕!' },
+      { typeId: 'antenna1x1', x: 10, y: 21, z: 7, rotation: 0, color: C.sky, hint: '초고층 어벤져스 타워 첨탑 안테나!' },
+      { typeId: 'racer_police', x: 5, y: 1, z: 16, rotation: 1, color: C.black, hint: '뉴욕 도로에 출동한 경찰차!' },
+      { typeId: 'city_bus', x: 14, y: 1, z: 16, rotation: 1, color: C.yellow, hint: '뉴욕 옐로우 시티 버스!' },
+      { typeId: 'tree1x1', x: 5, y: 0, z: 8, rotation: 0, color: C.green, hint: '타워 옆 센트럴파크 나무!' },
+      { typeId: 'hero_ironman', x: 11, y: 15, z: 9, rotation: 0, color: C.red, hint: '타워 발코니에서 날아오르는 아이언맨!' },
+      { typeId: 'hero_falcon_cap', x: 9, y: 0, z: 12, rotation: 0, color: C.blue, hint: '방패를 든 팔콘 캡틴!' },
+      { typeId: 'hero_thor_storm', x: 11, y: 0, z: 12, rotation: 0, color: C.red, hint: '스톰브레이커를 든 번개 토르!' },
+      { typeId: 'hero_spiderman', x: 13, y: 0, z: 12, rotation: 0, color: C.red, hint: '친절한 이웃 스파이더맨!' },
+      { typeId: 'hero_loki', x: 15, y: 0, z: 11, rotation: 0, color: C.green, hint: '황금 뿔 투구 로키 등장!' },
+      { typeId: 'hero_doom', x: 6, y: 0, z: 11, rotation: 0, color: C.green, hint: '닥터 둠까지 배치하면 어벤져스 타워 결전 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 26. 레이서 — F1 그랑프리 서킷 & 피트스톱 (Set 60443풍, 24×24 고급 26단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'racer-bp-f1-circuit',
+    title: 'F1 그랑프리 서킷 & 피트스톱 (60443풍)',
+    emoji: '🏎️',
+    theme: '레이서',
+    difficulty: 3,
+    boardSize: 24,
+    description: '결승선 아치, 서킷 배리어, F1 피트스톱 정비소, 레드 F1·블루 슈퍼카·랠리카와 드라이버까지!',
+    steps: [
+      { typeId: 'city_road_straight', x: 4, y: 0, z: 13, rotation: 1, color: C.darkGray, hint: 'F1 그랑프리 서킷 직선 트랙 1번!' },
+      { typeId: 'city_road_straight', x: 8, y: 0, z: 13, rotation: 1, color: C.darkGray, hint: '그랑프리 서킷 트랙 2번!' },
+      { typeId: 'city_road_straight', x: 12, y: 0, z: 13, rotation: 1, color: C.darkGray, hint: '그랑프리 서킷 트랙 3번!' },
+      { typeId: 'city_road_straight', x: 16, y: 0, z: 13, rotation: 1, color: C.darkGray, hint: '그랑프리 서킷 트랙 4번!' },
+      { typeId: 'racer_arch', x: 10, y: 1, z: 13, rotation: 1, color: C.white, hint: '트랙 위에 체크무늬 결승선 아치 & 출발 신호등!' },
+      { typeId: 'racer_barrier', x: 5, y: 0, z: 18, rotation: 0, color: C.red, hint: '트랙 앞쪽 안전 배리어 1번!' },
+      { typeId: 'racer_barrier', x: 10, y: 0, z: 18, rotation: 0, color: C.red, hint: '트랙 앞쪽 안전 배리어 2번!' },
+      { typeId: 'racer_barrier', x: 15, y: 0, z: 18, rotation: 0, color: C.red, hint: '트랙 앞쪽 안전 배리어 3번!' },
+      { typeId: '2x6', x: 6, y: 0, z: 5, rotation: 1, color: C.white, hint: 'F1 피트스톱 정비소 1층 뒷벽!' },
+      { typeId: '2x4', x: 12, y: 0, z: 5, rotation: 1, color: C.white, hint: '피트스톱 오른쪽 뒷벽!' },
+      { typeId: '1x2', x: 6, y: 0, z: 7, rotation: 0, color: C.red, hint: '정비소 왼쪽 빨간 기둥!' },
+      { typeId: '1x2', x: 15, y: 0, z: 7, rotation: 0, color: C.red, hint: '정비소 오른쪽 빨간 기둥!' },
+      { typeId: 'console1x2', x: 10, y: 0, z: 7, rotation: 1, color: C.darkGray, hint: '정비소 안 레이싱 컴퓨터 계기판!' },
+      { typeId: '2x6', x: 6, y: 3, z: 5, rotation: 1, color: C.white, hint: '피트스톱 2단 뒷벽!' },
+      { typeId: '2x4', x: 12, y: 3, z: 5, rotation: 1, color: C.white, hint: '피트스톱 2단 오른쪽 뒷벽!' },
+      { typeId: '1x2', x: 6, y: 3, z: 7, rotation: 0, color: C.red, hint: '왼쪽 기둥 2단!' },
+      { typeId: '1x2', x: 15, y: 3, z: 7, rotation: 0, color: C.red, hint: '오른쪽 기둥 2단!' },
+      { typeId: '2x6', x: 6, y: 6, z: 5, rotation: 1, color: C.red, hint: '페라리풍 빨간 피트 지붕 왼쪽!' },
+      { typeId: '2x4', x: 12, y: 6, z: 5, rotation: 1, color: C.red, hint: '빨간 피트 지붕 오른쪽!' },
+      { typeId: '2x6', x: 6, y: 6, z: 7, rotation: 1, color: C.black, hint: '앞쪽 카본 블랙 지붕 왼쪽!' },
+      { typeId: '2x4', x: 12, y: 6, z: 7, rotation: 1, color: C.black, hint: '앞쪽 카본 블랙 지붕 오른쪽!' },
+      { typeId: 'racer_f1_red', x: 5, y: 1, z: 14, rotation: 1, color: C.red, hint: '결승선을 향해 질주하는 레드 F1 머신!' },
+      { typeId: 'racer_super_blue', x: 14, y: 1, z: 14, rotation: 1, color: C.blue, hint: '바짝 추격하는 블루 터보 슈퍼카!' },
+      { typeId: 'racer_rally_yellow', x: 8, y: 0, z: 9, rotation: 1, color: C.yellow, hint: '피트스톱에서 타이어 교체 중인 옐로우 랠리카!' },
+      { typeId: 'racer_driver_red', x: 13, y: 0, z: 10, rotation: 0, color: C.red, hint: '우승 트로피를 든 레드 드라이버!' },
+      { typeId: 'racer_driver_blue', x: 17, y: 0, z: 11, rotation: 0, color: C.blue, hint: '체크 깃발을 흔드는 블루 드라이버까지 놓으면 서킷 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 27. 해적·성 — 해적 보물섬 & 엘도라도 요새 (Set 10320풍, 24×24 고급 26단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'pirate-bp-eldorado',
+    title: '해적 보물섬 & 엘도라도 요새 (10320풍)',
+    emoji: '🏴‍☠️',
+    theme: '해적·성',
+    difficulty: 3,
+    boardSize: 24,
+    description: '푸른 카리브해, 황금 모래 해변, 하얀 엘도라도 요새 탑, 보물 상자와 해적 선장·원숭이!',
+    steps: [
+      { typeId: 'p2x4', x: 4, y: 0, z: 15, rotation: 1, color: C.sky, hint: '푸른 카리브해 바다 1번!' },
+      { typeId: 'p2x4', x: 8, y: 0, z: 15, rotation: 1, color: C.sky, hint: '푸른 카리브해 바다 2번!' },
+      { typeId: 'p2x4', x: 12, y: 0, z: 15, rotation: 1, color: C.sky, hint: '푸른 카리브해 바다 3번!' },
+      { typeId: 'p2x4', x: 16, y: 0, z: 15, rotation: 1, color: C.sky, hint: '푸른 카리브해 바다 4번!' },
+      { typeId: 'p2x4', x: 6, y: 0, z: 11, rotation: 1, color: C.tan, hint: '황금빛 모래 해변 왼쪽!' },
+      { typeId: 'p2x4', x: 10, y: 0, z: 11, rotation: 1, color: C.tan, hint: '황금빛 모래 해변 중앙!' },
+      { typeId: 'p2x4', x: 14, y: 0, z: 11, rotation: 1, color: C.tan, hint: '황금빛 모래 해변 오른쪽!' },
+      { typeId: '2x6', x: 8, y: 0, z: 6, rotation: 1, color: C.lightGray, hint: '요새 아래 회색 바위 절벽!' },
+      { typeId: '2x6', x: 8, y: 0, z: 8, rotation: 1, color: C.lightGray, hint: '요새 앞쪽 회색 바위 절벽!' },
+      { typeId: '2x6', x: 8, y: 3, z: 6, rotation: 1, color: C.white, hint: '하얀 엘도라도 요새 벽 뒤쪽!' },
+      { typeId: '1x2', x: 8, y: 3, z: 8, rotation: 0, color: C.white, hint: '요새 왼쪽 흰 벽!' },
+      { typeId: '1x2', x: 13, y: 3, z: 8, rotation: 0, color: C.white, hint: '요새 오른쪽 흰 벽!' },
+      { typeId: 'door1x2', x: 10, y: 3, z: 9, rotation: 1, color: C.brown, hint: '요새 튼튼한 나무 대문!' },
+      { typeId: '2x4', x: 9, y: 6, z: 6, rotation: 1, color: C.white, hint: '2층 하얀 감시탑!' },
+      { typeId: '2x4', x: 9, y: 9, z: 6, rotation: 1, color: C.red, hint: '엘도라도 시그니처 붉은 지붕!' },
+      { typeId: 'cone1x1', x: 10, y: 12, z: 7, rotation: 0, color: C.yellow, hint: '감시탑 꼭대기 황금 깃대!' },
+      { typeId: '2x4', x: 10, y: 1, z: 15, rotation: 1, color: C.brown, hint: '바다에 떠 있는 갈색 해적 보트!' },
+      { typeId: 'cyl1x1', x: 11, y: 4, z: 15, rotation: 0, color: C.brown, hint: '해적 보트 나무 돛대!' },
+      { typeId: '1x2', x: 11, y: 7, z: 15, rotation: 1, color: C.black, hint: '검은 해적 깃발 돛!' },
+      { typeId: '1x2', x: 15, y: 1, z: 11, rotation: 1, color: C.yellow, hint: '모래 해변에 숨겨진 황금 보물 상자!' },
+      { typeId: 'tree1x1', x: 5, y: 0, z: 9, rotation: 0, color: C.green, hint: '보물섬 열대 야자 나무 1!' },
+      { typeId: 'tree1x1', x: 17, y: 0, z: 9, rotation: 0, color: C.lime, hint: '보물섬 열대 야자 나무 2!' },
+      { typeId: 'flower1x1', x: 7, y: 1, z: 12, rotation: 0, color: C.orange, hint: '해변 열대 꽃!' },
+      { typeId: 'cmf_pirate', x: 13, y: 1, z: 12, rotation: 0, color: C.red, hint: '보물을 찾는 해적 선장!' },
+      { typeId: 'ani_monkey', x: 16, y: 1, z: 12, rotation: 0, color: C.brown, hint: '보물 옆 귀여운 원숭이!' },
+      { typeId: 'ani_parrot', x: 7, y: 0, z: 8, rotation: 0, color: C.red, hint: '해적의 친구 빨간 앵무새까지 놓으면 보물섬 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 28. 해적·성 — 사자 기사의 중세 성 (Set 10305풍, 24×24 마스터 30단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'castle-bp-lion-knights',
+    title: '사자 기사의 중세 성 (10305풍)',
+    emoji: '🏰',
+    theme: '해적·성',
+    difficulty: 4,
+    boardSize: 24,
+    description: '쌍둥이 돌 망루, 나무 다리, 붉은 깃발과 황금 왕·공주님·중세 기사·마법사·드래곤까지!',
+    steps: [
+      { typeId: '2x4', x: 5, y: 0, z: 7, rotation: 0, color: C.lightGray, hint: '왼쪽 성채 망루 1층 돌벽!' },
+      { typeId: '2x4', x: 15, y: 0, z: 7, rotation: 0, color: C.lightGray, hint: '오른쪽 성채 망루 1층 돌벽!' },
+      { typeId: '2x6', x: 8, y: 0, z: 6, rotation: 1, color: C.lightGray, hint: '성 안쪽 뒷벽 1층!' },
+      { typeId: '1x2', x: 7, y: 0, z: 10, rotation: 1, color: C.darkGray, hint: '성문 왼쪽 돌 기둥!' },
+      { typeId: '1x2', x: 13, y: 0, z: 10, rotation: 1, color: C.darkGray, hint: '성문 오른쪽 돌 기둥!' },
+      { typeId: 'p2x4', x: 9, y: 0, z: 11, rotation: 1, color: C.brown, hint: '성문 앞 튼튼한 나무 도개교 다리!' },
+      { typeId: '2x4', x: 5, y: 3, z: 7, rotation: 0, color: C.lightGray, hint: '왼쪽 망루 2층 돌벽!' },
+      { typeId: '2x4', x: 15, y: 3, z: 7, rotation: 0, color: C.lightGray, hint: '오른쪽 망루 2층 돌벽!' },
+      { typeId: '2x6', x: 8, y: 3, z: 6, rotation: 1, color: C.lightGray, hint: '성 뒷벽 2층!' },
+      { typeId: '1x2', x: 7, y: 3, z: 10, rotation: 1, color: C.darkGray, hint: '성문 왼쪽 기둥 2단!' },
+      { typeId: '1x2', x: 13, y: 3, z: 10, rotation: 1, color: C.darkGray, hint: '성문 오른쪽 기둥 2단!' },
+      { typeId: '2x6', x: 8, y: 6, z: 9, rotation: 1, color: C.darkGray, hint: '성문 위를 잇는 튼튼한 성벽 다리!' },
+      { typeId: '2x4', x: 5, y: 6, z: 7, rotation: 0, color: C.lightGray, hint: '왼쪽 망루 3층!' },
+      { typeId: '2x4', x: 15, y: 6, z: 7, rotation: 0, color: C.lightGray, hint: '오른쪽 망루 3층!' },
+      { typeId: '2x2', x: 5, y: 9, z: 8, rotation: 0, color: C.darkGray, hint: '왼쪽 망루 꼭대기 성가퀴!' },
+      { typeId: '2x2', x: 15, y: 9, z: 8, rotation: 0, color: C.darkGray, hint: '오른쪽 망루 꼭대기 성가퀴!' },
+      { typeId: 'cone1x1', x: 5, y: 12, z: 8, rotation: 0, color: C.red, hint: '왼쪽 탑 붉은 사자 기사단 깃발!' },
+      { typeId: 'cone1x1', x: 16, y: 12, z: 8, rotation: 0, color: C.blue, hint: '오른쪽 탑 파란 왕실 깃발!' },
+      { typeId: '1x2', x: 10, y: 9, z: 10, rotation: 1, color: C.yellow, hint: '성문 위 황금 사자 문장!' },
+      { typeId: 'tree1x1', x: 3, y: 0, z: 13, rotation: 0, color: C.green, hint: '성 바깥 왼쪽 숲 소나무!' },
+      { typeId: 'tree1x1', x: 19, y: 0, z: 13, rotation: 0, color: C.green, hint: '성 바깥 오른쪽 숲 소나무!' },
+      { typeId: 'flower1x1', x: 4, y: 0, z: 15, rotation: 0, color: C.yellow, hint: '성 앞 들꽃!' },
+      { typeId: 'cmf_king', x: 10, y: 0, z: 8, rotation: 0, color: C.blue, hint: '성 안뜰의 황금 왕!' },
+      { typeId: 'cmf_princess', x: 12, y: 0, z: 8, rotation: 0, color: C.pink, hint: '아름다운 공주님!' },
+      { typeId: 'cmf_knight', x: 8, y: 0, z: 14, rotation: 0, color: C.lightGray, hint: '다리를 지키는 중세 기사 1!' },
+      { typeId: 'cmf_knight', x: 13, y: 0, z: 14, rotation: 0, color: C.lightGray, hint: '다리를 지키는 중세 기사 2!' },
+      { typeId: 'cmf_wizard', x: 10, y: 9, z: 9, rotation: 0, color: C.blue, hint: '성벽 위에서 마법을 쓰는 마법사!' },
+      { typeId: 'mc_horse', x: 6, y: 0, z: 15, rotation: 0, color: C.brown, hint: '기사의 늠름한 말!' },
+      { typeId: 'nin_dragon', x: 17, y: 0, z: 15, rotation: 0, color: C.yellow, hint: '성을 찾아온 황금 드래곤까지 놓으면 중세 성 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 29. 레고 시티 — 초대형 공사장 & 크레인 타운 (Set 60409풍, 24×24 고급 26단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'city-bp-construction',
+    title: '시티 초대형 공사장 & 크레인 (60409풍)',
+    emoji: '🏗️',
+    theme: '레고 시티',
+    difficulty: 3,
+    boardSize: 24,
+    description: '높이 솟은 주황·검정 타워 크레인, 공사 중인 빌딩, 공사 포크레인, 안전 배리어와 도로까지!',
+    steps: [
+      { typeId: 'city_road_straight', x: 4, y: 0, z: 15, rotation: 1, color: C.darkGray, hint: '공사장 앞 도로 1번!' },
+      { typeId: 'city_road_straight', x: 8, y: 0, z: 15, rotation: 1, color: C.darkGray, hint: '공사장 앞 도로 2번!' },
+      { typeId: 'city_road_straight', x: 12, y: 0, z: 15, rotation: 1, color: C.darkGray, hint: '공사장 앞 도로 3번!' },
+      { typeId: 'city_road_straight', x: 16, y: 0, z: 15, rotation: 1, color: C.darkGray, hint: '공사장 앞 도로 4번!' },
+      { typeId: 'racer_barrier', x: 6, y: 0, z: 14, rotation: 0, color: C.red, hint: '공사장 안전 펜스 & 라바콘 1!' },
+      { typeId: 'racer_barrier', x: 14, y: 0, z: 14, rotation: 0, color: C.red, hint: '공사장 안전 펜스 & 라바콘 2!' },
+      { typeId: '2x2', x: 6, y: 0, z: 7, rotation: 0, color: C.black, hint: '타워 크레인 묵직한 검은 받침대!' },
+      { typeId: '2x2', x: 6, y: 3, z: 7, rotation: 0, color: C.orange, hint: '주황색 크레인 기둥 1단!' },
+      { typeId: '2x2', x: 6, y: 6, z: 7, rotation: 0, color: C.yellow, hint: '노란색 크레인 기둥 2단!' },
+      { typeId: '2x2', x: 6, y: 9, z: 7, rotation: 0, color: C.orange, hint: '주황색 크레인 기둥 3단!' },
+      { typeId: '2x2', x: 6, y: 12, z: 7, rotation: 0, color: C.yellow, hint: '노란색 크레인 기둥 4단!' },
+      { typeId: '1x6', x: 5, y: 15, z: 7, rotation: 1, color: C.orange, hint: '하늘 위로 길게 뻗은 크레인 가로 팔 1!' },
+      { typeId: '1x6', x: 11, y: 15, z: 7, rotation: 1, color: C.yellow, hint: '길게 뻗은 크레인 가로 팔 2!' },
+      { typeId: '1x1', x: 15, y: 12, z: 7, rotation: 0, color: C.darkGray, hint: '크레인 끝에 매달린 강철 빔!' },
+      { typeId: '2x6', x: 12, y: 0, z: 6, rotation: 1, color: C.lightGray, hint: '공사 중인 새 빌딩 1층 바닥!' },
+      { typeId: '1x1', x: 12, y: 3, z: 6, rotation: 0, color: C.darkGray, hint: '빌딩 철골 기둥 1!' },
+      { typeId: '1x1', x: 17, y: 3, z: 6, rotation: 0, color: C.darkGray, hint: '빌딩 철골 기둥 2!' },
+      { typeId: '1x1', x: 12, y: 3, z: 7, rotation: 0, color: C.darkGray, hint: '빌딩 철골 기둥 3!' },
+      { typeId: '1x1', x: 17, y: 3, z: 7, rotation: 0, color: C.darkGray, hint: '빌딩 철골 기둥 4!' },
+      { typeId: '2x6', x: 12, y: 6, z: 6, rotation: 1, color: C.lightGray, hint: '공사 중인 빌딩 2층 콘크리트 슬래브!' },
+      { typeId: 'city_excavator', x: 9, y: 0, z: 9, rotation: 1, color: C.orange, hint: '열심히 땅을 파는 공사장 포크레인!' },
+      { typeId: 'city_bus', x: 6, y: 1, z: 16, rotation: 1, color: C.yellow, hint: '공사장 앞을 지나는 시티 버스!' },
+      { typeId: 'city_traffic_light', x: 11, y: 0, z: 14, rotation: 0, color: C.darkGray, hint: '공사장 앞 신호등!' },
+      { typeId: 'city_streetlight', x: 18, y: 0, z: 14, rotation: 0, color: C.darkGray, hint: '거리 가로등!' },
+      { typeId: 'fig_fire', x: 11, y: 0, z: 12, rotation: 0, color: C.yellow, hint: '안전모를 쓴 현장 감독관!' },
+      { typeId: 'fig_police', x: 16, y: 0, z: 13, rotation: 0, color: C.blue, hint: '교통 정리 경찰관까지 세우면 공사장 타운 완성!' },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 30. 닌자고 — 닌자고 시티 네온 마켓 (Set 71799풍, 24×24 마스터 30단계)
+  // --------------------------------------------------------------------------
+  {
+    id: 'ninjago-bp-city-markets',
+    title: '닌자고 시티 네온 마켓 (71799풍)',
+    emoji: '🏮',
+    theme: '닌자고',
+    difficulty: 4,
+    boardSize: 24,
+    description: '푸른 운하 위 알록달록 3층 네온 상가, 분홍·하늘·노랑 간판과 붉은 등불! 닌자고 대표 메가 시티!',
+    steps: [
+      { typeId: 'p2x4', x: 4, y: 0, z: 15, rotation: 1, color: C.sky, hint: '마켓 앞 푸른 운하 물길 1번!' },
+      { typeId: 'p2x4', x: 8, y: 0, z: 15, rotation: 1, color: C.sky, hint: '푸른 운하 물길 2번!' },
+      { typeId: 'p2x4', x: 12, y: 0, z: 15, rotation: 1, color: C.sky, hint: '푸른 운하 물길 3번!' },
+      { typeId: 'p2x4', x: 16, y: 0, z: 15, rotation: 1, color: C.sky, hint: '푸른 운하 물길 4번!' },
+      { typeId: '2x6', x: 6, y: 0, z: 6, rotation: 1, color: C.darkGray, hint: '1층 마켓 왼쪽 돌 기단!' },
+      { typeId: '2x6', x: 12, y: 0, z: 6, rotation: 1, color: C.darkGray, hint: '1층 마켓 오른쪽 돌 기단!' },
+      { typeId: 'door1x2', x: 7, y: 0, z: 8, rotation: 1, color: C.red, hint: '1층 라멘 가게 붉은 출입문!' },
+      { typeId: 'window1x2', x: 10, y: 0, z: 8, rotation: 1, color: C.sky, hint: '1층 베이커리 하늘색 유리창!' },
+      { typeId: 'window1x2', x: 13, y: 0, z: 8, rotation: 1, color: C.orange, hint: '1층 닌자 장비점 주황 유리창!' },
+      { typeId: '2x6', x: 6, y: 3, z: 6, rotation: 1, color: C.sky, hint: '2층 하늘색 사이버 상가 벽!' },
+      { typeId: '2x6', x: 12, y: 3, z: 6, rotation: 1, color: C.pink, hint: '2층 화사한 분홍색 상가 벽!' },
+      { typeId: 'sign1x2', x: 10, y: 3, z: 8, rotation: 1, color: C.yellow, hint: '2층 번쩍이는 노란 네온 간판!' },
+      { typeId: 'sign1x2', x: 13, y: 3, z: 8, rotation: 1, color: C.purple, hint: '2층 보라색 네온 간판!' },
+      { typeId: '2x6', x: 6, y: 6, z: 6, rotation: 1, color: C.red, hint: '2층 붉은 동양식 처마 지붕 왼쪽!' },
+      { typeId: '2x6', x: 12, y: 6, z: 6, rotation: 1, color: C.blue, hint: '2층 파란 동양식 처마 지붕 오른쪽!' },
+      { typeId: '2x4', x: 7, y: 9, z: 6, rotation: 1, color: C.orange, hint: '3층 주황색 닌자 아파트!' },
+      { typeId: '2x4', x: 12, y: 9, z: 6, rotation: 1, color: C.lime, hint: '3층 연두색 찻집!' },
+      { typeId: '2x4', x: 7, y: 12, z: 6, rotation: 1, color: C.black, hint: '3층 검은 기와 지붕 왼쪽!' },
+      { typeId: '2x4', x: 12, y: 12, z: 6, rotation: 1, color: C.red, hint: '3층 붉은 기와 지붕 오른쪽!' },
+      { typeId: 'lamp1x1', x: 7, y: 15, z: 7, rotation: 0, color: C.flame, hint: '옥상 붉은 등불 1!' },
+      { typeId: 'lamp1x1', x: 14, y: 15, z: 7, rotation: 0, color: C.yellow, hint: '옥상 황금 등불 2!' },
+      { typeId: 'antenna1x1', x: 10, y: 15, z: 6, rotation: 0, color: C.sky, hint: '사이버 시티 통신 안테나!' },
+      { typeId: 'nin_dojo_gate', x: 9, y: 0, z: 12, rotation: 0, color: C.red, hint: '마켓 입구 붉은 환영 아치 대문!' },
+      { typeId: 'tree1x1', x: 4, y: 0, z: 10, rotation: 0, color: C.pink, hint: '마켓 옆 화사한 벚꽃 나무!' },
+      { typeId: 'tree1x1', x: 18, y: 0, z: 10, rotation: 0, color: C.green, hint: '오른쪽 대나무 정원 나무!' },
+      { typeId: 'nin_lloyd', x: 7, y: 0, z: 11, rotation: 0, color: C.green, hint: '마켓을 구경하는 로이드!' },
+      { typeId: 'nin_nya', x: 14, y: 0, z: 11, rotation: 0, color: C.sky, hint: '물의 닌자 니야!' },
+      { typeId: 'nin_kai', x: 16, y: 0, z: 11, rotation: 0, color: C.red, hint: '불의 닌자 카이!' },
+      { typeId: 'nin_wu', x: 11, y: 0, z: 10, rotation: 0, color: C.white, hint: '차를 마시러 온 마스터 우!' },
+      { typeId: 'fig_chef', x: 6, y: 0, z: 10, rotation: 0, color: C.white, hint: '라멘 요리사까지 놓으면 닌자고 시티 마켓 완성!' },
     ],
   },
 ];
