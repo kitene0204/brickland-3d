@@ -1,5 +1,5 @@
 import React from 'react';
-import { Hammer, Eye, Eraser, Pipette, RotateCw } from 'lucide-react';
+import { Hammer, Eye, Hand, Eraser, Pipette, RotateCw } from 'lucide-react';
 import type { ToolMode } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
 
@@ -27,9 +27,15 @@ export const ToolSidebar: React.FC = () => {
     },
     {
       mode: 'view',
-      label: '구경',
+      label: '돌리기',
       icon: <Eye className="h-5 w-5" />,
       activeClass: 'bg-emerald-500 text-white shadow-md ring-2 ring-emerald-200',
+    },
+    {
+      mode: 'pan',
+      label: '이동',
+      icon: <Hand className="h-5 w-5" />,
+      activeClass: 'bg-amber-500 text-white shadow-md ring-2 ring-amber-200',
     },
     {
       mode: 'erase',

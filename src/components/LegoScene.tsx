@@ -45,6 +45,7 @@ const CameraRig: React.FC = () => {
   const { camera } = useThree();
 
   const boardSize = useBrickStore((s) => s.boardSize);
+  const toolMode = useBrickStore((s) => s.toolMode);
   const cameraPreset = useBrickStore((s) => s.cameraPreset);
   const cameraTrigger = useBrickStore((s) => s.cameraTrigger);
   const autoRotate = useBrickStore((s) => s.autoRotate);
@@ -72,16 +73,31 @@ const CameraRig: React.FC = () => {
     }
   });
 
+  // '이동(pan)' 모드일 때는 한 손가락 드래그 / 마우스 왼쪽 드래그로 지도처럼 패닝(상하좌우 이동)!
+  const isPanMode = toolMode === 'pan';
+
   return (
     <OrbitControls
       ref={controlsRef}
       makeDefault
       enableDamping
       dampingFactor={0.08}
+      enablePan
+      panSpeed={1.25}
+      screenSpacePanning={false}
+      mouseButtons={{
+        LEFT: isPanMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: isPanMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN,
+      }}
+      touches={{
+        ONE: isPanMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
+      }}
       autoRotate={autoRotate}
       autoRotateSpeed={2.2}
       minDistance={6}
-      maxDistance={boardSize >= 32 ? 90 : boardSize >= 24 ? 72 : 58}
+      maxDistance={Math.max(58, boardSize * 2.5)}
       maxPolarAngle={Math.PI / 2 - 0.04}
       target={[0, 2.5, 0]}
       onStart={() => {
@@ -142,7 +158,7 @@ const LegoBaseplate: React.FC<{
         <meshStandardMaterial color="#388E3C" roughness={0.5} />
       </mesh>
 
-      {/* 바닥판 위 레고 스터드 돌기들 */}
+      {/* 바닥판 위 레고 스터드 돌기들 (48x48, 64x64에서도 가볍게 세그먼트 최적화!) */}
       <instancedMesh
         key={boardSize}
         ref={studMeshRef}
@@ -150,7 +166,7 @@ const LegoBaseplate: React.FC<{
         receiveShadow
         raycast={() => null}
       >
-        <cylinderGeometry args={[0.3, 0.3, 0.14, 14]} />
+        <cylinderGeometry args={[0.3, 0.3, 0.14, boardSize >= 48 ? 10 : 14]} />
         <meshStandardMaterial color="#57BC5B" roughness={0.35} />
       </instancedMesh>
     </group>
@@ -245,7 +261,7 @@ const LegoWorld: React.FC = () => {
     e.stopPropagation();
     if (!isShortTap(e)) return;
 
-    if (toolMode === 'view' || isMissionBuilding) return;
+    if (toolMode === 'view' || toolMode === 'pan' || isMissionBuilding) return;
     if (toolMode === 'erase') {
       removeBrick(brick.id);
       setHoveredEraseId(null);
@@ -297,24 +313,26 @@ const LegoWorld: React.FC = () => {
     };
   }, [ghostPos, toolMode, selectedTypeId, rotation, selectedColor, selectedTransparent]);
 
-  // 바닥판 크기에 맞춰 그림자 범위도 넓혀줍니다
+  // 바닥판 크기에 맞춰 그림자 범위와 안개 거리를 동적으로 넓혀줍니다
   const shadowExtent = boardSize * 0.85;
+  const fogNear = Math.max(55, boardSize * 2.4);
+  const fogFar = Math.max(130, boardSize * 5.2);
 
   return (
     <>
       <color attach="background" args={['#DFF2FF']} />
-      <fog attach="fog" args={['#DFF2FF', 55, 130]} />
+      <fog attach="fog" args={['#DFF2FF', fogNear, fogFar]} />
 
       <ambientLight intensity={0.75} />
       <hemisphereLight args={['#FFFFFF', '#B2DFDB', 0.45]} />
       <directionalLight
-        position={[18, 28, 20]}
+        position={[boardSize * 1.1, boardSize * 1.6, boardSize * 1.2]}
         intensity={1.15}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={1}
-        shadow-camera-far={95}
+        shadow-camera-far={boardSize * 5}
         shadow-camera-left={-shadowExtent}
         shadow-camera-right={shadowExtent}
         shadow-camera-top={shadowExtent}
@@ -367,7 +385,7 @@ export const LegoScene: React.FC = () => {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [15, 14, 15], fov: 42, near: 0.1, far: 180 }}
+        camera={{ position: [15, 14, 15], fov: 42, near: 0.1, far: 380 }}
         gl={{ antialias: true, preserveDrawingBuffer: true }}
       >
         <LegoWorld />

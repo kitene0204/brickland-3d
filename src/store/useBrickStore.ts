@@ -40,7 +40,7 @@ function loadSavedBricks(): PlacedBrick[] {
 function loadBoardSize(): BoardSize {
   try {
     const raw = Number(localStorage.getItem(BOARD_SIZE_KEY));
-    if (raw === 16 || raw === 24 || raw === 32) return raw;
+    if (raw === 16 || raw === 24 || raw === 32 || raw === 48 || raw === 64) return raw;
     return 16;
   } catch {
     return 16;

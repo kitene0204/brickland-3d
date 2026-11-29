@@ -6,20 +6,22 @@
 /** 기본 바닥판 크기 (호환성 유지용 상수) */
 export const BOARD_SIZE = 16;
 
-/** 선택 가능한 레고 바닥판 크기 (16×16 기본 / 24×24 넓음 / 32×32 초대형 시티판) */
-export type BoardSize = 16 | 24 | 32;
+/** 선택 가능한 레고 바닥판 크기 (16×16 ~ 64×64 초거대 월드!) */
+export type BoardSize = 16 | 24 | 32 | 48 | 64;
 
 export const BOARD_SIZE_OPTIONS: { size: BoardSize; label: string; desc: string }[] = [
   { size: 16, label: '16×16', desc: '기본 판' },
   { size: 24, label: '24×24', desc: '넓은 판' },
-  { size: 32, label: '32×32', desc: '초대형 시티' },
+  { size: 32, label: '32×32', desc: '대형 시티' },
+  { size: 48, label: '48×48', desc: '메가 시티' },
+  { size: 64, label: '64×64', desc: '초거대 월드' },
 ];
 
 /** 높이 단위: 일반 브릭(3유닛) = 납작 플레이트(1유닛) x 3 */
 export const UNIT_HEIGHT = 0.4;
 
-/** 도구 모드 종류 */
-export type ToolMode = 'build' | 'view' | 'erase' | 'pick';
+/** 도구 모드 종류 (pan: 한 손가락 화면 이동/패닝 전용 모드) */
+export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick';
 
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';

@@ -90,8 +90,9 @@ export const BottomDock: React.FC = () => {
     <footer className="pointer-events-none fixed bottom-0 left-0 right-0 z-20 flex flex-col items-center gap-1.5 px-3 pb-3 sm:px-5 sm:pb-4">
       {/* 현재 모드 안내 배지 */}
       <div className="rounded-full bg-slate-800/75 px-3.5 py-1 text-xs font-bold text-white backdrop-blur-sm">
-        {toolMode === 'build' && '🧱 톡! 누르면 조립 · 드래그하면 360° 회전 · 두 손가락 확대!'}
-        {toolMode === 'view' && '👀 구경 모드: 손가락으로 작품을 마음껏 돌려보세요!'}
+        {toolMode === 'build' && '🧱 톡! 누르면 조립 · 드래그 회전 · 두 손가락 확대/이동!'}
+        {toolMode === 'view' && '👀 돌리기 모드: 손가락으로 작품을 360° 돌려보세요!'}
+        {toolMode === 'pan' && '✋ 이동(패닝) 모드: 손가락으로 넓은 바닥판을 쓱쓱 옮겨보세요!'}
         {toolMode === 'erase' && '🧽 지우개 모드: 지우고 싶은 브릭을 톡! 눌러주세요'}
         {toolMode === 'pick' && '💧 복사 모드: 똑같이 쓰고 싶은 브릭을 톡! 눌러주세요'}
       </div>
