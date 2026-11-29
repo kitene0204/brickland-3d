@@ -68,9 +68,9 @@ function createSlopeGeometry(width: number, height: number, depth: number) {
     depth: width - 0.03,
     bevelEnabled: false,
   });
-  // Extrude는 +Z로 돌출되므로 X축 폭이 되도록 회전 및 중앙 정렬
-  geom.rotateY(Math.PI / 2);
-  geom.translate(-(width - 0.03) / 2, 0, 0);
+  // Extrude는 +Z로 돌출되므로 -90도 Y회전하여 -Z쪽이 높고 +Z쪽이 경사가 되도록 정렬!
+  geom.rotateY(-Math.PI / 2);
+  geom.translate((width - 0.03) / 2, 0, 0);
   geom.computeVertexNormals();
   return geom;
 }
@@ -131,12 +131,22 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
         }
       }
     } else if (type.shape === 'slope') {
-      // 경사 브릭은 뒤쪽(-Z) 높은 줄에만 스터드가 올라갑니다
-      for (let ix = 0; ix < bw; ix++) {
-        positions.push([ix - bw / 2 + 0.5, studY, -bd / 2 + 0.45]);
+      // 경사 브릭은 깊이 2칸 이상일 때만 뒤쪽(-Z) 높은 평평한 줄에 스터드가 올라갑니다 (1칸 치즈 경사는 스터드 없음!)
+      if (bd >= 2) {
+        for (let ix = 0; ix < bw; ix++) {
+          positions.push([ix - bw / 2 + 0.5, studY, -bd / 2 + 0.45]);
+        }
       }
     } else if (type.shape === 'cylinder') {
-      positions.push([0, studY, 0]);
+      if (bw >= 2 && bd >= 2) {
+        for (let ix = 0; ix < bw; ix++) {
+          for (let iz = 0; iz < bd; iz++) {
+            positions.push([ix - bw / 2 + 0.5, studY, iz - bd / 2 + 0.5]);
+          }
+        }
+      } else {
+        positions.push([0, studY, 0]);
+      }
     }
     return positions;
   }, [type.shape, bw, bd, worldHeight]);
@@ -224,65 +234,78 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
         </group>
       )}
 
-      {/* 5. 꼬깔(콘) 브릭 */}
+      {/* 5. 꼬깔(콘) 브릭 (1×1 및 2×2 큰꼬깔 모두 크기에 맞게 자동 조절!) */}
       {type.shape === 'cone' && (
         <group>
           <mesh castShadow={!isGhost} receiveShadow={!isGhost}>
-            <cylinderGeometry args={[0.16, 0.47, worldHeight - 0.02, 20]} />
+            <cylinderGeometry
+              args={[Math.min(bw, bd) * 0.16, Math.min(bw, bd) * 0.47, worldHeight - 0.02, 22]}
+            />
             <meshStandardMaterial {...matProps} />
           </mesh>
-          <mesh position={[0, worldHeight / 2 + 0.05, 0]}>
-            <cylinderGeometry args={[0.16, 0.16, 0.12, 16]} />
+          <mesh position={[0, worldHeight / 2 + 0.04, 0]}>
+            <cylinderGeometry
+              args={[Math.min(bw, bd) * 0.16, Math.min(bw, bd) * 0.16, 0.1, 16]}
+            />
             <meshStandardMaterial {...matProps} />
           </mesh>
         </group>
       )}
 
-      {/* 6. 원기둥 브릭 */}
+      {/* 6. 원기둥 브릭 (1×1 및 2×2 큰기둥 모두 크기에 맞게 자동 조절!) */}
       {type.shape === 'cylinder' && (
         <mesh castShadow={!isGhost} receiveShadow={!isGhost}>
-          <cylinderGeometry args={[0.47, 0.47, worldHeight - 0.015, 22]} />
+          <cylinderGeometry
+            args={[Math.min(bw, bd) * 0.47, Math.min(bw, bd) * 0.47, worldHeight - 0.015, 24]}
+          />
           <meshStandardMaterial {...matProps} />
         </mesh>
       )}
 
-      {/* 7. 둥근 돔(반구) 브릭 */}
+      {/* 7. 둥근 돔(반구) 브릭 (1×1 둥근캡 & 2×2 둥근돔 모두 바닥에 딱 밀착!) */}
       {type.shape === 'dome' && (
         <group>
           <mesh position={[0, -worldHeight / 2 + 0.12, 0]} castShadow={!isGhost} receiveShadow={!isGhost}>
-            <cylinderGeometry args={[0.96, 0.96, 0.24, 24]} />
+            <cylinderGeometry args={[Math.min(bw, bd) * 0.48, Math.min(bw, bd) * 0.48, 0.24, 24]} />
             <meshStandardMaterial {...matProps} />
           </mesh>
           <mesh position={[0, -worldHeight / 2 + 0.2, 0]} castShadow={!isGhost} receiveShadow={!isGhost}>
-            <sphereGeometry args={[0.94, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <sphereGeometry
+              args={[Math.min(bw, bd) * 0.47, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]}
+            />
             <meshStandardMaterial {...matProps} />
           </mesh>
         </group>
       )}
 
-      {/* 8. 자동차 바퀴 블록 (타이어 + 은색 휠 + 차축 받침) */}
-      {type.shape === 'wheel' && (
-        <group>
-          {/* 위쪽 연결 차대 블록 */}
-          <mesh position={[0, worldHeight * 0.28, 0]} castShadow={!isGhost} receiveShadow={!isGhost}>
-            <boxGeometry args={[bw - 0.06, worldHeight * 0.4, bd - 0.06]} />
-            <meshStandardMaterial {...matProps} />
-          </mesh>
-          {/* 앞뒤 2개의 검은 고무 타이어 + 은색 휠 */}
-          {[-0.48, 0.48].map((zOff, i) => (
-            <group key={i} position={[0, -0.06, zOff]}>
-              <mesh rotation={[0, 0, Math.PI / 2]} castShadow={!isGhost}>
-                <cylinderGeometry args={[0.48, 0.48, bw + 0.12, 22]} />
-                <meshStandardMaterial color="#1F2429" roughness={0.75} transparent={transparent} opacity={opacity} />
-              </mesh>
-              <mesh rotation={[0, 0, Math.PI / 2]}>
-                <cylinderGeometry args={[0.26, 0.26, bw + 0.16, 16]} />
-                <meshStandardMaterial color="#CBD5E1" metalness={0.5} roughness={0.25} transparent={transparent} opacity={opacity} />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      )}
+      {/* 8. 자동차 바퀴 블록 (타이어 바닥이 항상 바닥판에 100% 딱 붙도록 계산!) */}
+      {type.shape === 'wheel' && (() => {
+        const wheelR = Math.min(worldHeight * 0.42, bd * 0.28);
+        const wheelY = -worldHeight / 2 + wheelR;
+        const axleZ = bd * 0.25;
+        return (
+          <group>
+            {/* 위쪽 연결 차대 블록 */}
+            <mesh position={[0, worldHeight / 2 - worldHeight * 0.2, 0]} castShadow={!isGhost} receiveShadow={!isGhost}>
+              <boxGeometry args={[bw - 0.06, worldHeight * 0.4, bd - 0.06]} />
+              <meshStandardMaterial {...matProps} />
+            </mesh>
+            {/* 앞뒤 2개의 검은 고무 타이어 + 은색 휠 */}
+            {[-axleZ, axleZ].map((zOff, i) => (
+              <group key={i} position={[0, wheelY, zOff]}>
+                <mesh rotation={[0, 0, Math.PI / 2]} castShadow={!isGhost}>
+                  <cylinderGeometry args={[wheelR, wheelR, bw + 0.12, 22]} />
+                  <meshStandardMaterial color="#1F2429" roughness={0.75} transparent={transparent} opacity={opacity} />
+                </mesh>
+                <mesh rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[wheelR * 0.54, wheelR * 0.54, bw + 0.16, 16]} />
+                  <meshStandardMaterial color="#CBD5E1" metalness={0.5} roughness={0.25} transparent={transparent} opacity={opacity} />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        );
+      })()}
 
       {/* 9. 유리 창문 브릭 (창틀 + 투명 유리) */}
       {type.shape === 'window' && (

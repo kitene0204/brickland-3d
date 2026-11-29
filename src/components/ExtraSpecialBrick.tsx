@@ -243,14 +243,15 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 9) 🌴 야자수 나무 (palm1x1)
+  // 9) 🌴 야자수 나무 (palm1x1) — 기둥이 바닥(-halfH)에 정확히 밀착!
   if (typeId === 'palm1x1') {
     const leafAngles = [0, 1.25, 2.5, 3.75, 5.0];
+    const trunkH = worldHeight * 0.78;
     return (
       <group>
         {/* 갈색 야자수 기둥 */}
-        <mesh position={[0, -0.25, 0]} castShadow={cast}>
-          <cylinderGeometry args={[0.18, 0.28, worldHeight * 0.72, 10]} />
+        <mesh position={[0, -halfH + trunkH / 2, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.18, 0.28, trunkH, 10]} />
           <meshStandardMaterial color={isEraseHover ? '#FF3B30' : '#8B5A2B'} roughness={0.65} />
         </mesh>
         {/* 코코넛 2개 */}
@@ -387,22 +388,23 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 14) 🧰 보물상자 (chest1x2)
+  // 14) 🧰 보물상자 (chest1x2) — 바닥(-halfH)에 딱 밀착!
   if (typeId === 'chest1x2') {
+    const boxH = worldHeight * 0.65;
     return (
       <group>
         {/* 나무 상자 본체 */}
-        <mesh position={[0, -0.12, 0]} castShadow={cast} receiveShadow={cast}>
-          <boxGeometry args={[bw - 0.1, worldHeight * 0.65, bd - 0.1]} />
+        <mesh position={[0, -halfH + boxH / 2, 0]} castShadow={cast} receiveShadow={cast}>
+          <boxGeometry args={[bw - 0.1, boxH, bd - 0.1]} />
           <meshStandardMaterial color={isEraseHover ? '#FF3B30' : '#92400E'} roughness={0.55} />
         </mesh>
         {/* 둥근 나무 뚜껑 */}
-        <mesh position={[0, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow={cast}>
+        <mesh position={[0, -halfH + boxH, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow={cast}>
           <cylinderGeometry args={[0.45, 0.45, bd - 0.12, 14, 1, false, 0, Math.PI]} />
           <meshStandardMaterial color={isEraseHover ? '#FF3B30' : '#78350F'} roughness={0.5} />
         </mesh>
         {/* 황금 자물쇠 */}
-        <mesh position={[bw / 2 - 0.04, 0.05, 0]} castShadow={cast}>
+        <mesh position={[bw / 2 - 0.04, -halfH + boxH * 0.75, 0]} castShadow={cast}>
           <boxGeometry args={[0.12, 0.32, 0.32]} />
           <meshStandardMaterial color="#FFD502" metalness={0.8} roughness={0.2} />
         </mesh>
@@ -434,12 +436,13 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 16) 🔥 횃불 (torch1x1)
+  // 16) 🔥 횃불 (torch1x1) — 막대 바닥이 -halfH에 밀착!
   if (typeId === 'torch1x1') {
+    const stickH = worldHeight * 0.68;
     return (
       <group>
-        <mesh position={[0, -0.2, 0]} castShadow={cast}>
-          <cylinderGeometry args={[0.14, 0.1, worldHeight * 0.65, 10]} />
+        <mesh position={[0, -halfH + stickH / 2, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.14, 0.12, stickH, 10]} />
           <meshStandardMaterial color="#78350F" roughness={0.65} />
         </mesh>
         <mesh position={[0, halfH - 0.3, 0]} castShadow={cast}>
@@ -502,13 +505,14 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 🏁 레이싱 스포일러 (spoiler1x4) — 기둥 두 개 + 날개판
+  // 🏁 레이싱 스포일러 (spoiler1x4) — 하단 받침 + 기둥 두 개 + 날개판 (바닥 밀착!)
   if (typeId === 'spoiler1x4') {
+    const legH = worldHeight - 0.18;
     return (
       <group>
         {[-bd / 2 + 0.6, bd / 2 - 0.6].map((z) => (
-          <mesh key={z} position={[0, -0.12, z]} castShadow={cast}>
-            <boxGeometry args={[0.2, worldHeight - 0.3, 0.2]} />
+          <mesh key={z} position={[0, -halfH + legH / 2, z]} castShadow={cast}>
+            <boxGeometry args={[0.24, legH, 0.24]} />
             <meshStandardMaterial {...dark} />
           </mesh>
         ))}
@@ -520,7 +524,7 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 🔥 로켓 엔진 (engine2x2) — 은색 노즐 + 빛나는 불꽃
+  // 🔥 로켓 엔진 (engine2x2) — 바닥에 닿는 은색 노즐 + 빛나는 불꽃
   if (typeId === 'engine2x2') {
     return (
       <group>
@@ -528,31 +532,35 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
           <boxGeometry args={[bw - 0.04, 0.4, bd - 0.04]} />
           <meshStandardMaterial {...mat} />
         </mesh>
-        <mesh position={[0, -0.05, 0]} castShadow={cast}>
-          <cylinderGeometry args={[0.45, 0.8, 0.6, 20, 1, true]} />
+        <mesh position={[0, -halfH + (worldHeight - 0.4) / 2, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.45, 0.82, worldHeight - 0.4, 20, 1, true]} />
           <meshStandardMaterial {...silver} side={2} />
         </mesh>
-        <mesh position={[0, -halfH + 0.12, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.6, 0.4, 18]} />
+        <mesh position={[0, -halfH + 0.2, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.58, 0.4, 18]} />
           <meshStandardMaterial color="#F97316" emissive="#F97316" emissiveIntensity={0.9} transparent opacity={0.85} />
         </mesh>
       </group>
     );
   }
 
-  // 🛩️ 제트 분사기 (jet1x2) — 앞뒤로 긴 원통 + 뒤쪽 파란 불빛
+  // 🛩️ 제트 분사기 (jet1x2) — 하단 받침 + 앞뒤 원통 + 뒤쪽 파란 불빛 (바닥 밀착!)
   if (typeId === 'jet1x2') {
     return (
       <group>
-        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow={cast}>
+        <mesh position={[0, -halfH + 0.14, 0]} castShadow={cast} receiveShadow={cast}>
+          <boxGeometry args={[bw - 0.12, 0.28, bd - 0.16]} />
+          <meshStandardMaterial {...dark} />
+        </mesh>
+        <mesh position={[0, -halfH + 0.56, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow={cast}>
           <cylinderGeometry args={[0.36, 0.42, bd - 0.1, 18]} />
           <meshStandardMaterial {...mat} />
         </mesh>
-        <mesh position={[0, 0, bd / 2 - 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh position={[0, -halfH + 0.56, bd / 2 - 0.02]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.28, 0.28, 0.04, 16]} />
           <meshStandardMaterial {...silver} />
         </mesh>
-        <mesh position={[0, 0, -bd / 2 - 0.05]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh position={[0, -halfH + 0.56, -bd / 2 - 0.05]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.3, 0.3, 0.1, 16]} />
           <meshStandardMaterial color="#38BDF8" emissive="#38BDF8" emissiveIntensity={0.9} />
         </mesh>
@@ -561,10 +569,14 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
   }
 
   // ── 새로 추가한 꾸미기 ──────────────────────────────
-  // 🌳 동글 덤불 (bush1x2) — 고른 색의 동글동글 공 여러 개
+  // 🌳 동글 덤불 (bush1x2) — 바닥(-halfH)에 딱 붙는 동글동글 덤불
   if (typeId === 'bush1x2') {
     const balls: [number, number, number, number][] = [
-      [0, -0.2, -0.45, 0.48], [0, -0.2, 0.45, 0.48], [0, 0.15, 0, 0.5], [0.1, 0.25, -0.5, 0.32], [-0.1, 0.25, 0.5, 0.32],
+      [0, -halfH + 0.44, -0.45, 0.48],
+      [0, -halfH + 0.44, 0.45, 0.48],
+      [0, -halfH + 0.68, 0, 0.5],
+      [0.1, -halfH + 0.78, -0.5, 0.32],
+      [-0.1, -halfH + 0.78, 0.5, 0.32],
     ];
     return (
       <group>
@@ -578,15 +590,15 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 🪨 울퉁불퉁 바위 (rock2x2)
+  // 🪨 울퉁불퉁 바위 (rock2x2) — 바닥(-halfH) 밀착!
   if (typeId === 'rock2x2') {
     return (
       <group>
-        <mesh position={[0, -0.1, 0]} rotation={[0.3, 0.5, 0.1]} scale={[1, 0.65, 1]} castShadow={cast} receiveShadow={cast}>
+        <mesh position={[0, -halfH + 0.56, 0]} rotation={[0.3, 0.5, 0.1]} scale={[1, 0.65, 1]} castShadow={cast} receiveShadow={cast}>
           <dodecahedronGeometry args={[0.95, 0]} />
           <meshStandardMaterial {...mat} roughness={0.85} flatShading />
         </mesh>
-        <mesh position={[0.45, -0.3, 0.45]} rotation={[0.8, 0.2, 0.4]} castShadow={cast}>
+        <mesh position={[0.45, -halfH + 0.32, 0.45]} rotation={[0.8, 0.2, 0.4]} castShadow={cast}>
           <dodecahedronGeometry args={[0.38, 0]} />
           <meshStandardMaterial {...mat} roughness={0.85} flatShading />
         </mesh>
@@ -594,22 +606,23 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 🍄 빨간 버섯 (mushroom1x1) — 하얀 기둥 + 고른 색 갓 + 흰 점
+  // 🍄 빨간 버섯 (mushroom1x1) — 기둥 바닥 -halfH 밀착!
   if (typeId === 'mushroom1x1') {
+    const stemH = Math.max(0.6, worldHeight * 0.62);
     return (
       <group>
-        <mesh position={[0, -0.2, 0]} castShadow={cast}>
-          <cylinderGeometry args={[0.16, 0.22, 0.8, 14]} />
+        <mesh position={[0, -halfH + stemH / 2, 0]} castShadow={cast}>
+          <cylinderGeometry args={[0.16, 0.22, stemH, 14]} />
           <meshStandardMaterial color={isEraseHover ? '#FF3B30' : '#FFF7ED'} roughness={0.4} />
         </mesh>
-        <mesh position={[0, 0.18, 0]} castShadow={cast}>
+        <mesh position={[0, -halfH + stemH - 0.05, 0]} castShadow={cast}>
           <sphereGeometry args={[0.48, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
           <meshStandardMaterial {...mat} />
         </mesh>
         {[0, 1, 2, 3, 4].map((i) => {
           const a = (i * Math.PI * 2) / 5;
           return (
-            <mesh key={i} position={[Math.cos(a) * 0.3, 0.48, Math.sin(a) * 0.3]}>
+            <mesh key={i} position={[Math.cos(a) * 0.3, -halfH + stemH + 0.25, Math.sin(a) * 0.3]}>
               <sphereGeometry args={[0.07, 8, 8]} />
               <meshStandardMaterial color="#FFFFFF" />
             </mesh>
@@ -619,19 +632,20 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 📮 우체통 (mailbox1x1) — 고른 색 몸통 + 둥근 지붕 + 투입구
+  // 📮 우체통 (mailbox1x1) — 바닥(-halfH)에 딱 밀착!
   if (typeId === 'mailbox1x1') {
+    const bodyH = worldHeight - 0.4;
     return (
       <group>
-        <mesh position={[0, -0.2, 0]} castShadow={cast} receiveShadow={cast}>
-          <boxGeometry args={[0.8, worldHeight - 0.6, 0.8]} />
+        <mesh position={[0, -halfH + bodyH / 2, 0]} castShadow={cast} receiveShadow={cast}>
+          <boxGeometry args={[0.8, bodyH, 0.8]} />
           <meshStandardMaterial {...mat} />
         </mesh>
-        <mesh position={[0, halfH - 0.4, 0]} rotation={[0, 0, Math.PI / 2]} castShadow={cast}>
+        <mesh position={[0, -halfH + bodyH, 0]} rotation={[0, 0, Math.PI / 2]} castShadow={cast}>
           <cylinderGeometry args={[0.4, 0.4, 0.8, 18, 1, false, 0, Math.PI]} />
           <meshStandardMaterial {...mat} />
         </mesh>
-        <mesh position={[0, 0.15, 0.41]}>
+        <mesh position={[0, -halfH + bodyH * 0.72, 0.41]}>
           <boxGeometry args={[0.45, 0.07, 0.03]} />
           <meshStandardMaterial color="#111827" />
         </mesh>
@@ -722,19 +736,20 @@ export const ExtraSpecialBrick: React.FC<ExtraSpecialBrickProps> = ({
     );
   }
 
-  // 🗑️ 쓰레기통 (trashcan1x1)
+  // 🗑️ 쓰레기통 (trashcan1x1) — 바닥(-halfH)에 딱 밀착!
   if (typeId === 'trashcan1x1') {
+    const canH = worldHeight - 0.14;
     return (
       <group>
-        <mesh position={[0, -0.06, 0]} castShadow={cast} receiveShadow={cast}>
-          <cylinderGeometry args={[0.4, 0.34, worldHeight - 0.2, 18]} />
+        <mesh position={[0, -halfH + canH / 2, 0]} castShadow={cast} receiveShadow={cast}>
+          <cylinderGeometry args={[0.4, 0.34, canH, 18]} />
           <meshStandardMaterial {...mat} />
         </mesh>
-        <mesh position={[0, halfH - 0.08, 0]} castShadow={cast}>
+        <mesh position={[0, -halfH + canH + 0.04, 0]} castShadow={cast}>
           <cylinderGeometry args={[0.44, 0.44, 0.1, 18]} />
           <meshStandardMaterial {...dark} />
         </mesh>
-        <mesh position={[0, halfH + 0.02, 0]}>
+        <mesh position={[0, -halfH + canH + 0.12, 0]}>
           <boxGeometry args={[0.3, 0.06, 0.08]} />
           <meshStandardMaterial {...dark} />
         </mesh>
