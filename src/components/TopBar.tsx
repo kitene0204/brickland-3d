@@ -61,10 +61,10 @@ export const TopBar: React.FC = () => {
               <Blocks className="h-4 w-4" />
             </div>
             <div className="hidden leading-tight xl:block">
-              <h1 className="text-sm font-extrabold tracking-tight text-slate-800">
+              <h1 className="font-brand text-base tracking-tight text-slate-800">
                 브릭랜드 <span className="text-sky-600">3D</span>
               </h1>
-              <p className="text-[11px] font-bold text-slate-500">
+              <p className="font-badge text-xs font-bold text-slate-500">
                 브릭 <span className="text-orange-500">{brickCount}</span>개
               </p>
             </div>
@@ -93,7 +93,7 @@ export const TopBar: React.FC = () => {
             <ImageIcon className="h-4 w-4" />
             <span>전시실</span>
             {savedCount > 0 && (
-              <span className="ml-0.5 rounded-full bg-white/25 px-1.5 py-0.5 text-[10px]">
+              <span className="font-badge ml-0.5 rounded-full bg-white/25 px-1.5 py-0.5 text-xs font-bold">
                 {savedCount}
               </span>
             )}
@@ -146,7 +146,7 @@ export const TopBar: React.FC = () => {
               className="flex h-11 items-center gap-1 rounded-2xl bg-white/95 px-2.5 text-xs font-extrabold text-emerald-700 shadow-lg backdrop-blur-md border-2 border-white transition active:scale-95 hover:bg-emerald-50"
             >
               <Grid3X3 className="h-4 w-4 text-emerald-600" />
-              <span>
+              <span className="font-badge text-sm font-bold">
                 {boardSize}×{boardSize}
               </span>
             </button>

@@ -156,7 +156,7 @@ export const PlayController: React.FC = () => {
   };
 
   return (
-    <div className="pointer-events-none fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2.5">
+    <div className="font-play pointer-events-none fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2.5">
       {/* 상단 플레이 모드 선택 바 */}
       <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border-2 border-white bg-white/95 p-1.5 shadow-2xl backdrop-blur-md">
         <button

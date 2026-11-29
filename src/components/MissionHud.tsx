@@ -46,14 +46,14 @@ export const MissionHud: React.FC = () => {
                 <span className="text-2xl">{blueprint.emoji}</span>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-extrabold text-slate-800">
+                    <span className="font-brand text-base text-slate-800">
                       {blueprint.title}
                     </span>
-                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800">
+                    <span className="font-badge rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
                       {currentStepIndex + 1} / {totalSteps} 단계
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs font-bold text-sky-700 sm:text-sm">
+                  <p className="font-guide mt-0.5 text-sm font-bold text-sky-700 sm:text-base">
                     {currentStep.hint}
                   </p>
                 </div>
@@ -118,17 +118,17 @@ export const MissionHud: React.FC = () => {
               <span>🎉</span>
             </div>
 
-            <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-extrabold text-amber-800">
+            <div className="font-badge mx-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold text-amber-800">
               <Trophy className="h-4 w-4 text-amber-600" />
               <span>레고 마스터 배지 획득!</span>
             </div>
 
-            <h2 className="mt-2.5 text-2xl font-extrabold text-slate-800">
+            <h2 className="font-brand mt-2.5 text-2xl text-slate-800">
               와~ 대단해요!
               <br />
               <span className="text-sky-600">{blueprint.title}</span> 완성!
             </h2>
-            <p className="mt-2 text-sm font-medium text-slate-500">
+            <p className="font-guide mt-2 text-base text-slate-600">
               하늘에서 3D 폭죽이 팡팡 터지고 있어요!
               <br />
               완성한 작품으로 바로 운전하고 놀아볼까요?

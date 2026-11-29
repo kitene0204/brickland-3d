@@ -33,10 +33,10 @@ export const RewardsModal: React.FC = () => {
               🎁
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-slate-800">
+              <h2 className="font-brand text-xl text-slate-800 sm:text-2xl">
                 오늘의 도전 &amp; 보상 상자
               </h2>
-              <p className="text-xs font-bold text-slate-500">
+              <p className="font-guide text-sm text-slate-500">
                 미션과 오늘의 도전을 깨고 황금·은색·야광 브릭을 열어보세요! (현재 별 {totalScore}개)
               </p>
             </div>
@@ -55,12 +55,12 @@ export const RewardsModal: React.FC = () => {
           {/* 1. 오늘의 도전 카드 */}
           <section className="rounded-3xl border-2 border-sky-200 bg-gradient-to-br from-sky-50 to-indigo-50 p-4">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1 text-xs font-extrabold text-white">
+              <span className="font-badge inline-flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1 text-xs font-bold text-white">
                 <Calendar className="h-3.5 w-3.5" />
                 오늘의 도전 ({dateKey})
               </span>
               {isTodayDone && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-extrabold text-white">
+                <span className="font-badge inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-bold text-white">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   오늘 완료!
                 </span>
@@ -72,10 +72,10 @@ export const RewardsModal: React.FC = () => {
                 {challenge.emoji}
               </div>
               <div className="flex-1">
-                <h3 className="text-base font-extrabold text-slate-800 sm:text-lg">
+                <h3 className="font-brand text-lg text-slate-800 sm:text-xl">
                   {challenge.title}
                 </h3>
-                <p className="mt-1 text-xs font-medium text-slate-600">
+                <p className="font-guide mt-1 text-sm text-slate-600">
                   {challenge.description}
                 </p>
               </div>

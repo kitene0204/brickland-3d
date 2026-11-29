@@ -1,6 +1,45 @@
+@import url('https://fonts.googleapis.com/earlyaccess/nanumpenscript.css');
 @import "tailwindcss";
 
-/* 강원교육새음체 (GangwonEducationSaeum) 웹폰트 등록 */
+/* 1. 한컴 말랑말랑체 — 앱 기본 UI 전체 (둥글고 읽기 편함) */
+@font-face {
+  font-family: 'HancomMalrangmalrang';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2406-1@1.0/HancomMalangMalang-Regular.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HancomMalrangmalrang';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2406-1@1.0/HancomMalangMalang-Bold.woff2')
+    format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. 그리운 몽토리체 — 로고·모달 큰 제목·완성 축하 타이틀 */
+@font-face {
+  font-family: 'NostalgicMongtori';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-1@1.0/Griun_Mongtori-Rg.woff2')
+    format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 3. 감다살체 — 플레이 모드(운전·공룡 조종·로켓 발사·무너뜨리기) 컨트롤러 */
+@font-face {
+  font-family: 'Gamdasal';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611101345@font-412/font-412/%EA%B0%90%EB%8B%A4%EC%82%B4%EC%B2%B4.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 4. 강원교육새음체 — 조립도 단계 힌트 & 오늘의 도전 설명문 */
 @font-face {
   font-family: 'GangwonEducationSaeum';
   src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/GangwonEduSaeeum_OTFMediumA.woff')
@@ -10,9 +49,29 @@
   font-display: swap;
 }
 
-/* Tailwind v4 기본 폰트를 강원교육새음체로 통일 */
+/* 5. 느좋체 (장체 75%) — 숫자 배지·단계 표시·바닥판 크기 태그 */
+@font-face {
+  font-family: 'Neujoh';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@r/r/%EB%8A%90%EC%A2%8B%EC%B2%B4R.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  font-stretch: 75%;
+}
+@font-face {
+  font-family: 'Neujoh';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@r/r/%EB%8A%90%EC%A2%8B%EC%B2%B4B.woff2')
+    format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  font-stretch: 75%;
+}
+
+/* Tailwind v4 기본 폰트 = 한컴 말랑말랑체 */
 @theme {
-  --font-sans: 'GangwonEducationSaeum', 'Pretendard', -apple-system, BlinkMacSystemFont,
+  --font-sans: 'HancomMalrangmalrang', 'Pretendard', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
@@ -30,7 +89,7 @@ body,
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  font-family: 'GangwonEducationSaeum', 'Pretendard', -apple-system, BlinkMacSystemFont,
+  font-family: 'HancomMalrangmalrang', 'Pretendard', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
@@ -38,6 +97,24 @@ button,
 input,
 textarea {
   font-family: inherit;
+}
+
+/* 6종 폰트 역할별 전용 유틸리티 클래스 */
+.font-brand {
+  font-family: 'NostalgicMongtori', 'HancomMalrangmalrang', sans-serif;
+}
+.font-play {
+  font-family: 'Gamdasal', 'HancomMalrangmalrang', sans-serif;
+}
+.font-guide {
+  font-family: 'GangwonEducationSaeum', 'HancomMalrangmalrang', sans-serif;
+}
+.font-hand {
+  font-family: 'Nanum Pen Script', 'GangwonEducationSaeum', cursive, sans-serif;
+}
+.font-badge {
+  font-family: 'Neujoh', 'HancomMalrangmalrang', sans-serif;
+  font-stretch: 75%;
 }
 
 /* 브릭/색상 선택 바의 스크롤바를 깔끔하게 숨깁니다 */

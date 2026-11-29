@@ -49,10 +49,10 @@ export const PhotoModal: React.FC = () => {
               📸
             </div>
             <div>
-              <h2 className="text-lg font-extrabold text-slate-800 sm:text-xl">
+              <h2 className="font-brand text-xl text-slate-800 sm:text-2xl">
                 내 작품 사진관
               </h2>
-              <p className="text-xs font-bold text-slate-500">
+              <p className="font-hand text-lg leading-tight text-slate-600">
                 멋진 배경을 고르고 찰칵! 아빠에게 자랑해 보세요!
               </p>
             </div>

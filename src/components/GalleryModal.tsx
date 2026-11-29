@@ -64,10 +64,10 @@ export const GalleryModal: React.FC = () => {
               🖼️
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-slate-800 sm:text-2xl">
+              <h2 className="font-brand text-xl text-slate-800 sm:text-2xl">
                 내 작품 전시실
               </h2>
-              <p className="text-xs font-bold text-slate-500 sm:text-sm">
+              <p className="font-guide text-sm text-slate-500 sm:text-base">
                 작품을 저장해 모아 보고, 마을로 합치거나 나만의 조립도로 도전해 보세요!
               </p>
             </div>
@@ -137,7 +137,7 @@ export const GalleryModal: React.FC = () => {
                   ) : (
                     <div className="flex h-full items-center justify-center text-3xl">🧱</div>
                   )}
-                  <span className="absolute bottom-2 right-2 rounded-full bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                  <span className="font-badge absolute bottom-2 right-2 rounded-full bg-slate-900/70 px-2.5 py-0.5 text-xs font-bold text-white">
                     브릭 {item.bricks.length}개 · {item.boardSize}×{item.boardSize}
                   </span>
                 </div>
@@ -146,10 +146,10 @@ export const GalleryModal: React.FC = () => {
                 <div className="flex flex-1 flex-col p-3.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="text-base font-extrabold text-slate-800 line-clamp-1">
+                      <h3 className="font-hand text-2xl leading-tight text-slate-800 line-clamp-1">
                         {item.name}
                       </h3>
-                      <p className="text-[11px] font-medium text-slate-400">{item.createdAt}</p>
+                      <p className="font-badge text-xs text-slate-400">{item.createdAt}</p>
                     </div>
                     <button
                       type="button"
