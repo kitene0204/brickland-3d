@@ -11,6 +11,7 @@ import {
 import { LegoMinifigure } from './LegoMinifigure';
 import { MinecraftFigure } from './MinecraftFigure';
 import { HeroFigure } from './HeroFigure';
+import { AnimalCostumeFigure } from './AnimalCostumeFigure';
 
 interface LegoBrickProps {
   brick: PlacedBrick;
@@ -454,6 +455,15 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
       {/* 17. 슈퍼히어로 레고 미니피규어 10종! */}
       {type.shape === 'hero_fig' && (
         <HeroFigure
+          typeId={brick.typeId}
+          isGhost={isGhost}
+          isEraseHover={isEraseHover}
+        />
+      )}
+
+      {/* 18. 동물 코스튬 레고 미니피규어 12종! */}
+      {type.shape === 'animal_fig' && (
+        <AnimalCostumeFigure
           typeId={brick.typeId}
           isGhost={isGhost}
           isEraseHover={isEraseHover}

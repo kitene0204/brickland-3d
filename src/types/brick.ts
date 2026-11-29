@@ -24,7 +24,7 @@ export type ToolMode = 'build' | 'view' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 브릭 카테고리 (하단 8개 탭) */
+/** 브릭 카테고리 (하단 9개 탭) */
 export type BrickCategory =
   | 'basic'
   | 'plate'
@@ -33,7 +33,8 @@ export type BrickCategory =
   | 'deco'
   | 'figure'
   | 'minecraft'
-  | 'hero';
+  | 'hero'
+  | 'animal';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
@@ -55,7 +56,8 @@ export type BrickShape =
   | 'sign'     // 피자집/다이소/병원/경찰서용 입체 간판 블록
   | 'figure'   // 3D 레고 미니피규어
   | 'mc_fig'   // 마인크래프트 레고 피규어·몹·TNT
-  | 'hero_fig'; // 슈퍼히어로 레고 미니피규어!
+  | 'hero_fig' // 슈퍼히어로 레고 미니피규어
+  | 'animal_fig'; // 동물 코스튬 레고 미니피규어!
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
@@ -89,7 +91,7 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 8개 카테고리 탭 정보 */
+/** 하단 9개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
@@ -99,6 +101,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'figure', label: '피규어', emoji: '🧑' },
   { id: 'minecraft', label: '마크 피규어', emoji: '🟩' },
   { id: 'hero', label: '히어로', emoji: '🦸' },
+  { id: 'animal', label: '동물 피규어', emoji: '🐾' },
 ];
 
 /** 총 31종 브릭 카탈로그 */
@@ -193,6 +196,20 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'hero_loki', name: '뿔투구 로키', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '👑' },
   { id: 'hero_ironman', name: '아이언맨', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🔴' },
   { id: 'hero_spiderman', name: '스파이더맨', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🕷️' },
+
+  // 9. 동물 코스튬 레고 미니피규어 12종!
+  { id: 'ani_parrot', name: '앵무새', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🦜' },
+  { id: 'ani_lion', name: '사자', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🦁' },
+  { id: 'ani_frog', name: '개구리', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐸' },
+  { id: 'ani_croc', name: '악어', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐊' },
+  { id: 'ani_dalmatian', name: '달마시안', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐶' },
+  { id: 'ani_goldfish', name: '금붕어', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐠' },
+  { id: 'ani_bunny', name: '토끼', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐰' },
+  { id: 'ani_peacock', name: '공작새', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🦚' },
+  { id: 'ani_cat', name: '하얀 고양이', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐱' },
+  { id: 'ani_koala', name: '코알라', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐨' },
+  { id: 'ani_dolphin', name: '돌고래', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐬' },
+  { id: 'ani_monkey', name: '원숭이', width: 1, depth: 1, heightUnits: 6, category: 'animal', shape: 'animal_fig', icon: '🐵' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
