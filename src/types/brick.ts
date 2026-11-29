@@ -24,8 +24,8 @@ export type ToolMode = 'build' | 'view' | 'erase' | 'pick';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 브릭 카테고리 (하단 6개 탭) */
-export type BrickCategory = 'basic' | 'plate' | 'slope' | 'special' | 'deco' | 'figure';
+/** 브릭 카테고리 (하단 7개 탭) */
+export type BrickCategory = 'basic' | 'plate' | 'slope' | 'special' | 'deco' | 'figure' | 'minecraft';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
@@ -45,7 +45,8 @@ export type BrickShape =
   | 'antenna'  // 우주선/로봇/옥상 레이더 안테나
   | 'console'  // 레트로 게임기/조종석 버튼 계기판
   | 'sign'     // 피자집/다이소/병원/경찰서용 입체 간판 블록
-  | 'figure';  // 3D 레고 미니피규어!
+  | 'figure'   // 3D 레고 미니피규어
+  | 'mc_fig';  // 마인크래프트 레고 피규어·몹·TNT!
 
 /** 브릭 카탈로그 항목(설계도) */
 export interface BrickType {
@@ -79,7 +80,7 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 6개 카테고리 탭 정보 */
+/** 하단 7개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
@@ -87,6 +88,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'special', label: '탈것·눈알', emoji: '🚗' },
   { id: 'deco', label: '꾸미기', emoji: '🌿' },
   { id: 'figure', label: '피규어', emoji: '🧑' },
+  { id: 'minecraft', label: '마크 피규어', emoji: '🟩' },
 ];
 
 /** 총 31종 브릭 카탈로그 */
@@ -143,6 +145,32 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'fig_pixel', name: '픽셀 용사', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🗡️' },
   { id: 'fig_robot', name: '미니 로봇', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '🤖' },
   { id: 'fig_kid', name: '꼬마 손님', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👦' },
+
+  // 7. 마인크래프트 레고 피규어 · 몹 · 동물 · TNT 올스타 (20종!)
+  { id: 'mc_diamond_steve', name: '다이아 스티브', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '💎' },
+  { id: 'mc_gold_steve', name: '황금 스티브', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '⚔️' },
+  { id: 'mc_alex', name: '알렉스(활)', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🏹' },
+  { id: 'mc_herobrine', name: '히로빈', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '👻' },
+  { id: 'mc_creeper', name: '크리퍼', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🟩' },
+  { id: 'mc_zombie', name: '좀비', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🧟' },
+  { id: 'mc_skeleton', name: '스켈레톤', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '💀' },
+  { id: 'mc_enderman', name: '엔더맨', width: 1, depth: 1, heightUnits: 8, category: 'minecraft', shape: 'mc_fig', icon: '🖤' },
+  { id: 'mc_wither', name: '위더 보스', width: 2, depth: 1, heightUnits: 7, category: 'minecraft', shape: 'mc_fig', icon: '☠️' },
+  { id: 'mc_iron_golem', name: '철 골렘', width: 2, depth: 1, heightUnits: 7, category: 'minecraft', shape: 'mc_fig', icon: '🦾' },
+  { id: 'mc_snow_golem', name: '눈 골렘', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '⛄' },
+  { id: 'mc_witch', name: '마녀', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🧙' },
+  { id: 'mc_villager', name: '주민', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🧑‍🌾' },
+  { id: 'mc_blaze', name: '블레이즈', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🔥' },
+  { id: 'mc_pig', name: '돼지', width: 1, depth: 2, heightUnits: 3, category: 'minecraft', shape: 'mc_fig', icon: '🐷' },
+  { id: 'mc_chicken', name: '닭', width: 1, depth: 1, heightUnits: 3, category: 'minecraft', shape: 'mc_fig', icon: '🐔' },
+  { id: 'mc_wolf', name: '늑대', width: 1, depth: 2, heightUnits: 3, category: 'minecraft', shape: 'mc_fig', icon: '🐺' },
+  { id: 'mc_cow', name: '소', width: 1, depth: 2, heightUnits: 4, category: 'minecraft', shape: 'mc_fig', icon: '🐄' },
+  { id: 'mc_spider', name: '거미', width: 2, depth: 2, heightUnits: 2, category: 'minecraft', shape: 'mc_fig', icon: '🕷️' },
+  { id: 'mc_horse', name: '말', width: 1, depth: 2, heightUnits: 5, category: 'minecraft', shape: 'mc_fig', icon: '🐴' },
+  { id: 'mc_pigman', name: '좀비 피그맨', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🪓' },
+  { id: 'mc_wither_skeleton', name: '위더 스켈레톤', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🦴' },
+  { id: 'mc_iron_archer', name: '철갑옷 궁수', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🛡️' },
+  { id: 'mc_tnt', name: 'TNT 폭탄', width: 2, depth: 2, heightUnits: 3, category: 'minecraft', shape: 'mc_fig', icon: '🧨' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */

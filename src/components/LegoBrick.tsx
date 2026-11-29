@@ -9,6 +9,7 @@ import {
   UNIT_HEIGHT,
 } from '../types/brick';
 import { LegoMinifigure } from './LegoMinifigure';
+import { MinecraftFigure } from './MinecraftFigure';
 
 interface LegoBrickProps {
   brick: PlacedBrick;
@@ -435,6 +436,15 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
         <LegoMinifigure
           typeId={brick.typeId}
           customColor={brick.color}
+          isGhost={isGhost}
+          isEraseHover={isEraseHover}
+        />
+      )}
+
+      {/* 16. 마인크래프트 레고 피규어 · 몹 · 동물 · TNT 20종! */}
+      {type.shape === 'mc_fig' && (
+        <MinecraftFigure
+          typeId={brick.typeId}
           isGhost={isGhost}
           isEraseHover={isEraseHover}
         />
