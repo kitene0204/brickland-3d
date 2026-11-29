@@ -148,9 +148,9 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'dome2x2', name: '둥근 돔', width: 2, depth: 2, heightUnits: 3, category: 'slope', shape: 'dome', icon: '🛸' },
 
   // 4. 탈것 & 캐릭터 특수 브릭 (5종)
-  { id: 'wheel1x2', name: '자동차 바퀴', width: 1, depth: 2, heightUnits: 3, category: 'special', shape: 'wheel', icon: '🛞' },
+  { id: 'wheel1x2', name: '자동차 바퀴', width: 1, depth: 2, heightUnits: 3, category: 'special', shape: 'wheel', icon: '⭕' },
   { id: 'eye1x1', name: '귀여운 눈알', width: 1, depth: 1, heightUnits: 3, category: 'special', shape: 'eye', icon: '👀' },
-  { id: 'window1x2', name: '유리 창문', width: 1, depth: 2, heightUnits: 3, category: 'special', shape: 'window', icon: '🪟' },
+  { id: 'window1x2', name: '유리 창문', width: 1, depth: 2, heightUnits: 3, category: 'special', shape: 'window', icon: '🟦' },
   { id: 'door1x2', name: '출입문', width: 1, depth: 2, heightUnits: 6, category: 'special', shape: 'door', icon: '🚪' },
   { id: 'lamp1x1', name: '경광등·램프', width: 1, depth: 1, heightUnits: 2, category: 'special', shape: 'lamp', icon: '🚨' },
 
@@ -159,7 +159,7 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'flower1x1', name: '꽃 장식', width: 1, depth: 1, heightUnits: 2, category: 'deco', shape: 'flower', icon: '🌸' },
   { id: 'antenna1x1', name: '레이더 안테나', width: 1, depth: 1, heightUnits: 5, category: 'deco', shape: 'antenna', icon: '📡' },
   { id: 'console1x2', name: '레트로 계기판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'console', icon: '🎛️' },
-  { id: 'sign1x2', name: '가게 간판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'sign', icon: '🪧' },
+  { id: 'sign1x2', name: '가게 간판', width: 1, depth: 2, heightUnits: 3, category: 'deco', shape: 'sign', icon: '🏷️' },
 
   // 6. 상황별 3D 레고 미니피규어 (10종)
   { id: 'fig_police', name: '경찰관', width: 1, depth: 1, heightUnits: 6, category: 'figure', shape: 'figure', icon: '👮' },
