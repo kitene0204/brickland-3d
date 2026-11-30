@@ -14,10 +14,10 @@ import {
 } from '../types/brick';
 import { findAvailableY, useBrickStore } from '../store/useBrickStore';
 import { getBlueprintById } from '../data/blueprints';
-import { LegoBrick } from './LegoBrick';
+import { LegoBrick, gridToWorldCenter } from './LegoBrick';
 import { BlueprintGuideBrick } from './BlueprintGuideBrick';
 import { Fireworks3D } from './Fireworks3D';
-import { playInputState } from './PlayController';
+import { isVehicleBrick, playInputState } from './PlayController';
 
 /** 바닥판 크기(16/24/32/48/64)에 따라 카메라 거리를 알맞게 계산하는 도우미 함수 */
 function getCameraPositionForPreset(preset: CameraPreset, boardSize: number): [number, number, number] {
@@ -239,14 +239,31 @@ interface SmashPhysics {
   rotZ: number;
 }
 
+interface ActorMotionState {
+  x: number;
+  z: number;
+  y: number;
+  vy: number;
+  yaw: number;
+  stridePhase: number;
+  roarTimer: number;
+  walkTime: number;
+}
+
+function createInitialActorState(): ActorMotionState {
+  return { x: 0, z: 0, y: 0, vy: 0, yaw: 0, stridePhase: 0, roarTimer: 0, walkTime: 0 };
+}
+
 /**
- * 플레이 모드(운전 / 로켓 발사 / 공룡 걷기 / 대포알 무너뜨리기) 3D 애니메이션을 담당하는 브릭 그룹 래퍼!
- * 평상시(playMode === 'none')에는 모든 변환을 (0, 0, 0)으로 유지해 정확한 조립이 가능합니다.
+ * 플레이 모드(운전 / 공룡·피규어 조종 / 로켓 발사 / 대포알 무너뜨리기) 3D 애니메이션을 담당하는 브릭 그룹 래퍼!
+ * - selectedPlayTargetId가 null이면 전체 작품을, 특정 brick.id면 그 피규어/자동차만 개별 조종!
+ * - 다른 친구로 갈아타도 이전 피규어/자동차가 이동해 둔 위치가 그대로 유지됩니다!
  */
 const PlayableBricksGroup: React.FC<{
   bricks: PlacedBrick[];
   boardSize: number;
   playMode: PlayMode;
+  selectedPlayTargetId: string | null;
   toolMode: string;
   hoveredEraseId: string | null;
   onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
@@ -257,6 +274,7 @@ const PlayableBricksGroup: React.FC<{
   bricks,
   boardSize,
   playMode,
+  selectedPlayTargetId,
   toolMode,
   hoveredEraseId,
   onPointerDown,
@@ -269,32 +287,33 @@ const PlayableBricksGroup: React.FC<{
   const flameRef = useRef<THREE.Group>(null);
   const cannonBallRef = useRef<THREE.Mesh>(null);
 
+  // 각 브릭의 초기 중심 좌표(cx, cz)를 미리 계산해 자기 몸 중심 제자리 회전(피벗)을 정확히 맞춤!
+  const brickPivots = useMemo(() => {
+    return bricks.map((brick) => {
+      const type = getBrickType(brick.typeId);
+      const { w, d, h } = getRotatedSize(type, brick.rotation);
+      const { cx, cz } = gridToWorldCenter(brick.x, brick.y, brick.z, w, h, d, boardSize);
+      const ringRadius = Math.max(w, d) * 0.52 + 0.22;
+      return { id: brick.id, cx, cz, ringRadius };
+    });
+  }, [bricks, boardSize]);
+
   // 플레이 모드 물리/애니메이션 내부 상태 (리렌더링 없이 60fps 부드럽게 갱신)
   const lastResetRef = useRef(playInputState.resetSignal);
   const lastJumpRef = useRef(playInputState.jumpSignal);
   const lastRoarRef = useRef(playInputState.roarSignal);
-  const driveStateRef = useRef({ x: 0, z: 0, yaw: 0 });
-  const dinoStateRef = useRef({
-    x: 0,
-    z: 0,
-    y: 0,
-    vy: 0,
-    yaw: 0,
-    stridePhase: 0,
-    roarTimer: 0,
-  });
+  const wholeStateRef = useRef<ActorMotionState>(createInitialActorState());
+  const actorStatesRef = useRef<Map<string, ActorMotionState>>(new Map());
   const rocketTimeRef = useRef(0);
-  const walkTimeRef = useRef(0);
   const smashActiveRef = useRef(false);
   const cannonProgressRef = useRef(0);
   const smashDataRef = useRef<SmashPhysics[]>([]);
 
   // 모든 브릭과 그룹을 처음 자리로 즉시 원상 복구하는 함수
   const resetAllTransforms = () => {
-    driveStateRef.current = { x: 0, z: 0, yaw: 0 };
-    dinoStateRef.current = { x: 0, z: 0, y: 0, vy: 0, yaw: 0, stridePhase: 0, roarTimer: 0 };
+    wholeStateRef.current = createInitialActorState();
+    actorStatesRef.current.clear();
     rocketTimeRef.current = 0;
-    walkTimeRef.current = 0;
     smashActiveRef.current = false;
     cannonProgressRef.current = 0;
     smashDataRef.current = [];
@@ -303,9 +322,10 @@ const PlayableBricksGroup: React.FC<{
       buildGroupRef.current.position.set(0, 0, 0);
       buildGroupRef.current.rotation.set(0, 0, 0);
     }
-    brickWrapperRefs.current.forEach((g) => {
-      if (g) {
-        g.position.set(0, 0, 0);
+    brickWrapperRefs.current.forEach((g, idx) => {
+      const pivot = brickPivots[idx];
+      if (g && pivot) {
+        g.position.set(pivot.cx, 0, pivot.cz);
         g.rotation.set(0, 0, 0);
       }
     });
@@ -317,50 +337,153 @@ const PlayableBricksGroup: React.FC<{
     }
   };
 
-  // playMode가 바뀔 때마다 위치 초기화
+  // 놀기 종료('none') 또는 로켓/무너뜨리기 전환 시 위치 초기화
   useEffect(() => {
-    resetAllTransforms();
+    if (playMode === 'none' || playMode === 'rocket' || playMode === 'smash') {
+      resetAllTransforms();
+    }
   }, [playMode]);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
 
-    // 사용자가 '처음 위치로' 또는 '마법 복구' 버튼을 눌렀을 때
+    // 사용자가 '모두 제자리로' 또는 '마법 복구' 버튼을 눌렀을 때
     if (lastResetRef.current !== playInputState.resetSignal) {
       lastResetRef.current = playInputState.resetSignal;
       resetAllTransforms();
     }
 
     if (!buildGroupRef.current) return;
+    if (playMode === 'none') return;
 
-    // 0) 평상시 조립 모드
-    if (playMode === 'none') {
-      return;
-    }
+    // 1) 🚗 운전하기 & 🦕 공룡·피규어 조종 (전체 작품 OR 고른 피규어·자동차 개별 조종!)
+    if (playMode === 'drive' || playMode === 'walk') {
+      const targetIdx = selectedPlayTargetId
+        ? bricks.findIndex((b) => b.id === selectedPlayTargetId)
+        : -1;
+      const isSingleActor = targetIdx !== -1;
 
-    // 1) 🚗 자동차 운전하기 모드
-    if (playMode === 'drive') {
-      const ds = driveStateRef.current;
-      const turnSpeed = 2.4;
-      const moveSpeed = 9.5;
-      if (playInputState.left) ds.yaw += turnSpeed * dt;
-      if (playInputState.right) ds.yaw -= turnSpeed * dt;
+      let state: ActorMotionState;
+      let targetObj: THREE.Group | null;
+      let baseX = 0;
+      let baseZ = 0;
 
-      let forwardDir = 0;
-      if (playInputState.forward) forwardDir += 1;
-      if (playInputState.backward) forwardDir -= 1;
-
-      if (forwardDir !== 0) {
-        ds.x += Math.sin(ds.yaw) * forwardDir * moveSpeed * dt;
-        ds.z += Math.cos(ds.yaw) * forwardDir * moveSpeed * dt;
-        const limit = boardSize * 0.55;
-        ds.x = Math.max(-limit, Math.min(limit, ds.x));
-        ds.z = Math.max(-limit, Math.min(limit, ds.z));
+      if (isSingleActor) {
+        const key = bricks[targetIdx].id;
+        let existing = actorStatesRef.current.get(key);
+        if (!existing) {
+          existing = createInitialActorState();
+          actorStatesRef.current.set(key, existing);
+        }
+        state = existing;
+        targetObj = brickWrapperRefs.current[targetIdx];
+        baseX = brickPivots[targetIdx]?.cx ?? 0;
+        baseZ = brickPivots[targetIdx]?.cz ?? 0;
+      } else {
+        state = wholeStateRef.current;
+        targetObj = buildGroupRef.current;
       }
 
-      const engineBounce = forwardDir !== 0 ? Math.abs(Math.sin(performance.now() * 0.02)) * 0.12 : 0;
-      buildGroupRef.current.position.set(ds.x, engineBounce, ds.z);
-      buildGroupRef.current.rotation.set(0, ds.yaw, 0);
+      if (!targetObj) return;
+
+      const limit = boardSize * 0.52;
+
+      if (playMode === 'drive') {
+        const turnSpeed = 2.5;
+        const moveSpeed = 9.5;
+        if (playInputState.left) state.yaw += turnSpeed * dt;
+        if (playInputState.right) state.yaw -= turnSpeed * dt;
+
+        let forwardDir = 0;
+        if (playInputState.forward) forwardDir += 1;
+        if (playInputState.backward) forwardDir -= 1;
+
+        if (forwardDir !== 0) {
+          state.x += Math.sin(state.yaw) * forwardDir * moveSpeed * dt;
+          state.z += Math.cos(state.yaw) * forwardDir * moveSpeed * dt;
+          // 바닥판 밖으로 너무 멀리 나가지 않도록 절대 좌표 기준 제한
+          state.x = Math.max(-limit - baseX, Math.min(limit - baseX, state.x));
+          state.z = Math.max(-limit - baseZ, Math.min(limit - baseZ, state.z));
+        }
+
+        const engineBounce =
+          forwardDir !== 0 ? Math.abs(Math.sin(performance.now() * 0.02)) * 0.1 : 0;
+        targetObj.position.set(baseX + state.x, engineBounce, baseZ + state.z);
+        targetObj.rotation.set(0, state.yaw, 0);
+        return;
+      }
+
+      // playMode === 'walk' (공룡 & 피규어 조종: 걷기 + 점프 + 크앙 포효 + 자동 산책)
+      if (lastJumpRef.current !== playInputState.jumpSignal) {
+        lastJumpRef.current = playInputState.jumpSignal;
+        if (state.y <= 0.05) {
+          state.vy = 11.5;
+        }
+      }
+
+      if (lastRoarRef.current !== playInputState.roarSignal) {
+        lastRoarRef.current = playInputState.roarSignal;
+        state.roarTimer = 0.85;
+      }
+
+      if (state.y > 0 || state.vy > 0) {
+        state.y += state.vy * dt;
+        state.vy -= 28 * dt;
+        if (state.y <= 0) {
+          state.y = 0;
+          state.vy = 0;
+        }
+      }
+
+      let roarPitch = 0;
+      let roarShakeX = 0;
+      if (state.roarTimer > 0) {
+        state.roarTimer = Math.max(0, state.roarTimer - dt);
+        roarPitch = -0.22 * Math.sin((state.roarTimer / 0.85) * Math.PI);
+        roarShakeX = (Math.random() - 0.5) * 0.16;
+      }
+
+      if (playInputState.autoWalk) {
+        state.walkTime += dt;
+        const t = state.walkTime;
+        const radius = isSingleActor ? 2.6 : Math.min(boardSize * 0.22, 4.5);
+        const angle = t * 0.95;
+        state.x = Math.cos(angle) * radius;
+        state.z = Math.sin(angle) * radius;
+        state.yaw = -angle;
+        const hop = Math.abs(Math.sin(t * 6)) * 0.6;
+        const tilt = Math.sin(t * 6) * 0.1;
+
+        targetObj.position.set(baseX + state.x + roarShakeX, state.y + hop, baseZ + state.z);
+        targetObj.rotation.set(roarPitch, state.yaw, tilt);
+        return;
+      }
+
+      const turnSpeed = 2.7;
+      const walkSpeed = 6.8;
+      if (playInputState.left) state.yaw += turnSpeed * dt;
+      if (playInputState.right) state.yaw -= turnSpeed * dt;
+
+      let moveDir = 0;
+      if (playInputState.forward) moveDir += 1;
+      if (playInputState.backward) moveDir -= 1;
+
+      const isMoving = moveDir !== 0 || playInputState.left || playInputState.right;
+      if (moveDir !== 0) {
+        state.x += Math.sin(state.yaw) * moveDir * walkSpeed * dt;
+        state.z += Math.cos(state.yaw) * moveDir * walkSpeed * dt;
+        state.x = Math.max(-limit - baseX, Math.min(limit - baseX, state.x));
+        state.z = Math.max(-limit - baseZ, Math.min(limit - baseZ, state.z));
+      }
+
+      if (isMoving) {
+        state.stridePhase += dt * 10;
+      }
+      const stompHop = isMoving && state.y === 0 ? Math.abs(Math.sin(state.stridePhase)) * 0.5 : 0;
+      const waddleRoll = isMoving ? Math.sin(state.stridePhase) * 0.11 : 0;
+
+      targetObj.position.set(baseX + state.x + roarShakeX, state.y + stompHop, baseZ + state.z);
+      targetObj.rotation.set(roarPitch, state.yaw, waddleRoll);
       return;
     }
 
@@ -375,11 +498,9 @@ const PlayableBricksGroup: React.FC<{
           flameRef.current.scale.set(1, flicker * (1 + Math.min(t, 1.5)), 1);
         }
         if (t < 0.7) {
-          // 발사 직전 부르르 진동!
           const shake = (Math.random() - 0.5) * 0.28;
           buildGroupRef.current.position.set(shake, 0, (Math.random() - 0.5) * 0.28);
         } else {
-          // 하늘 높이 가속 발사!
           const flyT = t - 0.7;
           const height = Math.min(85, flyT * flyT * 11);
           const wobble = Math.sin(flyT * 18) * 0.08;
@@ -393,98 +514,12 @@ const PlayableBricksGroup: React.FC<{
       return;
     }
 
-    // 3) 🦕 공룡/로봇 직접 조종 모드 (방향키 걷기 + 점프! + 크앙! 포효 + 자동 산책)
-    if (playMode === 'walk') {
-      const dino = dinoStateRef.current;
-
-      // 점프 버튼 감지 (바닥에 있을 때 힘차게 점프!)
-      if (lastJumpRef.current !== playInputState.jumpSignal) {
-        lastJumpRef.current = playInputState.jumpSignal;
-        if (dino.y <= 0.05) {
-          dino.vy = 11.5;
-        }
-      }
-
-      // 크앙! 포효 버튼 감지
-      if (lastRoarRef.current !== playInputState.roarSignal) {
-        lastRoarRef.current = playInputState.roarSignal;
-        dino.roarTimer = 0.85;
-      }
-
-      // 점프 중력 계산
-      if (dino.y > 0 || dino.vy > 0) {
-        dino.y += dino.vy * dt;
-        dino.vy -= 28 * dt;
-        if (dino.y <= 0) {
-          dino.y = 0;
-          dino.vy = 0;
-        }
-      }
-
-      // 포효 연출 (몸을 뒤로 살짝 치켜들고 부르르 떨림!)
-      let roarPitch = 0;
-      let roarShakeX = 0;
-      if (dino.roarTimer > 0) {
-        dino.roarTimer = Math.max(0, dino.roarTimer - dt);
-        roarPitch = -0.22 * Math.sin((dino.roarTimer / 0.85) * Math.PI);
-        roarShakeX = (Math.random() - 0.5) * 0.18;
-      }
-
-      if (playInputState.autoWalk) {
-        // 자동 산책 토글이 켜졌을 때
-        walkTimeRef.current += dt;
-        const t = walkTimeRef.current;
-        const radius = Math.min(boardSize * 0.22, 4.5);
-        const angle = t * 0.85;
-        dino.x = Math.cos(angle) * radius;
-        dino.z = Math.sin(angle) * radius;
-        dino.yaw = -angle;
-        const hop = Math.abs(Math.sin(t * 6)) * 0.7;
-        const tilt = Math.sin(t * 6) * 0.1;
-
-        buildGroupRef.current.position.set(dino.x + roarShakeX, dino.y + hop, dino.z);
-        buildGroupRef.current.rotation.set(roarPitch, dino.yaw, tilt);
-        return;
-      }
-
-      // 직접 조종: 방향키로 쿵쾅쿵쾅 걷고 회전!
-      const turnSpeed = 2.6;
-      const walkSpeed = 6.8;
-      if (playInputState.left) dino.yaw += turnSpeed * dt;
-      if (playInputState.right) dino.yaw -= turnSpeed * dt;
-
-      let moveDir = 0;
-      if (playInputState.forward) moveDir += 1;
-      if (playInputState.backward) moveDir -= 1;
-
-      const isMoving = moveDir !== 0 || playInputState.left || playInputState.right;
-      if (moveDir !== 0) {
-        dino.x += Math.sin(dino.yaw) * moveDir * walkSpeed * dt;
-        dino.z += Math.cos(dino.yaw) * moveDir * walkSpeed * dt;
-        const limit = boardSize * 0.55;
-        dino.x = Math.max(-limit, Math.min(limit, dino.x));
-        dino.z = Math.max(-limit, Math.min(limit, dino.z));
-      }
-
-      // 걸을 때 공룡 특유의 쿵쾅 뒤뚱뒤뚱 걸음걸이!
-      if (isMoving) {
-        dino.stridePhase += dt * 10;
-      }
-      const stompHop = isMoving && dino.y === 0 ? Math.abs(Math.sin(dino.stridePhase)) * 0.55 : 0;
-      const waddleRoll = isMoving ? Math.sin(dino.stridePhase) * 0.11 : 0;
-
-      buildGroupRef.current.position.set(dino.x + roarShakeX, dino.y + stompHop, dino.z);
-      buildGroupRef.current.rotation.set(roarPitch, dino.yaw, waddleRoll);
-      return;
-    }
-
     // 4) 💥 대포알 무너뜨리기 모드
     if (playMode === 'smash') {
       if (playInputState.smashTriggered) {
         if (!smashActiveRef.current) {
           smashActiveRef.current = true;
           cannonProgressRef.current = 0;
-          // 각 브릭마다 신나는 폭발 속도 벡터 생성!
           smashDataRef.current = bricks.map(() => {
             const angle = Math.random() * Math.PI * 2;
             const speed = 4 + Math.random() * 10;
@@ -505,7 +540,6 @@ const PlayableBricksGroup: React.FC<{
           });
         }
 
-        // 거대한 검은 대포알이 정면에서 쾅 날아오는 연출
         cannonProgressRef.current += dt * 3.2;
         if (cannonBallRef.current) {
           if (cannonProgressRef.current < 1.8) {
@@ -517,18 +551,17 @@ const PlayableBricksGroup: React.FC<{
           }
         }
 
-        // 대포알이 작품에 닿은 순간(0.65초 경과) 브릭들이 사방팔방 와르르!
         if (cannonProgressRef.current >= 0.65) {
           smashDataRef.current.forEach((p, idx) => {
             const g = brickWrapperRefs.current[idx];
-            if (!g) return;
+            const pivot = brickPivots[idx];
+            if (!g || !pivot) return;
 
-            p.vy -= 18 * dt; // 중력
+            p.vy -= 18 * dt;
             p.px += p.vx * dt;
             p.py += p.vy * dt;
             p.pz += p.vz * dt;
 
-            // 바닥에 닿으면 통통 튕기며 마찰로 감속
             if (p.py < -0.5) {
               p.py = -0.5;
               p.vy = -p.vy * 0.42;
@@ -543,7 +576,7 @@ const PlayableBricksGroup: React.FC<{
             p.rotY += p.ry * dt;
             p.rotZ += p.rz * dt;
 
-            g.position.set(p.px, p.py, p.pz);
+            g.position.set(pivot.cx + p.px, p.py, pivot.cz + p.pz);
             g.rotation.set(p.rotX, p.rotY, p.rotZ);
           });
         }
@@ -554,24 +587,50 @@ const PlayableBricksGroup: React.FC<{
   return (
     <>
       <group ref={buildGroupRef}>
-        {bricks.map((brick, idx) => (
-          <group
-            key={brick.id}
-            ref={(el) => {
-              brickWrapperRefs.current[idx] = el;
-            }}
-          >
-            <LegoBrick
-              brick={brick}
-              boardSize={boardSize}
-              isEraseHover={playMode === 'none' && toolMode === 'erase' && hoveredEraseId === brick.id}
-              onPointerDown={onPointerDown}
-              onPointerUp={(e) => onBrickPointerUp(brick, e)}
-              onPointerMove={(e) => onBrickPointerMove(brick, e)}
-              onPointerOut={() => onBrickPointerOut(brick.id)}
-            />
-          </group>
-        ))}
+        {bricks.map((brick, idx) => {
+          const pivot = brickPivots[idx] ?? { cx: 0, cz: 0, ringRadius: 0.8 };
+          const isSelectedActor =
+            (playMode === 'drive' || playMode === 'walk') && selectedPlayTargetId === brick.id;
+
+          return (
+            <group
+              key={brick.id}
+              position={[pivot.cx, 0, pivot.cz]}
+              ref={(el) => {
+                brickWrapperRefs.current[idx] = el;
+              }}
+            >
+              {/* 선택된 피규어/자동차 발밑에 반짝이는 레고 황금 선택 링! */}
+              {isSelectedActor && (
+                <group position={[0, 0.08, 0]}>
+                  <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                    <ringGeometry args={[pivot.ringRadius * 0.78, pivot.ringRadius, 32]} />
+                    <meshBasicMaterial color="#FFD502" side={THREE.DoubleSide} />
+                  </mesh>
+                  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+                    <ringGeometry args={[pivot.ringRadius, pivot.ringRadius + 0.12, 32]} />
+                    <meshBasicMaterial color="#E3000B" side={THREE.DoubleSide} />
+                  </mesh>
+                </group>
+              )}
+
+              {/* 피벗 보정(-cx, 0, -cz)으로 어느 위치의 피규어·자동차든 제자리 회전! */}
+              <group position={[-pivot.cx, 0, -pivot.cz]}>
+                <LegoBrick
+                  brick={brick}
+                  boardSize={boardSize}
+                  isEraseHover={
+                    playMode === 'none' && toolMode === 'erase' && hoveredEraseId === brick.id
+                  }
+                  onPointerDown={onPointerDown}
+                  onPointerUp={(e) => onBrickPointerUp(brick, e)}
+                  onPointerMove={(e) => onBrickPointerMove(brick, e)}
+                  onPointerOut={() => onBrickPointerOut(brick.id)}
+                />
+              </group>
+            </group>
+          );
+        })}
 
         {/* 로켓 발사 모드 전용 불꽃 추진기 연출 */}
         <group ref={flameRef} position={[0, -0.8, 0]} visible={false}>
@@ -608,6 +667,9 @@ const LegoWorld: React.FC = () => {
   const toolMode = useBrickStore((s) => s.toolMode);
   const sceneBackground = useBrickStore((s) => s.sceneBackground);
   const playMode = useBrickStore((s) => s.playMode);
+  const selectedPlayTargetId = useBrickStore((s) => s.selectedPlayTargetId);
+  const setSelectedPlayTargetId = useBrickStore((s) => s.setSelectedPlayTargetId);
+  const setPlayMode = useBrickStore((s) => s.setPlayMode);
   const placeBrick = useBrickStore((s) => s.placeBrick);
   const removeBrick = useBrickStore((s) => s.removeBrick);
   const pickBrick = useBrickStore((s) => s.pickBrick);
@@ -687,6 +749,13 @@ const LegoWorld: React.FC = () => {
   const handleBrickPointerUp = (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     if (!isShortTap(e)) return;
+
+    // 놀기 모드(운전 / 공룡·피규어) 중 3D 화면에서 피규어나 자동차를 톡! 터치하면 바로 그 친구를 조종 대상으로 선택!
+    if (playMode === 'drive' || playMode === 'walk') {
+      setSelectedPlayTargetId(brick.id);
+      setPlayMode(isVehicleBrick(brick.typeId) ? 'drive' : 'walk');
+      return;
+    }
 
     if (isPlaying || toolMode === 'view' || toolMode === 'pan' || isMissionBuilding) return;
     if (toolMode === 'erase') {
@@ -786,6 +855,7 @@ const LegoWorld: React.FC = () => {
         bricks={bricks}
         boardSize={boardSize}
         playMode={playMode}
+        selectedPlayTargetId={selectedPlayTargetId}
         toolMode={toolMode}
         hoveredEraseId={hoveredEraseId}
         onPointerDown={handlePointerDown}

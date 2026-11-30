@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUp,
   ArrowDown,
@@ -11,10 +11,10 @@ import {
   Footprints,
   Car,
 } from 'lucide-react';
-import type { PlayMode } from '../types/brick';
+import { getBrickType, type PlayMode } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
 
-// 아이패드 터치 & PC 키보드 운전/공룡 조종 입력을 3D 씬(useFrame)과 지연 없이 공유하는 입력 객체
+// 아이패드 터치 & PC 키보드 운전/공룡·피규어 조종 입력을 3D 씬(useFrame)과 지연 없이 공유하는 입력 객체
 export const playInputState = {
   forward: false,
   backward: false,
@@ -28,15 +28,38 @@ export const playInputState = {
   resetSignal: 0,
 };
 
-/** Web Audio API로 웅장한 공룡 "크아앙~!" 포효 효과음 재생 */
+/** 개별 조종 목록에 자동으로 노출할 피규어·자동차·탈것 카테고리 */
+const CONTROLLABLE_CATEGORIES = new Set([
+  'figure',
+  'minecraft',
+  'hero',
+  'animal',
+  'cmf',
+  'racers',
+  'city',
+  'ninjago',
+]);
+
+/** 자동차·탈것 계열인지 판별 (선택 시 자동으로 '운전하기' 모드로 스마트 전환) */
+export function isVehicleBrick(typeId: string): boolean {
+  const cat = getBrickType(typeId).category;
+  if (cat === 'racers') return true;
+  if (cat === 'city') {
+    return !typeId.includes('road') && !typeId.includes('sign') && !typeId.includes('hydrant');
+  }
+  return typeId.startsWith('wheel');
+}
+
+/** Web Audio API로 웅장한 공룡/피규어 "크아앙~!" 효과음 재생 */
 function playDinoRoarSound() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
 
-    // 저음 톱니파 + 주파수 하강으로 공룡 포효 느낌 구현
     const osc = ctx.createOscillator();
     const lfo = ctx.createOscillator();
     const lfoGain = ctx.createGain();
@@ -47,7 +70,6 @@ function playDinoRoarSound() {
     osc.frequency.exponentialRampToValueAtTime(115, now + 0.35);
     osc.frequency.exponentialRampToValueAtTime(62, now + 0.85);
 
-    // 목청 떨림(비브라토) 효과
     lfo.type = 'sine';
     lfo.frequency.setValueAtTime(24, now);
     lfoGain.gain.setValueAtTime(18, now);
@@ -72,19 +94,47 @@ function playDinoRoarSound() {
 
 /**
  * 만든 작품으로 직접 노는 '플레이 모드' 컨트롤러 UI!
- * - 🚗 운전하기: 아이패드 방향키 / 키보드로 내 작품을 바닥판 위에서 씽씽 운전!
- * - 🦕 공룡 조종: 방향키로 쿵쾅쿵쾅 걷기 + 점프 + 크앙 포효 + 자동 산책!
+ * - 피규어나 자동차를 세팅해 두면 원하는 친구를 골라서(목록 버튼 또는 3D 직접 터치!) 개별 조종!
+ * - 🚗 운전하기: 자동차/작품 전체를 씽씽 운전!
+ * - 🦕 공룡·피규어: 쿵쾅쿵쾅 걷기 + 점프! + 크앙! + 자동 산책!
  * - 🚀 로켓 발사: 불꽃을 뿜으며 하늘 높이 솟구치는 로켓 발사!
  * - 💥 무너뜨리기: 거대한 대포알을 쏘아 작품을 와르르 무너뜨리고 원상 복구!
  */
 export const PlayController: React.FC = () => {
+  const bricks = useBrickStore((s) => s.bricks);
   const playMode = useBrickStore((s) => s.playMode);
+  const selectedPlayTargetId = useBrickStore((s) => s.selectedPlayTargetId);
   const soundEnabled = useBrickStore((s) => s.soundEnabled);
   const setPlayMode = useBrickStore((s) => s.setPlayMode);
+  const setSelectedPlayTargetId = useBrickStore((s) => s.setSelectedPlayTargetId);
 
   const [autoWalkOn, setAutoWalkOn] = useState(false);
 
-  // PC 키보드(화살표 / WASD / 스페이스바 점프 / E 포효) 지원 (운전 + 공룡 조종 공용!)
+  // 바닥판에 세팅된 조종 가능 피규어·자동차 목록 생성 (같은 종류가 여러 개면 #1, #2 표시)
+  const controllableActors = useMemo(() => {
+    const counts = new Map<string, number>();
+    const raw = bricks
+      .map((b) => ({ brick: b, type: getBrickType(b.typeId) }))
+      .filter(({ type }) => CONTROLLABLE_CATEGORIES.has(type.category));
+
+    const totalByType = new Map<string, number>();
+    raw.forEach(({ type }) => totalByType.set(type.id, (totalByType.get(type.id) ?? 0) + 1));
+
+    return raw.map(({ brick, type }) => {
+      const idx = (counts.get(type.id) ?? 0) + 1;
+      counts.set(type.id, idx);
+      const dup = (totalByType.get(type.id) ?? 1) > 1;
+      return {
+        id: brick.id,
+        typeId: type.id,
+        icon: type.icon ?? '🧱',
+        label: dup ? `${type.name} #${idx}` : type.name,
+        isVehicle: isVehicleBrick(type.id),
+      };
+    });
+  }, [bricks]);
+
+  // PC 키보드(화살표 / WASD / 스페이스바 점프 / E 포효) 지원
   useEffect(() => {
     if (playMode !== 'drive' && playMode !== 'walk') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -138,8 +188,19 @@ export const PlayController: React.FC = () => {
     playInputState.smashTriggered = false;
     playInputState.autoWalk = false;
     setAutoWalkOn(false);
-    playInputState.resetSignal += 1;
+    // 로켓/무너뜨리기/종료로 바꿀 때만 전체 위치 초기화 (운전 ↔ 걷기 전환 시에는 피규어/자동차 위치 유지!)
+    if (next === 'none' || next === 'rocket' || next === 'smash') {
+      playInputState.resetSignal += 1;
+    }
     setPlayMode(next);
+  };
+
+  const handleSelectActor = (actorId: string | null, isVehicle?: boolean) => {
+    setSelectedPlayTargetId(actorId);
+    if (actorId !== null && typeof isVehicle === 'boolean') {
+      // 자동차를 고르면 '운전하기', 피규어/동물을 고르면 '공룡·피규어'로 자연스럽게 전환!
+      setPlayMode(isVehicle ? 'drive' : 'walk');
+    }
   };
 
   const handleDinoRoar = () => {
@@ -156,7 +217,54 @@ export const PlayController: React.FC = () => {
   };
 
   return (
-    <div className="font-play pointer-events-none fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2.5">
+    <div className="font-play pointer-events-none fixed bottom-4 left-1/2 z-30 flex max-w-[95vw] -translate-x-1/2 flex-col items-center gap-2">
+      {/* 🎯 조종할 피규어 / 자동차 / 전체 작품 선택 바 (운전 & 공룡·피규어 모드에서 표시) */}
+      {(playMode === 'drive' || playMode === 'walk') && (
+        <div className="pointer-events-auto flex max-w-[92vw] items-center gap-1.5 overflow-x-auto rounded-2xl border-2 border-[#FFD502] bg-white/95 px-2.5 py-1.5 shadow-xl backdrop-blur-md no-scrollbar">
+          <span className="shrink-0 px-1 text-[11px] font-extrabold text-slate-500">
+            🎯 조종 선택:
+          </span>
+
+          <button
+            type="button"
+            onClick={() => handleSelectActor(null)}
+            className={`flex h-9 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 ${
+              selectedPlayTargetId === null
+                ? 'bg-[#E3000B] text-white shadow-sm ring-2 ring-[#FFD502]'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            <span>📦</span>
+            <span>전체 작품</span>
+          </button>
+
+          {controllableActors.map((actor) => {
+            const isSelected = selectedPlayTargetId === actor.id;
+            return (
+              <button
+                key={actor.id}
+                type="button"
+                onClick={() => handleSelectActor(actor.id, actor.isVehicle)}
+                className={`flex h-9 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 ${
+                  isSelected
+                    ? 'bg-[#FFD502] text-slate-900 shadow-sm ring-2 ring-[#E3000B]'
+                    : 'bg-slate-100 text-slate-700 hover:bg-amber-50'
+                }`}
+              >
+                <span>{actor.icon}</span>
+                <span>{actor.label}</span>
+              </button>
+            );
+          })}
+
+          {controllableActors.length === 0 && (
+            <span className="shrink-0 px-1.5 text-[11px] font-bold text-slate-400">
+              (피규어나 자동차를 놓으면 골라서 조종할 수 있어요!)
+            </span>
+          )}
+        </div>
+      )}
+
       {/* 상단 플레이 모드 선택 바 */}
       <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border-2 border-white bg-white/95 p-1.5 shadow-2xl backdrop-blur-md">
         <button
@@ -178,7 +286,7 @@ export const PlayController: React.FC = () => {
           }`}
         >
           <Footprints className="h-4 w-4" />
-          <span>공룡 조종</span>
+          <span>공룡·피규어</span>
         </button>
 
         <button
@@ -266,7 +374,7 @@ export const PlayController: React.FC = () => {
           <button
             type="button"
             onClick={() => (playInputState.resetSignal += 1)}
-            title="제자리로"
+            title="모두 제자리로"
             className="ml-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 active:scale-90"
           >
             <RotateCcw className="h-5 w-5" />
@@ -274,10 +382,9 @@ export const PlayController: React.FC = () => {
         </div>
       )}
 
-      {/* 🦕 공룡 직접 조종 패드 (방향키 걷기 + 점프! + 크앙! 포효 + 자동 산책) */}
+      {/* 🦕 공룡·피규어 직접 조종 패드 (방향키 걷기 + 점프! + 크앙! + 자동 산책) */}
       {playMode === 'walk' && (
         <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-3xl border-2 border-emerald-200 bg-white/93 px-4 py-2.5 shadow-2xl backdrop-blur-md">
-          {/* 왼쪽: 공룡 걸음 방향키 */}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -351,7 +458,6 @@ export const PlayController: React.FC = () => {
 
           <div className="h-14 w-px bg-slate-200" />
 
-          {/* 오른쪽: 공룡 특수 액션 (점프! / 크앙! 포효 / 자동 산책 / 제자리) */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
               <button
@@ -392,7 +498,7 @@ export const PlayController: React.FC = () => {
                   setAutoWalkOn(false);
                   playInputState.resetSignal += 1;
                 }}
-                title="제자리로"
+                title="모두 제자리로"
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 active:scale-90"
               >
                 <RotateCcw className="h-4 w-4" />

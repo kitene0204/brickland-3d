@@ -126,6 +126,7 @@ interface BrickStoreState {
   // 배경 테마 & 플레이 모드
   sceneBackground: SceneBackground;
   playMode: PlayMode;
+  selectedPlayTargetId: string | null; // null이면 전체 작품, brick.id면 해당 피규어/자동차만 개별 조종!
 
   // 모달 열림 상태
   missionModalOpen: boolean;
@@ -165,6 +166,7 @@ interface BrickStoreState {
   // 배경 & 플레이 모드
   setSceneBackground: (bg: SceneBackground) => void;
   setPlayMode: (mode: PlayMode) => void;
+  setSelectedPlayTargetId: (id: string | null) => void;
 
   // 조립도 미션 액션
   openMissionModal: () => void;
@@ -210,6 +212,7 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
 
   sceneBackground: 'sky',
   playMode: 'none',
+  selectedPlayTargetId: null,
 
   missionModalOpen: false,
   galleryModalOpen: false,
@@ -394,9 +397,29 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     })),
 
   setSceneBackground: (bg) => set({ sceneBackground: bg }),
+  setSelectedPlayTargetId: (id) => set({ selectedPlayTargetId: id }),
   setPlayMode: (mode) => {
     if (mode !== 'none') stopSpeech();
-    set({ playMode: mode, autoRotate: false });
+    const { bricks, selectedPlayTargetId } = get();
+    const controllableCats = new Set([
+      'figure',
+      'minecraft',
+      'hero',
+      'animal',
+      'cmf',
+      'racers',
+      'city',
+      'ninjago',
+    ]);
+    let nextTarget = mode === 'none' ? null : selectedPlayTargetId;
+    if ((mode === 'drive' || mode === 'walk') && nextTarget && !bricks.some((b) => b.id === nextTarget)) {
+      nextTarget = null;
+    }
+    if ((mode === 'drive' || mode === 'walk') && nextTarget === null) {
+      const firstActor = bricks.find((b) => controllableCats.has(getBrickType(b.typeId).category));
+      if (firstActor) nextTarget = firstActor.id;
+    }
+    set({ playMode: mode, selectedPlayTargetId: nextTarget, autoRotate: false });
   },
 
   openMissionModal: () => set({ missionModalOpen: true }),
