@@ -60,7 +60,9 @@ export const GalleryModal: React.FC = () => {
   const deleteCreation = useBrickStore((s) => s.deleteCreation);
   const loadRemoteBuild = useBrickStore((s) => s.loadRemoteBuild);
 
-  const [tab, setTab] = useState<'local' | 'class'>('local');
+  const [tab, setTab] = useState<'local' | 'class'>(() =>
+    isSupabaseConfigured() ? 'class' : 'local'
+  );
   const [title, setTitle] = useState('');
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [classItems, setClassItems] = useState<ClassGalleryItem[]>([]);
