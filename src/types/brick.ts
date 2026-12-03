@@ -17,6 +17,33 @@ export const BOARD_SIZE_OPTIONS: { size: BoardSize; label: string; desc: string 
   { size: 64, label: '64×64', desc: '초거대 월드' },
 ];
 
+/** 선택 가능한 레고 바닥판 색깔 테마 8종 */
+export type BoardColorId = 'green' | 'blue' | 'sand' | 'gray' | 'white' | 'dark' | 'red' | 'pink';
+
+export interface BoardColorOption {
+  id: BoardColorId;
+  label: string;
+  emoji: string;
+  base: string;
+  border: string;
+  stud: string;
+}
+
+export const BOARD_COLOR_OPTIONS: BoardColorOption[] = [
+  { id: 'green', label: '초록 잔디', emoji: '🌿', base: '#4CAF50', border: '#388E3C', stud: '#57BC5B' },
+  { id: 'blue', label: '파랑 바다', emoji: '🌊', base: '#0284C7', border: '#0369A1', stud: '#0EA5E9' },
+  { id: 'sand', label: '노랑 모래', emoji: '🏖️', base: '#E5B965', border: '#C49642', stud: '#F0C878' },
+  { id: 'gray', label: '회색 도로', emoji: '🛣️', base: '#64748B', border: '#475569', stud: '#7C8EA6' },
+  { id: 'white', label: '하양 눈밭', emoji: '❄️', base: '#E2E8F0', border: '#CBD5E1', stud: '#F1F5F9' },
+  { id: 'dark', label: '검정 우주', emoji: '🌌', base: '#1E293B', border: '#0F172A', stud: '#334155' },
+  { id: 'red', label: '빨강 화산', emoji: '🌋', base: '#DC2626', border: '#991B1B', stud: '#EF4444' },
+  { id: 'pink', label: '분홍 동산', emoji: '🌸', base: '#F472B6', border: '#DB2777', stud: '#F9A8D4' },
+];
+
+export function getBoardColorOption(id: BoardColorId): BoardColorOption {
+  return BOARD_COLOR_OPTIONS.find((c) => c.id === id) ?? BOARD_COLOR_OPTIONS[0];
+}
+
 /** 높이 단위: 일반 브릭(3유닛) = 납작 플레이트(1유닛) x 3 */
 export const UNIT_HEIGHT = 0.4;
 

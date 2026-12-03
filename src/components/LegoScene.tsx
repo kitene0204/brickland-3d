@@ -4,7 +4,9 @@ import { OrbitControls, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
+  type BoardColorId,
   type CameraPreset,
+  getBoardColorOption,
   getBrickType,
   getRotatedSize,
   gridToWorldCenter,
@@ -208,13 +210,15 @@ const CameraRig: React.FC = () => {
  */
 const LegoBaseplate: React.FC<{
   boardSize: number;
+  boardColor: BoardColorId;
   onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
   onPointerUp: (e: ThreeEvent<PointerEvent>) => void;
   onPointerMove: (e: ThreeEvent<PointerEvent>) => void;
   onPointerOut: () => void;
-}> = ({ boardSize, onPointerDown, onPointerUp, onPointerMove, onPointerOut }) => {
+}> = ({ boardSize, boardColor, onPointerDown, onPointerUp, onPointerMove, onPointerOut }) => {
   const studMeshRef = useRef<THREE.InstancedMesh>(null);
   const totalStuds = boardSize * boardSize;
+  const palette = getBoardColorOption(boardColor);
 
   useEffect(() => {
     if (!studMeshRef.current) return;
@@ -244,13 +248,13 @@ const LegoBaseplate: React.FC<{
         onPointerOut={onPointerOut}
       >
         <boxGeometry args={[boardSize, 0.4, boardSize]} />
-        <meshStandardMaterial color="#4CAF50" roughness={0.4} />
+        <meshStandardMaterial color={palette.base} roughness={0.4} />
       </mesh>
 
       {/* 바닥판 테두리 */}
       <mesh position={[0, -0.32, 0]} receiveShadow>
         <boxGeometry args={[boardSize + 0.6, 0.24, boardSize + 0.6]} />
-        <meshStandardMaterial color="#388E3C" roughness={0.5} />
+        <meshStandardMaterial color={palette.border} roughness={0.5} />
       </mesh>
 
       {/* 바닥판 위 레고 스터드 돌기들 */}
@@ -262,7 +266,7 @@ const LegoBaseplate: React.FC<{
         raycast={() => null}
       >
         <cylinderGeometry args={[0.3, 0.3, 0.14, boardSize >= 48 ? 10 : 14]} />
-        <meshStandardMaterial color="#57BC5B" roughness={0.35} />
+        <meshStandardMaterial color={palette.stud} roughness={0.35} />
       </instancedMesh>
     </group>
   );
@@ -1097,6 +1101,7 @@ const PlayableBricksGroup: React.FC<{
 const LegoWorld: React.FC = () => {
   const { camera } = useThree();
   const boardSize = useBrickStore((s) => s.boardSize);
+  const boardColor = useBrickStore((s) => s.boardColor);
   const bricks = useBrickStore((s) => s.bricks);
   const selectedTypeId = useBrickStore((s) => s.selectedTypeId);
   const selectedColor = useBrickStore((s) => s.selectedColor);
@@ -1312,6 +1317,7 @@ const LegoWorld: React.FC = () => {
 
       <LegoBaseplate
         boardSize={boardSize}
+        boardColor={boardColor}
         onPointerDown={handlePointerDown}
         onPointerUp={handleBoardPointerUp}
         onPointerMove={handleBoardPointerMove}

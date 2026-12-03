@@ -17,7 +17,11 @@ import {
   Share2,
   Users,
 } from 'lucide-react';
-import { BOARD_SIZE_OPTIONS } from '../types/brick';
+import {
+  BOARD_COLOR_OPTIONS,
+  BOARD_SIZE_OPTIONS,
+  getBoardColorOption,
+} from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
 
 /**
@@ -27,6 +31,7 @@ import { useBrickStore } from '../store/useBrickStore';
  */
 export const TopBar: React.FC = () => {
   const boardSize = useBrickStore((s) => s.boardSize);
+  const boardColor = useBrickStore((s) => s.boardColor);
   const brickCount = useBrickStore((s) => s.bricks.length);
   const canUndo = useBrickStore((s) => s.past.length > 0);
   const canRedo = useBrickStore((s) => s.future.length > 0);
@@ -39,6 +44,7 @@ export const TopBar: React.FC = () => {
   const studentProfile = useBrickStore((s) => s.studentProfile);
 
   const setBoardSize = useBrickStore((s) => s.setBoardSize);
+  const setBoardColor = useBrickStore((s) => s.setBoardColor);
   const undo = useBrickStore((s) => s.undo);
   const redo = useBrickStore((s) => s.redo);
   const toggleSound = useBrickStore((s) => s.toggleSound);
@@ -173,14 +179,18 @@ export const TopBar: React.FC = () => {
             </span>
           </button>
 
-          {/* 바닥판 크기 선택 버튼 (16×16 ~ 64×64) */}
+          {/* 바닥판 크기 & 색깔 선택 버튼 (16×16 ~ 64×64 + 8가지 테마색) */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setSizeMenuOpen((o) => !o)}
-              title="레고 바닥판 크기 바꾸기"
-              className="flex h-11 items-center gap-1 rounded-2xl bg-white/95 px-2.5 text-xs font-extrabold text-emerald-700 shadow-lg backdrop-blur-md border-2 border-white transition active:scale-95 hover:bg-emerald-50"
+              title="레고 바닥판 크기 및 색깔 바꾸기"
+              className="flex h-11 items-center gap-1.5 rounded-2xl bg-white/95 px-2.5 text-xs font-extrabold text-slate-700 shadow-lg backdrop-blur-md border-2 border-white transition active:scale-95 hover:bg-emerald-50"
             >
+              <span
+                className="h-3.5 w-3.5 rounded-full border border-black/15 shadow-inner"
+                style={{ backgroundColor: getBoardColorOption(boardColor).base }}
+              />
               <Grid3X3 className="h-4 w-4 text-emerald-600" />
               <span className="font-badge text-sm font-bold">
                 {boardSize}×{boardSize}
@@ -188,33 +198,67 @@ export const TopBar: React.FC = () => {
             </button>
 
             {sizeMenuOpen && (
-              <div className="absolute top-13 left-0 z-30 flex w-48 flex-col gap-1.5 rounded-2xl border-2 border-emerald-100 bg-white p-2 shadow-2xl">
-                <p className="px-2 pt-0.5 text-[11px] font-extrabold text-slate-400">
-                  레고 바닥판 크기 선택
-                </p>
-                {BOARD_SIZE_OPTIONS.map((opt) => {
-                  const isCurrent = boardSize === opt.size;
-                  return (
-                    <button
-                      key={opt.size}
-                      type="button"
-                      onClick={() => {
-                        setBoardSize(opt.size);
-                        setSizeMenuOpen(false);
-                      }}
-                      className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-extrabold transition active:scale-95 ${
-                        isCurrent
-                          ? 'bg-emerald-500 text-white shadow-sm'
-                          : 'bg-slate-50 text-slate-700 hover:bg-emerald-50'
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      <span className={isCurrent ? 'text-emerald-100' : 'text-slate-400'}>
-                        {opt.desc}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="absolute top-13 left-0 z-30 flex w-60 flex-col gap-2 rounded-2xl border-2 border-emerald-100 bg-white p-2.5 shadow-2xl">
+                <div>
+                  <p className="mb-1.5 px-1.5 text-[11px] font-extrabold text-slate-400">
+                    🎨 바닥판 색깔 선택
+                  </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {BOARD_COLOR_OPTIONS.map((opt) => {
+                      const active = boardColor === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setBoardColor(opt.id)}
+                          title={opt.label}
+                          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition active:scale-95 ${
+                            active
+                              ? 'bg-sky-50 text-sky-800 ring-2 ring-sky-400'
+                              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          <span
+                            className="h-5 w-5 rounded-full border border-black/15 shadow-inner"
+                            style={{ backgroundColor: opt.base }}
+                          />
+                          <span>{opt.label.split(' ')[1]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="h-px bg-slate-100" />
+
+                <div className="flex flex-col gap-1">
+                  <p className="px-1.5 text-[11px] font-extrabold text-slate-400">
+                    📐 바닥판 크기 선택
+                  </p>
+                  {BOARD_SIZE_OPTIONS.map((opt) => {
+                    const isCurrent = boardSize === opt.size;
+                    return (
+                      <button
+                        key={opt.size}
+                        type="button"
+                        onClick={() => {
+                          setBoardSize(opt.size);
+                          setSizeMenuOpen(false);
+                        }}
+                        className={`flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-extrabold transition active:scale-95 ${
+                          isCurrent
+                            ? 'bg-emerald-500 text-white shadow-sm'
+                            : 'bg-slate-50 text-slate-700 hover:bg-emerald-50'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span className={isCurrent ? 'text-emerald-100' : 'text-slate-400'}>
+                          {opt.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>

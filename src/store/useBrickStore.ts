@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import {
+  BOARD_COLOR_OPTIONS,
+  type BoardColorId,
   BOARD_SIZE,
   type BoardSize,
   BRICK_COLORS,
@@ -26,6 +28,7 @@ import { speakKorean, stopSpeech } from '../utils/speech';
 const STORAGE_KEY = 'brickland_3d_current_build_v1';
 const COMPLETED_KEY = 'brickland_3d_completed_missions_v1';
 const BOARD_SIZE_KEY = 'brickland_3d_board_size_v1';
+const BOARD_COLOR_KEY = 'brickland_3d_board_color_v1';
 const GALLERY_KEY = 'brickland_3d_gallery_v1';
 const DAILY_KEY = 'brickland_3d_daily_challenges_v1';
 const REWARDS_KEY = 'brickland_3d_unlocked_rewards_v1';
@@ -114,8 +117,19 @@ export function findAvailableY(
   return y;
 }
 
+function loadBoardColor(): BoardColorId {
+  try {
+    const raw = localStorage.getItem(BOARD_COLOR_KEY) as BoardColorId | null;
+    if (raw && BOARD_COLOR_OPTIONS.some((c) => c.id === raw)) return raw;
+  } catch {
+    // 무시
+  }
+  return 'green';
+}
+
 interface BrickStoreState {
   boardSize: BoardSize;
+  boardColor: BoardColorId;
   bricks: PlacedBrick[];
   past: PlacedBrick[][];
   future: PlacedBrick[][];
@@ -165,6 +179,7 @@ interface BrickStoreState {
 
   // 기본 조립 액션
   setBoardSize: (size: BoardSize) => void;
+  setBoardColor: (color: BoardColorId) => void;
   selectBrickType: (typeId: string) => void;
   selectColor: (hex: string, isTransparent?: boolean) => void;
   rotateBrick: () => void;
@@ -227,6 +242,7 @@ interface BrickStoreState {
 
 export const useBrickStore = create<BrickStoreState>((set, get) => ({
   boardSize: loadBoardSize(),
+  boardColor: loadBoardColor(),
   bricks: loadJson<PlacedBrick[]>(STORAGE_KEY, []),
   past: [],
   future: [],
@@ -290,6 +306,15 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       cameraPreset: newSize >= 24 ? 'wide' : 'default',
       cameraTrigger: cameraTrigger + 1,
     });
+  },
+
+  setBoardColor: (boardColor) => {
+    try {
+      localStorage.setItem(BOARD_COLOR_KEY, boardColor);
+    } catch {
+      // 무시
+    }
+    set({ boardColor });
   },
 
   selectBrickType: (typeId) => set({ selectedTypeId: typeId, toolMode: 'build' }),
