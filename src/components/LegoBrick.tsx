@@ -60,6 +60,7 @@ interface LegoBrickProps {
   isGhost?: boolean;      // 놓기 전 미리보기(반투명) 여부
   isEraseHover?: boolean; // 지우개 모드에서 가리켰을 때 강조 여부
   isSelected?: boolean;   // 여러 개 선택(다중 선택) 모드에서 선택된 브릭 여부
+  isProtected?: boolean;  // 놀기 모드에서 부서지지 않게 보호(잠금)된 브릭 여부
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerUp?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
@@ -100,6 +101,7 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
   isGhost = false,
   isEraseHover = false,
   isSelected = false,
+  isProtected = false,
   onPointerDown,
   onPointerUp,
   onPointerMove,
@@ -591,6 +593,14 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
         <mesh>
           <boxGeometry args={[bw + 0.08, worldHeight + 0.08, bd + 0.08]} />
           <meshBasicMaterial color="#38BDF8" wireframe />
+        </mesh>
+      )}
+
+      {/* 🛡️ 놀기 모드에서 부서지지 않게 보호(잠금)된 브릭을 에메랄드 방패 테두리로 표시! */}
+      {isProtected && !isGhost && (
+        <mesh>
+          <boxGeometry args={[bw + 0.1, worldHeight + 0.1, bd + 0.1]} />
+          <meshBasicMaterial color="#10B981" wireframe />
         </mesh>
       )}
 

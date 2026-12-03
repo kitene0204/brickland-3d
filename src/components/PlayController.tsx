@@ -14,6 +14,7 @@ import {
   Flag,
   Volume2,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { getBrickType, type PlayMode } from '../types/brick';
@@ -86,9 +87,13 @@ export const PlayController: React.FC = () => {
   const bricks = useBrickStore((s) => s.bricks);
   const playMode = useBrickStore((s) => s.playMode);
   const selectedPlayTargetId = useBrickStore((s) => s.selectedPlayTargetId);
+  const protectedBrickIds = useBrickStore((s) => s.protectedBrickIds);
+  const protectPickMode = useBrickStore((s) => s.protectPickMode);
   const soundEnabled = useBrickStore((s) => s.soundEnabled);
   const setPlayMode = useBrickStore((s) => s.setPlayMode);
   const setSelectedPlayTargetId = useBrickStore((s) => s.setSelectedPlayTargetId);
+  const toggleProtectPickMode = useBrickStore((s) => s.toggleProtectPickMode);
+  const clearProtectedBricks = useBrickStore((s) => s.clearProtectedBricks);
 
   const [autoWalkOn, setAutoWalkOn] = useState(false);
   const [followCamOn, setFollowCamOn] = useState(false);
@@ -439,6 +444,40 @@ export const PlayController: React.FC = () => {
         </button>
 
         <div className="mx-0.5 h-6 w-px bg-slate-200" />
+
+        {/* 🛡️ 부서지지 않게 보호할 브릭 클릭 선택 토글 */}
+        <button
+          type="button"
+          onClick={toggleProtectPickMode}
+          title="3D 화면에서 부서지지 않았으면 하는 브릭을 클릭해 보호하세요!"
+          className={`flex h-10 items-center gap-1 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+            protectPickMode
+              ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-200'
+              : protectedBrickIds.length > 0
+                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4" />
+          <span>
+            {protectPickMode
+              ? `보호 고르는 중 (${protectedBrickIds.length})`
+              : protectedBrickIds.length > 0
+                ? `보호됨 ${protectedBrickIds.length}`
+                : '안부서지게 보호'}
+          </span>
+        </button>
+
+        {protectedBrickIds.length > 0 && (
+          <button
+            type="button"
+            onClick={clearProtectedBricks}
+            title="모든 보호 해제"
+            className="h-10 rounded-xl bg-slate-100 px-2 text-[11px] font-extrabold text-slate-500 hover:bg-rose-50 hover:text-rose-600 active:scale-95"
+          >
+            해제
+          </button>
+        )}
 
         <button
           type="button"

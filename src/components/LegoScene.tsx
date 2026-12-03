@@ -434,6 +434,7 @@ const PlayableBricksGroup: React.FC<{
   playMode: PlayMode;
   selectedPlayTargetId: string | null;
   selectedBrickIds: string[];
+  protectedBrickIds: string[];
   soundEnabled: boolean;
   toolMode: string;
   hoveredEraseId: string | null;
@@ -447,6 +448,7 @@ const PlayableBricksGroup: React.FC<{
   playMode,
   selectedPlayTargetId,
   selectedBrickIds,
+  protectedBrickIds,
   soundEnabled,
   toolMode,
   hoveredEraseId,
@@ -463,6 +465,7 @@ const PlayableBricksGroup: React.FC<{
   const shockwaveRef = useRef<THREE.Mesh>(null);
 
   const selectedSet = useMemo(() => new Set(selectedBrickIds), [selectedBrickIds]);
+  const protectedSet = useMemo(() => new Set(protectedBrickIds), [protectedBrickIds]);
 
   // 각 브릭의 초기 중심 좌표(cx, cz), 충돌 반경, 중력 지지 판정용 격자 박스 미리 계산
   const brickPivots = useMemo(() => {
@@ -581,11 +584,11 @@ const PlayableBricksGroup: React.FC<{
       const supported = new Set<number>();
       const queue: number[] = [];
 
-      // 1) 바닥에 붙어 있고 아직 무너지지 않은 브릭들을 지지 시작점으로 등록
+      // 1) 바닥에 붙어 있거나 🛡️ 보호(잠금)된 브릭들을 지지 시작점으로 등록
       for (let i = 0; i < brickPivots.length; i++) {
         const p = brickPivots[i];
         if (p.id === excludeId || targetMap.has(p.id)) continue;
-        if (p.yGrid === 0) {
+        if (p.yGrid === 0 || protectedSet.has(p.id)) {
           supported.add(i);
           queue.push(i);
         }
@@ -919,6 +922,7 @@ const PlayableBricksGroup: React.FC<{
         for (let i = 0; i < brickPivots.length; i++) {
           const other = brickPivots[i];
           if (!other || other.id === activeId) continue;
+          if (protectedSet.has(other.id)) continue; // 🛡️ 보호된 브릭은 절대 부서지지 않음!
           if (knockedMapRef.current.has(other.id)) continue;
           if (other.yGrid > 8) continue; // 공중에 떠 있는 지붕은 제외
           // 도로·바닥 납작 타일 위는 자동차가 부드럽게 지나가야 하므로 부서지지 않게 제외!
@@ -1202,10 +1206,10 @@ const PlayableBricksGroup: React.FC<{
           }));
         }
 
-        // 클릭 지점 반경 8.5 이내의 브릭들을 방사형으로 팡! 날려보내기
+        // 클릭 지점 반경 8.5 이내의 브릭들을 방사형으로 팡! 날려보내기 (🛡️ 보호된 브릭 제외!)
         smashDataRef.current.forEach((p, idx) => {
           const pivot = brickPivots[idx];
-          if (!pivot) return;
+          if (!pivot || protectedSet.has(pivot.id)) return;
           const bx = pivot.cx + p.px;
           const by = pivot.cy + p.py;
           const bz = pivot.cz + p.pz;
@@ -1283,7 +1287,13 @@ const PlayableBricksGroup: React.FC<{
           smashActiveRef.current = true;
           cannonProgressRef.current = 0;
           playImpactSound(soundEnabled, true);
-          smashDataRef.current = bricks.map(() => {
+          smashDataRef.current = bricks.map((b) => {
+            if (protectedSet.has(b.id)) {
+              return {
+                vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0,
+                px: 0, py: 0, pz: 0, rotX: 0, rotY: 0, rotZ: 0,
+              };
+            }
             const angle = Math.random() * Math.PI * 2;
             const speed = 4 + Math.random() * 10;
             return {
@@ -1415,6 +1425,7 @@ const PlayableBricksGroup: React.FC<{
                     playMode === 'none' && toolMode === 'erase' && hoveredEraseId === brick.id
                   }
                   isSelected={playMode === 'none' && selectedSet.has(brick.id)}
+                  isProtected={playMode !== 'none' && protectedSet.has(brick.id)}
                   onPointerDown={(e) => onBrickPointerDown(brick, e)}
                   onPointerUp={(e) => onBrickPointerUp(brick, e)}
                   onPointerMove={(e) => onBrickPointerMove(brick, e)}
@@ -1483,6 +1494,8 @@ const LegoWorld: React.FC = () => {
   const playMode = useBrickStore((s) => s.playMode);
   const selectedPlayTargetId = useBrickStore((s) => s.selectedPlayTargetId);
   const selectedBrickIds = useBrickStore((s) => s.selectedBrickIds);
+  const protectedBrickIds = useBrickStore((s) => s.protectedBrickIds);
+  const protectPickMode = useBrickStore((s) => s.protectPickMode);
   const soundEnabled = useBrickStore((s) => s.soundEnabled);
   const photoModalOpen = useBrickStore((s) => s.photoModalOpen);
   const setSelectedPlayTargetId = useBrickStore((s) => s.setSelectedPlayTargetId);
@@ -1491,6 +1504,7 @@ const LegoWorld: React.FC = () => {
   const removeBrick = useBrickStore((s) => s.removeBrick);
   const pickBrick = useBrickStore((s) => s.pickBrick);
   const toggleSelectBrick = useBrickStore((s) => s.toggleSelectBrick);
+  const toggleProtectBrick = useBrickStore((s) => s.toggleProtectBrick);
   const beginBrickDrag = useBrickStore((s) => s.beginBrickDrag);
   const updateBrickDrag = useBrickStore((s) => s.updateBrickDrag);
 
@@ -1662,6 +1676,12 @@ const LegoWorld: React.FC = () => {
     e.stopPropagation();
     if (!isShortTap(e) || photoModalOpen) return;
 
+    // 🛡️ 놀기 모드에서 '안부서지게 보호' 고르는 중이면 클릭한 브릭(또는 그룹)을 보호 토글!
+    if (isPlaying && protectPickMode) {
+      toggleProtectBrick(brick.id);
+      return;
+    }
+
     // 💥 무너뜨리기 모드에서 브릭을 왼쪽 클릭하면 그 지점에서 대포알 발사!
     if (playMode === 'smash' && e.button === 0) {
       enqueueCannonShot(
@@ -1785,6 +1805,7 @@ const LegoWorld: React.FC = () => {
         playMode={playMode}
         selectedPlayTargetId={selectedPlayTargetId}
         selectedBrickIds={selectedBrickIds}
+        protectedBrickIds={protectedBrickIds}
         soundEnabled={soundEnabled}
         toolMode={toolMode}
         hoveredEraseId={hoveredEraseId}

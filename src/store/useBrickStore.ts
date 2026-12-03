@@ -151,6 +151,8 @@ interface BrickStoreState {
   sceneBackground: SceneBackground;
   playMode: PlayMode;
   selectedPlayTargetId: string | null; // null이면 전체 작품, brick.id면 해당 피규어/자동차만 개별 조종!
+  protectedBrickIds: string[]; // 놀기 모드에서 부서지지 않게 보호(잠금)한 브릭 ID 목록
+  protectPickMode: boolean; // 놀기 모드에서 보호할 브릭을 클릭해서 고르는 중인지 여부
 
   // 모달 열림 상태
   missionModalOpen: boolean;
@@ -206,6 +208,9 @@ interface BrickStoreState {
   setSceneBackground: (bg: SceneBackground) => void;
   setPlayMode: (mode: PlayMode) => void;
   setSelectedPlayTargetId: (id: string | null) => void;
+  toggleProtectPickMode: () => void;
+  toggleProtectBrick: (id: string) => void;
+  clearProtectedBricks: () => void;
 
   // 조립도 미션 액션
   openMissionModal: () => void;
@@ -292,6 +297,8 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   sceneBackground: 'sky',
   playMode: 'none',
   selectedPlayTargetId: null,
+  protectedBrickIds: [],
+  protectPickMode: false,
 
   missionModalOpen: false,
   galleryModalOpen: false,
@@ -497,6 +504,21 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
 
   setSceneBackground: (bg) => set({ sceneBackground: bg }),
   setSelectedPlayTargetId: (id) => set({ selectedPlayTargetId: id }),
+  toggleProtectPickMode: () => set((s) => ({ protectPickMode: !s.protectPickMode })),
+  toggleProtectBrick: (id) => {
+    const { bricks, protectedBrickIds, soundEnabled } = get();
+    const clicked = bricks.find((b) => b.id === id);
+    const targetIds = clicked?.groupId
+      ? bricks.filter((b) => b.groupId === clicked.groupId).map((b) => b.id)
+      : [id];
+    const allProtected = targetIds.every((tid) => protectedBrickIds.includes(tid));
+    const next = allProtected
+      ? protectedBrickIds.filter((item) => !targetIds.includes(item))
+      : Array.from(new Set([...protectedBrickIds, ...targetIds]));
+    playRotateSound(soundEnabled);
+    set({ protectedBrickIds: next });
+  },
+  clearProtectedBricks: () => set({ protectedBrickIds: [], protectPickMode: false }),
   setPlayMode: (mode) => {
     if (mode !== 'none') stopSpeech();
     const { bricks, selectedPlayTargetId } = get();
