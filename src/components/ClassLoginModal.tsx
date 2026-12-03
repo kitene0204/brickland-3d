@@ -63,22 +63,22 @@ export const ClassLoginModal: React.FC = () => {
       return;
     }
 
-    setStudentProfile(res.profile);
-
-    // 기존에 클라우드에 저장해 둔 작업이 있으면 자동으로 이어서 불러오기!
+    // 기존에 클라우드에 저장해 둔 작업을 먼저 불러온 뒤 로그인 상태를 확정 (느린 Wi-Fi에서 빈 판이 덮어쓰이는 것 방지!)
     const draft = await loadStudentDraft(res.profile.studentId);
     if (draft.bricks && draft.bricks.length > 0 && draft.boardSize) {
       loadRemoteBuild(draft.bricks, draft.boardSize);
+      setStudentProfile(res.profile);
       setStatusMsg(
         `환영해요 ${res.profile.studentName}! 저장해 둔 작품(${draft.bricks.length}개)을 이어서 불러왔어요! 🎉`
       );
     } else if (bricks.length > 0) {
-      // 지금 화면에 만들고 있던 작품이 있다면 바로 클라우드에 첫 저장!
+      setStudentProfile(res.profile);
       await saveStudentDraft(res.profile.studentId, bricks, boardSize);
       setStatusMsg(
         `환영해요 ${res.profile.studentName}! 지금 만들던 작품을 클라우드에 안전하게 저장했어요! ☁️`
       );
     } else {
+      setStudentProfile(res.profile);
       setStatusMsg(`환영해요 ${res.profile.studentName}! 이제 만들면 자동으로 저장돼요! ✨`);
     }
 
