@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { X, Cloud, CloudUpload, CloudDownload, LogOut, CheckCircle2, Users } from 'lucide-react';
+import { X, Cloud, CloudUpload, CloudDownload, LogOut, CheckCircle2, Users, Link2, Check } from 'lucide-react';
 import { useBrickStore } from '../store/useBrickStore';
 import {
+  getUrlClassCode,
   isSupabaseConfigured,
   loadStudentDraft,
   loginOrRegisterStudent,
@@ -23,13 +24,27 @@ export const ClassLoginModal: React.FC = () => {
   const setStudentProfile = useBrickStore((s) => s.setStudentProfile);
   const loadRemoteBuild = useBrickStore((s) => s.loadRemoteBuild);
 
-  const [classCode, setClassCode] = useState('brick1');
+  const urlClassCode = getUrlClassCode();
+  const [classCode, setClassCode] = useState(urlClassCode ?? 'brick1');
   const [studentNumber, setStudentNumber] = useState(1);
   const [studentName, setStudentName] = useState('');
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleCopyClassLink = async (code: string) => {
+    const clean = code.trim().toLowerCase() || 'brick1';
+    const url = `${window.location.origin}${window.location.pathname}?class=${encodeURIComponent(clean)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      // 클립보드 권한 없는 환경 무시
+    }
+  };
 
   if (!classModalOpen) return null;
 
@@ -190,8 +205,21 @@ export const ClassLoginModal: React.FC = () => {
 
               <button
                 type="button"
+                onClick={() => void handleCopyClassLink(studentProfile.classCode)}
+                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-50 text-xs font-extrabold text-indigo-700 hover:bg-indigo-100 active:scale-95"
+              >
+                {linkCopied ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />}
+                <span>
+                  {linkCopied
+                    ? '전용 링크가 복사되었어요!'
+                    : `우리반(${studentProfile.classCode}) 전용 접속 링크 복사`}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleLogout}
-                className="mt-1 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-100 text-xs font-extrabold text-slate-600 hover:bg-rose-50 hover:text-rose-600 active:scale-95"
+                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-100 text-xs font-extrabold text-slate-600 hover:bg-rose-50 hover:text-rose-600 active:scale-95"
               >
                 <LogOut className="h-4 w-4" />
                 <span>다른 친구로 바꾸기 (로그아웃)</span>
@@ -274,6 +302,19 @@ export const ClassLoginModal: React.FC = () => {
               >
                 <Cloud className="h-5 w-5" />
                 <span>{loading ? '연결 중...' : '우리반 로그인 & 이어서 하기!'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleCopyClassLink(classCode)}
+                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-100 text-xs font-extrabold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95"
+              >
+                {linkCopied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Link2 className="h-3.5 w-3.5" />}
+                <span>
+                  {linkCopied
+                    ? '전용 링크 복사됨! 학생들에게 공유해 주세요'
+                    : `선생님용: '${classCode.trim() || 'brick1'}' 반 전용 링크 복사`}
+                </span>
               </button>
             </form>
           )}

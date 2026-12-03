@@ -11,6 +11,14 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 }
 
+/** URL 쿼리(?class=6-2)로 지정된 반 코드를 읽어옵니다 */
+export function getUrlClassCode(): string | null {
+  if (typeof window === 'undefined') return null;
+  const raw = new URLSearchParams(window.location.search).get('class');
+  const cleaned = raw?.trim().toLowerCase();
+  return cleaned ? cleaned : null;
+}
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
   if (!cachedClient) {

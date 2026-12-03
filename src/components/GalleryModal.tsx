@@ -16,6 +16,7 @@ import { useBrickStore } from '../store/useBrickStore';
 import {
   type ClassGalleryItem,
   deleteClassCreation,
+  getUrlClassCode,
   isSupabaseConfigured,
   likeClassCreation,
   listClassCreations,
@@ -70,7 +71,11 @@ export const GalleryModal: React.FC = () => {
   const [classError, setClassError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
 
-  const activeClassCode = studentProfile?.classCode ?? 'brick1';
+  const defaultClassCode = studentProfile?.classCode ?? getUrlClassCode() ?? 'brick1';
+  const [customClassCode, setCustomClassCode] = useState<string | null>(null);
+  const [classInput, setClassInput] = useState(defaultClassCode);
+
+  const activeClassCode = customClassCode ?? defaultClassCode;
 
   const fetchClassGallery = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -205,16 +210,41 @@ export const GalleryModal: React.FC = () => {
           </button>
 
           {tab === 'class' && (
-            <button
-              type="button"
-              onClick={() => void fetchClassGallery()}
-              disabled={classLoading}
-              title="새로고침"
-              className="ml-auto flex h-9 items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-extrabold text-slate-600 hover:bg-slate-200 active:scale-95"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${classLoading ? 'animate-spin' : ''}`} />
-              <span>새로고침</span>
-            </button>
+            <div className="ml-auto flex flex-wrap items-center gap-1.5">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const next = classInput.trim().toLowerCase() || 'brick1';
+                  setCustomClassCode(next);
+                }}
+                className="flex items-center gap-1"
+              >
+                <span className="text-[11px] font-extrabold text-slate-500">반 코드:</span>
+                <input
+                  type="text"
+                  value={classInput}
+                  onChange={(e) => setClassInput(e.target.value)}
+                  placeholder="brick1"
+                  className="h-9 w-24 rounded-xl border-2 border-indigo-200 bg-indigo-50/50 px-2.5 text-xs font-extrabold text-indigo-800 outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="submit"
+                  className="h-9 rounded-xl bg-indigo-100 px-2.5 text-xs font-extrabold text-indigo-700 hover:bg-indigo-200 active:scale-95"
+                >
+                  보기
+                </button>
+              </form>
+              <button
+                type="button"
+                onClick={() => void fetchClassGallery()}
+                disabled={classLoading}
+                title="새로고침"
+                className="flex h-9 items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-extrabold text-slate-600 hover:bg-slate-200 active:scale-95"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${classLoading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">새로고침</span>
+              </button>
+            </div>
           )}
         </div>
 
