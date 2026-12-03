@@ -5,9 +5,15 @@ import { useBrickStore } from '../store/useBrickStore';
 
 const BACKGROUNDS: { id: SceneBackground; label: string; emoji: string }[] = [
   { id: 'sky', label: '맑은 하늘', emoji: '☀️' },
-  { id: 'space', label: '별빛 우주', emoji: '🌌' },
+  { id: 'sunset', label: '황금 노을', emoji: '🌇' },
+  { id: 'forest', label: '초록 숲속', emoji: '🌲' },
   { id: 'ocean', label: '푸른 바다', emoji: '🌊' },
+  { id: 'snow', label: '겨울 눈나라', emoji: '❄️' },
+  { id: 'desert', label: '사막 오아시스', emoji: '🏜️' },
+  { id: 'sakura', label: '벚꽃 봄날', emoji: '🌸' },
+  { id: 'space', label: '별빛 우주', emoji: '🌌' },
   { id: 'night', label: '반짝 밤도시', emoji: '🌃' },
+  { id: 'studio', label: '화이트 스튜디오', emoji: '🎬' },
 ];
 
 const QUICK_ANGLES: { preset: CameraPreset; label: string }[] = [
@@ -153,9 +159,9 @@ export const PhotoModal: React.FC = () => {
         </button>
       </div>
 
-      {/* 하단 배경 선택 + 찰칵 셔터 바 */}
-      <div className="pointer-events-auto mx-auto flex flex-wrap items-center justify-center gap-2 rounded-3xl border-2 border-white bg-white/95 px-3.5 py-2.5 shadow-2xl backdrop-blur-md">
-        <div className="flex items-center gap-1.5">
+      {/* 하단 배경 10종 선택 + 찰칵 셔터 바 */}
+      <div className="pointer-events-auto mx-auto flex max-w-[96vw] flex-wrap items-center justify-center gap-2 rounded-3xl border-2 border-white bg-white/95 px-3.5 py-2.5 shadow-2xl backdrop-blur-md">
+        <div className="no-scrollbar flex max-w-[78vw] items-center gap-1.5 overflow-x-auto sm:max-w-[68vw]">
           {BACKGROUNDS.map((bg) => {
             const active = sceneBackground === bg.id;
             return (
@@ -163,14 +169,14 @@ export const PhotoModal: React.FC = () => {
                 key={bg.id}
                 type="button"
                 onClick={() => setSceneBackground(bg.id)}
-                className={`flex h-10 items-center gap-1 rounded-2xl px-3 text-xs font-extrabold transition active:scale-95 ${
+                className={`flex h-10 shrink-0 items-center gap-1 rounded-2xl px-3 text-xs font-extrabold transition active:scale-95 ${
                   active
                     ? 'bg-sky-500 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <span>{bg.emoji}</span>
-                <span className="hidden sm:inline">{bg.label}</span>
+                <span>{bg.label}</span>
               </button>
             );
           })}

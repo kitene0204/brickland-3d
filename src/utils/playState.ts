@@ -100,6 +100,7 @@ export const playInputState = {
   autoWalk: false,
   followCamera: false,
   collisionEnabled: true,
+  aliveSpeed: 1,
   jumpSignal: 0,
   roarSignal: 0,
   resetSignal: 0,

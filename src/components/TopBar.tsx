@@ -16,6 +16,7 @@ import {
   MessageSquareText,
   Share2,
   Users,
+  Radio,
 } from 'lucide-react';
 import {
   BOARD_COLOR_OPTIONS,
@@ -41,7 +42,10 @@ export const TopBar: React.FC = () => {
   const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
   const playMode = useBrickStore((s) => s.playMode);
   const savedCount = useBrickStore((s) => s.savedCreations.length);
+  const classGalleryCount = useBrickStore((s) => s.classGalleryCount);
   const studentProfile = useBrickStore((s) => s.studentProfile);
+  const collabRoomCode = useBrickStore((s) => s.collabRoomCode);
+  const collabPeerCount = useBrickStore((s) => s.collabPeers.length);
 
   const setBoardSize = useBrickStore((s) => s.setBoardSize);
   const setBoardColor = useBrickStore((s) => s.setBoardColor);
@@ -57,6 +61,7 @@ export const TopBar: React.FC = () => {
   const openRewardsModal = useBrickStore((s) => s.openRewardsModal);
   const openShareModal = useBrickStore((s) => s.openShareModal);
   const openClassModal = useBrickStore((s) => s.openClassModal);
+  const openCollabModal = useBrickStore((s) => s.openCollabModal);
   const setPlayMode = useBrickStore((s) => s.setPlayMode);
 
   const [confirmClear, setConfirmClear] = useState(false);
@@ -95,7 +100,7 @@ export const TopBar: React.FC = () => {
             <span>조립도</span>
           </button>
 
-          {/* 내 작품 전시실 */}
+          {/* 우리반 & 내 작품 전시실 */}
           <button
             type="button"
             onClick={openGalleryModal}
@@ -103,9 +108,9 @@ export const TopBar: React.FC = () => {
           >
             <ImageIcon className="h-4 w-4" />
             <span>전시실</span>
-            {savedCount > 0 && (
+            {(classGalleryCount > 0 || savedCount > 0) && (
               <span className="font-badge ml-0.5 rounded-full bg-white/25 px-1.5 py-0.5 text-xs font-bold">
-                {savedCount}
+                {classGalleryCount > 0 ? classGalleryCount : savedCount}
               </span>
             )}
           </button>
@@ -158,6 +163,23 @@ export const TopBar: React.FC = () => {
           >
             <Share2 className="h-4 w-4" />
             <span className="hidden lg:inline">공유</span>
+          </button>
+
+          {/* 실시간 공동작업(같이 만들기) 버튼 */}
+          <button
+            type="button"
+            onClick={openCollabModal}
+            title="친구들과 실시간으로 함께 레고 만들기!"
+            className={`flex h-11 items-center gap-1 rounded-2xl px-3 text-xs font-extrabold shadow-lg transition active:scale-95 border-2 border-white sm:text-sm ${
+              collabRoomCode
+                ? 'bg-emerald-500 text-white ring-2 ring-emerald-200'
+                : 'bg-teal-600 text-white hover:brightness-105'
+            }`}
+          >
+            <Radio className={`h-4 w-4 ${collabRoomCode ? 'animate-pulse' : ''}`} />
+            <span>
+              {collabRoomCode ? `${collabRoomCode} (${collabPeerCount})` : '같이하기'}
+            </span>
           </button>
 
           {/* 우리반 클라우드 로그인 / 자동 저장 상태 버튼 */}

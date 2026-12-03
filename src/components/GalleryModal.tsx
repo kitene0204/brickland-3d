@@ -11,11 +11,14 @@ import {
   Heart,
   RefreshCw,
   UploadCloud,
+  KeyRound,
+  ShieldCheck,
 } from 'lucide-react';
 import { useBrickStore } from '../store/useBrickStore';
 import {
   type ClassGalleryItem,
   deleteClassCreation,
+  deleteClassCreationAsTeacher,
   getUrlClassCode,
   isSupabaseConfigured,
   likeClassCreation,
@@ -23,18 +26,25 @@ import {
   publishClassCreation,
 } from '../utils/supabaseClient';
 
-/** 현재 3D 캔버스 화면을 작은 썸네일 이미지(JPEG)로 캡처하는 도우미 함수 */
+/** 담임 선생님 관리 모드 비밀번호 (학생들이 함부로 남의 작품을 지우지 못하게 보호) */
+const TEACHER_PIN = '7777';
+
+/** 현재 3D 캔버스 화면을 깔끔한 1:1 정사각형 썸네일(360×360 JPEG)로 중앙 크롭 캡처 */
 function captureCanvasThumbnail(): string {
   try {
     const canvas = document.querySelector('canvas');
     if (!canvas) return '';
+    const size = 360;
     const tmp = document.createElement('canvas');
-    tmp.width = 360;
-    tmp.height = 240;
+    tmp.width = size;
+    tmp.height = size;
     const ctx = tmp.getContext('2d');
     if (!ctx) return '';
-    ctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
-    return tmp.toDataURL('image/jpeg', 0.72);
+    const srcMin = Math.min(canvas.width, canvas.height);
+    const sx = (canvas.width - srcMin) / 2;
+    const sy = (canvas.height - srcMin) / 2;
+    ctx.drawImage(canvas, sx, sy, srcMin, srcMin, 0, 0, size, size);
+    return tmp.toDataURL('image/jpeg', 0.78);
   } catch {
     return '';
   }
@@ -60,6 +70,7 @@ export const GalleryModal: React.FC = () => {
   const startCustomBlueprintMission = useBrickStore((s) => s.startCustomBlueprintMission);
   const deleteCreation = useBrickStore((s) => s.deleteCreation);
   const loadRemoteBuild = useBrickStore((s) => s.loadRemoteBuild);
+  const setClassGalleryCount = useBrickStore((s) => s.setClassGalleryCount);
 
   const [tab, setTab] = useState<'local' | 'class'>(() =>
     isSupabaseConfigured() ? 'class' : 'local'
@@ -70,6 +81,10 @@ export const GalleryModal: React.FC = () => {
   const [classLoading, setClassLoading] = useState(false);
   const [classError, setClassError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [teacherMode, setTeacherMode] = useState(false);
+  const [teacherPinOpen, setTeacherPinOpen] = useState(false);
+  const [teacherPinInput, setTeacherPinInput] = useState('');
+  const [teacherPinError, setTeacherPinError] = useState(false);
 
   const defaultClassCode = studentProfile?.classCode ?? getUrlClassCode() ?? 'brick1';
   const [customClassCode, setCustomClassCode] = useState<string | null>(null);
@@ -83,9 +98,10 @@ export const GalleryModal: React.FC = () => {
     setClassError(null);
     const res = await listClassCreations(activeClassCode);
     setClassItems(res.items);
+    if (!res.error) setClassGalleryCount(res.items.length);
     if (res.error) setClassError(res.error);
     setClassLoading(false);
-  }, [activeClassCode]);
+  }, [activeClassCode, setClassGalleryCount]);
 
   useEffect(() => {
     if (!galleryModalOpen || tab !== 'class' || !isSupabaseConfigured()) return;
@@ -93,12 +109,13 @@ export const GalleryModal: React.FC = () => {
     void listClassCreations(activeClassCode).then((res) => {
       if (cancelled) return;
       setClassItems(res.items);
+      if (!res.error) setClassGalleryCount(res.items.length);
       setClassError(res.error ?? null);
     });
     return () => {
       cancelled = true;
     };
-  }, [galleryModalOpen, tab, activeClassCode]);
+  }, [galleryModalOpen, tab, activeClassCode, setClassGalleryCount]);
 
   if (!galleryModalOpen) return null;
 
@@ -140,10 +157,36 @@ export const GalleryModal: React.FC = () => {
   };
 
   const handleDeleteClassItem = async (item: ClassGalleryItem) => {
-    if (!studentProfile) return;
-    const ok = await deleteClassCreation(item.id, studentProfile.studentId);
+    const isMine = Boolean(studentProfile && studentProfile.studentId === item.studentId);
+    if (!teacherMode && !isMine) return;
+
+    const confirmed = window.confirm(
+      `'${item.title}' (${item.studentNumber}번 ${item.studentName}) 작품을 전시실에서 삭제할까요?`
+    );
+    if (!confirmed) return;
+
+    const ok = teacherMode
+      ? await deleteClassCreationAsTeacher(item.id)
+      : await deleteClassCreation(item.id, studentProfile!.studentId);
+
     if (ok) {
-      setClassItems((prev) => prev.filter((c) => c.id !== item.id));
+      setClassItems((prev) => {
+        const next = prev.filter((c) => c.id !== item.id);
+        setClassGalleryCount(next.length);
+        return next;
+      });
+    }
+  };
+
+  const handleTeacherUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (teacherPinInput.trim() === TEACHER_PIN) {
+      setTeacherMode(true);
+      setTeacherPinOpen(false);
+      setTeacherPinInput('');
+      setTeacherPinError(false);
+    } else {
+      setTeacherPinError(true);
     }
   };
 
@@ -236,6 +279,35 @@ export const GalleryModal: React.FC = () => {
               </form>
               <button
                 type="button"
+                onClick={() => {
+                  if (teacherMode) {
+                    setTeacherMode(false);
+                  } else {
+                    setTeacherPinOpen((v) => !v);
+                    setTeacherPinError(false);
+                  }
+                }}
+                title="담임 선생님 작품 정리(삭제) 모드"
+                className={`flex h-9 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 ${
+                  teacherMode
+                    ? 'bg-amber-400 text-slate-900 shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-800'
+                }`}
+              >
+                {teacherMode ? (
+                  <>
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>담임 ON</span>
+                  </>
+                ) : (
+                  <>
+                    <KeyRound className="h-3.5 w-3.5" />
+                    <span>담임 관리</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={() => void fetchClassGallery()}
                 disabled={classLoading}
                 title="새로고침"
@@ -247,6 +319,38 @@ export const GalleryModal: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* 담임 관리 비밀번호 입력 바 */}
+        {tab === 'class' && teacherPinOpen && !teacherMode && (
+          <form
+            onSubmit={handleTeacherUnlock}
+            className="flex flex-wrap items-center gap-2 border-b border-amber-100 bg-amber-50 px-5 py-2.5"
+          >
+            <span className="text-xs font-extrabold text-amber-900">
+              🔑 담임 선생님 비밀번호 입력:
+            </span>
+            <input
+              type="password"
+              inputMode="numeric"
+              value={teacherPinInput}
+              onChange={(e) => {
+                setTeacherPinInput(e.target.value);
+                setTeacherPinError(false);
+              }}
+              placeholder="4자리 숫자"
+              className="h-9 w-32 rounded-xl border-2 border-amber-300 bg-white px-3 text-xs font-bold text-slate-800 outline-none focus:border-amber-500"
+            />
+            <button
+              type="submit"
+              className="h-9 rounded-xl bg-amber-500 px-3 text-xs font-extrabold text-white shadow-sm active:scale-95"
+            >
+              확인
+            </button>
+            {teacherPinError && (
+              <span className="text-xs font-extrabold text-rose-600">비밀번호가 달라요!</span>
+            )}
+          </form>
+        )}
 
         {/* 현재 작품 저장 / 우리반 전시실 올리기 영역 */}
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50 px-5 py-3.5">
@@ -305,7 +409,7 @@ export const GalleryModal: React.FC = () => {
 
         {/* 작품 카드 목록 */}
         {tab === 'local' ? (
-          <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto bg-slate-50/60 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+          <div className="grid flex-1 auto-rows-max grid-cols-1 gap-4 overflow-y-auto bg-slate-50/60 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
             {savedCreations.length === 0 ? (
               <div className="col-span-full flex flex-col items-center justify-center py-14 text-center">
                 <ImageIcon className="h-12 w-12 text-slate-300" />
@@ -322,7 +426,7 @@ export const GalleryModal: React.FC = () => {
                   key={item.id}
                   className="flex flex-col overflow-hidden rounded-3xl border-2 border-slate-200/80 bg-white shadow-sm transition hover:shadow-md"
                 >
-                  <div className="relative h-36 w-full bg-sky-100">
+                  <div className="relative aspect-square w-full shrink-0 bg-sky-100">
                     {item.thumbnail ? (
                       <img
                         src={item.thumbnail}
@@ -389,8 +493,8 @@ export const GalleryModal: React.FC = () => {
             )}
           </div>
         ) : (
-          /* 🏫 우리반 클라우드 전시실 목록 */
-          <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto bg-indigo-50/40 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+          /* 🏫 우리반 클라우드 전시실 목록 (1:1 정사각형 썸네일!) */
+          <div className="grid flex-1 auto-rows-max grid-cols-1 gap-4 overflow-y-auto bg-indigo-50/40 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
             {classError && (
               <div className="col-span-full rounded-2xl bg-rose-50 p-4 text-xs font-extrabold text-rose-600">
                 ⚠️ {classError} (Supabase SQL Editor에서 테이블을 먼저 생성해 주세요!)
@@ -410,13 +514,14 @@ export const GalleryModal: React.FC = () => {
             )}
 
             {classItems.map((item) => {
-              const isMine = studentProfile?.studentId === item.studentId;
+              const isMine = Boolean(studentProfile && studentProfile.studentId === item.studentId);
+              const canDelete = teacherMode || isMine;
               return (
                 <div
                   key={item.id}
                   className="flex flex-col overflow-hidden rounded-3xl border-2 border-indigo-100 bg-white shadow-sm transition hover:shadow-md"
                 >
-                  <div className="relative h-36 w-full bg-sky-100">
+                  <div className="relative aspect-square w-full shrink-0 bg-sky-100">
                     {item.thumbnail ? (
                       <img
                         src={item.thumbnail}
@@ -426,10 +531,10 @@ export const GalleryModal: React.FC = () => {
                     ) : (
                       <div className="flex h-full items-center justify-center text-3xl">🧱</div>
                     )}
-                    <span className="absolute top-2 left-2 rounded-full bg-indigo-600/90 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow">
+                    <span className="absolute top-2.5 left-2.5 rounded-full bg-indigo-600/90 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow">
                       {item.studentNumber}번 {item.studentName}
                     </span>
-                    <span className="font-badge absolute right-2 bottom-2 rounded-full bg-slate-900/70 px-2.5 py-0.5 text-xs font-bold text-white">
+                    <span className="font-badge absolute right-2.5 bottom-2.5 rounded-full bg-slate-900/70 px-2.5 py-0.5 text-xs font-bold text-white">
                       브릭 {item.bricks.length}개 · {item.boardSize}×{item.boardSize}
                     </span>
                   </div>
@@ -442,11 +547,11 @@ export const GalleryModal: React.FC = () => {
                         </h3>
                         <p className="font-badge text-xs text-slate-400">{item.createdAt}</p>
                       </div>
-                      {isMine && (
+                      {canDelete && (
                         <button
                           type="button"
                           onClick={() => void handleDeleteClassItem(item)}
-                          title="내 작품 삭제"
+                          title={teacherMode ? '담임 권한으로 삭제' : '내 작품 삭제'}
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 hover:bg-rose-100 active:scale-90"
                         >
                           <Trash2 className="h-4 w-4" />

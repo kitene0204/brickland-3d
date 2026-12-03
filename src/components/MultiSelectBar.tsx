@@ -10,6 +10,7 @@ import {
   Trash2,
   CheckSquare,
   X,
+  Group,
 } from 'lucide-react';
 import { useBrickStore } from '../store/useBrickStore';
 
@@ -26,7 +27,8 @@ export const MultiSelectBar: React.FC = () => {
   const selectAllBricks = useBrickStore((s) => s.selectAllBricks);
   const clearSelectedBricks = useBrickStore((s) => s.clearSelectedBricks);
   const moveSelectedBricks = useBrickStore((s) => s.moveSelectedBricks);
-  const duplicateSelectedBricks = useBrickStore((s) => s.duplicateSelectedBricks);
+  const smartDuplicateBricks = useBrickStore((s) => s.smartDuplicateBricks);
+  const toggleGroupSelectedBricks = useBrickStore((s) => s.toggleGroupSelectedBricks);
   const deleteSelectedBricks = useBrickStore((s) => s.deleteSelectedBricks);
 
   if (playMode !== 'none' || toolMode !== 'select') return null;
@@ -124,15 +126,28 @@ export const MultiSelectBar: React.FC = () => {
 
             <div className="h-7 w-px bg-slate-200" />
 
-            {/* 한꺼번에 복사 & 삭제 */}
+            {/* 한꺼번에 복제(Ctrl+D) & 그룹 묶기(Ctrl+G) & 삭제 */}
             <button
               type="button"
-              onClick={duplicateSelectedBricks}
+              onClick={smartDuplicateBricks}
+              title="행동 복제 (Ctrl+D)"
               className="flex h-9 items-center gap-1 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 px-3 text-xs font-extrabold text-white shadow-sm active:scale-95"
             >
               <Copy className="h-3.5 w-3.5" />
-              <span>통째로 복사</span>
+              <span>복제 (Ctrl+D)</span>
             </button>
+
+            {count >= 2 && (
+              <button
+                type="button"
+                onClick={toggleGroupSelectedBricks}
+                title="선택한 브릭 그룹 묶기/해제 (Ctrl+G)"
+                className="flex h-9 items-center gap-1 rounded-xl bg-amber-400 px-3 text-xs font-extrabold text-slate-900 shadow-sm active:scale-95"
+              >
+                <Group className="h-3.5 w-3.5" />
+                <span>그룹 (Ctrl+G)</span>
+              </button>
+            )}
 
             <button
               type="button"

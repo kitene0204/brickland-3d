@@ -175,6 +175,19 @@ export async function loadStudentDraft(studentId: string): Promise<{
   };
 }
 
+/** 우리반 전시실에 올라온 전체 작품 수만 가볍게 조회 */
+export async function countClassCreations(classCodeRaw: string): Promise<number> {
+  const client = getSupabaseClient();
+  if (!client) return 0;
+  const classCode = classCodeRaw.trim().toLowerCase() || 'brick1';
+  const { count, error } = await client
+    .from('brickland_gallery')
+    .select('id', { count: 'exact', head: true })
+    .eq('class_code', classCode);
+  if (error || typeof count !== 'number') return 0;
+  return count;
+}
+
 /** 우리반 전시실 작품 목록 불러오기 */
 export async function listClassCreations(classCodeRaw: string): Promise<{
   items: ClassGalleryItem[];
@@ -259,5 +272,13 @@ export async function deleteClassCreation(id: string, studentId: string): Promis
     .delete()
     .eq('id', id)
     .eq('student_id', studentId);
+  return !error;
+}
+
+/** 담임 선생님 권한으로 우리반 전시실 작품 삭제 (중복·정리용) */
+export async function deleteClassCreationAsTeacher(id: string): Promise<boolean> {
+  const client = getSupabaseClient();
+  if (!client) return false;
+  const { error } = await client.from('brickland_gallery').delete().eq('id', id);
   return !error;
 }

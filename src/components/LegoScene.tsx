@@ -60,9 +60,69 @@ function getCameraPositionForPreset(preset: CameraPreset, boardSize: number): [n
   }
 }
 
-/** 4종 사진/배경 테마별 색상 및 조명 설정 */
+/** 10종 사진/배경 테마별 색상 및 조명 설정 */
 function getBackgroundConfig(bg: SceneBackground) {
   switch (bg) {
+    case 'sunset':
+      return {
+        color: '#FDBA74',
+        ambient: 0.65,
+        hemiSky: '#FED7AA',
+        hemiGround: '#FB7185',
+        hemiIntensity: 0.55,
+        dirIntensity: 1.25,
+        showStars: false,
+      };
+    case 'forest':
+      return {
+        color: '#A7F3D0',
+        ambient: 0.72,
+        hemiSky: '#ECFDF5',
+        hemiGround: '#059669',
+        hemiIntensity: 0.5,
+        dirIntensity: 1.1,
+        showStars: false,
+      };
+    case 'snow':
+      return {
+        color: '#E0F2FE',
+        ambient: 0.85,
+        hemiSky: '#FFFFFF',
+        hemiGround: '#BAE6FD',
+        hemiIntensity: 0.6,
+        dirIntensity: 1.15,
+        showStars: false,
+      };
+    case 'desert':
+      return {
+        color: '#FDE68A',
+        ambient: 0.76,
+        hemiSky: '#FEF3C7',
+        hemiGround: '#D97706',
+        hemiIntensity: 0.5,
+        dirIntensity: 1.3,
+        showStars: false,
+      };
+    case 'sakura':
+      return {
+        color: '#FCE7F3',
+        ambient: 0.8,
+        hemiSky: '#FFF1F2',
+        hemiGround: '#F9A8D4',
+        hemiIntensity: 0.55,
+        dirIntensity: 1.1,
+        showStars: false,
+      };
+    case 'studio':
+      return {
+        color: '#F8FAFC',
+        ambient: 0.9,
+        hemiSky: '#FFFFFF',
+        hemiGround: '#E2E8F0',
+        hemiIntensity: 0.65,
+        dirIntensity: 1.05,
+        showStars: false,
+      };
     case 'space':
       return {
         color: '#070B1E',
@@ -110,7 +170,7 @@ function getBackgroundConfig(bg: SceneBackground) {
 /**
  * 360도 카메라 회전, 아이패드 터치 줌, 원터치 시점 이동 애니메이션을 담당하는 컴포넌트
  */
-const CameraRig: React.FC = () => {
+const CameraRig: React.FC<{ controlsDisabled?: boolean }> = ({ controlsDisabled = false }) => {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera } = useThree();
 
@@ -177,6 +237,7 @@ const CameraRig: React.FC = () => {
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      enabled={!controlsDisabled}
       enableDamping
       dampingFactor={0.08}
       enablePan
@@ -375,7 +436,7 @@ const PlayableBricksGroup: React.FC<{
   soundEnabled: boolean;
   toolMode: string;
   hoveredEraseId: string | null;
-  onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
+  onBrickPointerDown: (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => void;
   onBrickPointerUp: (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => void;
   onBrickPointerMove: (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => void;
   onBrickPointerOut: (brickId: string) => void;
@@ -388,7 +449,7 @@ const PlayableBricksGroup: React.FC<{
   soundEnabled,
   toolMode,
   hoveredEraseId,
-  onPointerDown,
+  onBrickPointerDown,
   onBrickPointerUp,
   onBrickPointerMove,
   onBrickPointerOut,
@@ -421,6 +482,24 @@ const PlayableBricksGroup: React.FC<{
   const lastRoarRef = useRef(playInputState.roarSignal);
   const wholeStateRef = useRef<ActorMotionState>(createInitialActorState());
   const actorStatesRef = useRef<Map<string, ActorMotionState>>(new Map());
+  const aliveAgentsRef = useRef<
+    Map<
+      string,
+      {
+        x: number;
+        z: number;
+        y: number;
+        vy: number;
+        heading: number;
+        targetHeading: number;
+        turnTimer: number;
+        pauseTimer: number;
+        jumpTimer: number;
+        phase: number;
+        baseSpeed: number;
+      }
+    >
+  >(new Map());
   const knockedMapRef = useRef<Map<string, SmashPhysics>>(new Map());
   const rocketTimeRef = useRef(0);
   const smashActiveRef = useRef(false);
@@ -444,6 +523,7 @@ const PlayableBricksGroup: React.FC<{
     const resetAllTransforms = () => {
       wholeStateRef.current = createInitialActorState();
       actorStatesRef.current.clear();
+      aliveAgentsRef.current.clear();
       knockedMapRef.current.clear();
       rocketTimeRef.current = 0;
       smashActiveRef.current = false;
@@ -509,6 +589,119 @@ const PlayableBricksGroup: React.FC<{
 
     if (!buildGroupRef.current) return;
     if (playMode === 'none') return;
+
+    // 0) ✨ 살아 움직이기 (모든 자동차·헬기·피규어가 자유롭게 스스로 움직이는 가상 애니메이션!)
+    if (playMode === 'alive') {
+      stopEngineSound();
+      followCameraTarget.active = false;
+      const speedMul = playInputState.aliveSpeed || 1;
+      const limit = boardSize * 0.44;
+
+      bricks.forEach((brick, idx) => {
+        const type = getBrickType(brick.typeId);
+        if (!CONTROLLABLE_CATEGORIES.has(type.category)) return;
+        const g = brickWrapperRefs.current[idx];
+        const pivot = brickPivots[idx];
+        if (!g || !pivot) return;
+
+        const isVehicle = isVehicleBrick(brick.typeId);
+        const isFlyer =
+          brick.typeId.includes('heli') ||
+          brick.typeId.includes('plane') ||
+          brick.typeId.includes('dragon') ||
+          brick.typeId.includes('jet');
+        const facingOffset = -brick.rotation * (Math.PI / 2);
+
+        let agent = aliveAgentsRef.current.get(brick.id);
+        if (!agent) {
+          const initialHeading = facingOffset + (Math.random() - 0.5) * 0.6;
+          agent = {
+            x: 0,
+            z: 0,
+            y: 0,
+            vy: 0,
+            heading: initialHeading,
+            targetHeading: initialHeading,
+            turnTimer: 1.0 + Math.random() * 2.2,
+            pauseTimer: 0,
+            jumpTimer: 1.5 + Math.random() * 3.5,
+            phase: Math.random() * Math.PI * 2,
+            baseSpeed: isFlyer ? 5.8 : isVehicle ? 4.4 + Math.random() * 2.2 : 2.3 + Math.random() * 1.2,
+          };
+          aliveAgentsRef.current.set(brick.id, agent);
+        }
+
+        const worldX = pivot.cx + agent.x;
+        const worldZ = pivot.cz + agent.z;
+
+        // 방향 전환 타이머
+        agent.turnTimer -= dt * speedMul;
+        if (agent.turnTimer <= 0) {
+          agent.targetHeading += (Math.random() - 0.5) * Math.PI * 1.1;
+          agent.turnTimer = (isVehicle ? 1.4 : 1.8) + Math.random() * 2.4;
+          // 인물들은 가끔 잠시 멈춰 주변 구경!
+          if (!isVehicle && !isFlyer && Math.random() < 0.28) {
+            agent.pauseTimer = 0.7 + Math.random() * 0.9;
+          }
+        }
+
+        // 바닥판 경계에 가까워지면 자연스럽게 중앙 쪽으로 유턴
+        if (Math.abs(worldX) > limit || Math.abs(worldZ) > limit) {
+          agent.targetHeading = Math.atan2(-worldX, -worldZ) + (Math.random() - 0.5) * 0.4;
+          agent.turnTimer = 1.2;
+        }
+
+        // 부드러운 각도 보간
+        let diff = agent.targetHeading - agent.heading;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const turnRate = isVehicle ? 3.2 : 4.2;
+        agent.heading += Math.max(-turnRate * dt, Math.min(turnRate * dt, diff * 3.5 * dt));
+
+        // 이동 및 점프/호버링 애니메이션
+        if (agent.pauseTimer > 0) {
+          agent.pauseTimer = Math.max(0, agent.pauseTimer - dt);
+        } else {
+          const moveStep = agent.baseSpeed * speedMul * dt;
+          agent.x += Math.sin(agent.heading) * moveStep;
+          agent.z += Math.cos(agent.heading) * moveStep;
+          agent.phase += dt * speedMul * (isVehicle ? 16 : 11);
+        }
+
+        // 인물들은 가끔 신나게 점프!
+        if (!isVehicle && !isFlyer) {
+          agent.jumpTimer -= dt * speedMul;
+          if (agent.jumpTimer <= 0 && agent.y <= 0.02) {
+            agent.vy = 8.2;
+            agent.jumpTimer = 2.5 + Math.random() * 4.0;
+          }
+          if (agent.y > 0 || agent.vy > 0) {
+            agent.y += agent.vy * dt;
+            agent.vy -= 26 * dt;
+            if (agent.y < 0) {
+              agent.y = 0;
+              agent.vy = 0;
+            }
+          }
+        }
+
+        const hoverY = isFlyer
+          ? 2.8 + Math.sin(agent.phase * 0.35) * 0.55
+          : isVehicle
+            ? Math.abs(Math.sin(agent.phase)) * 0.08
+            : agent.y + (agent.pauseTimer > 0 ? 0 : Math.abs(Math.sin(agent.phase)) * 0.36);
+
+        const bankRoll = isFlyer
+          ? Math.max(-0.28, Math.min(0.28, -diff * 0.35))
+          : !isVehicle && agent.pauseTimer <= 0
+            ? Math.sin(agent.phase) * 0.09
+            : 0;
+
+        g.position.set(pivot.cx + agent.x, hoverY, pivot.cz + agent.z);
+        g.rotation.set(0, agent.heading - facingOffset, bankRoll);
+      });
+      return;
+    }
 
     // 1) 🚗 운전하기 & 🏁 레이스 & 🦕 공룡·피규어 조종
     if (playMode === 'drive' || playMode === 'race' || playMode === 'walk') {
@@ -1044,7 +1237,7 @@ const PlayableBricksGroup: React.FC<{
                     playMode === 'none' && toolMode === 'erase' && hoveredEraseId === brick.id
                   }
                   isSelected={playMode === 'none' && selectedSet.has(brick.id)}
-                  onPointerDown={onPointerDown}
+                  onPointerDown={(e) => onBrickPointerDown(brick, e)}
                   onPointerUp={(e) => onBrickPointerUp(brick, e)}
                   onPointerMove={(e) => onBrickPointerMove(brick, e)}
                   onPointerOut={() => onBrickPointerOut(brick.id)}
@@ -1099,7 +1292,7 @@ const PlayableBricksGroup: React.FC<{
  * 실제 브릭 조립·삭제·미리보기·조립도 가이드·배경 테마·3D 폭죽을 처리하는 3D 월드 내부 컴포넌트
  */
 const LegoWorld: React.FC = () => {
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
   const boardSize = useBrickStore((s) => s.boardSize);
   const boardColor = useBrickStore((s) => s.boardColor);
   const bricks = useBrickStore((s) => s.bricks);
@@ -1120,6 +1313,8 @@ const LegoWorld: React.FC = () => {
   const removeBrick = useBrickStore((s) => s.removeBrick);
   const pickBrick = useBrickStore((s) => s.pickBrick);
   const toggleSelectBrick = useBrickStore((s) => s.toggleSelectBrick);
+  const beginBrickDrag = useBrickStore((s) => s.beginBrickDrag);
+  const updateBrickDrag = useBrickStore((s) => s.updateBrickDrag);
 
   const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
   const customBlueprint = useBrickStore((s) => s.customBlueprint);
@@ -1138,7 +1333,62 @@ const LegoWorld: React.FC = () => {
 
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number; z: number } | null>(null);
   const [hoveredEraseId, setHoveredEraseId] = useState<string | null>(null);
+  const [isDraggingBrick, setIsDraggingBrick] = useState(false);
   const pointerDownPos = useRef<{ x: number; y: number } | null>(null);
+  const dragSessionRef = useRef<{
+    dragIds: string[];
+    origins: Record<string, { x: number; z: number }>;
+    startWorldX: number;
+    startWorldZ: number;
+    planeY: number;
+    axisLock: boolean;
+  } | null>(null);
+
+  // Alt+드래그(복사 이동) & Shift+드래그(수평·수직 직선 이동) 전역 포인터 추적
+  useEffect(() => {
+    if (!isDraggingBrick) return;
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const hitPoint = new THREE.Vector3();
+
+    const onMove = (ev: PointerEvent) => {
+      const session = dragSessionRef.current;
+      if (!session) return;
+      const rect = gl.domElement.getBoundingClientRect();
+      ndc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -session.planeY);
+      if (!raycaster.ray.intersectPlane(plane, hitPoint)) return;
+
+      let dx = Math.round(hitPoint.x - session.startWorldX);
+      let dz = Math.round(hitPoint.z - session.startWorldZ);
+
+      // Shift를 누르고 드래그하면 수평(X) 또는 수직(Z) 선상으로 직선 이동!
+      if (session.axisLock || ev.shiftKey) {
+        if (Math.abs(dx) >= Math.abs(dz)) {
+          dz = 0;
+        } else {
+          dx = 0;
+        }
+      }
+      updateBrickDrag(session.dragIds, session.origins, dx, dz);
+    };
+
+    const onUp = () => {
+      dragSessionRef.current = null;
+      setIsDraggingBrick(false);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [isDraggingBrick, camera, gl, updateBrickDrag]);
 
   /** 클릭/터치한 3D 좌표를 현재 바닥판 크기 기준 격자(x, y, z)로 변환 */
   const computeTargetGrid = (point: THREE.Vector3, normal?: THREE.Vector3) => {
@@ -1172,6 +1422,33 @@ const LegoWorld: React.FC = () => {
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     pointerDownPos.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleBrickPointerDown = (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    pointerDownPos.current = { x: e.clientX, y: e.clientY };
+
+    // Alt + 왼쪽 드래그 = 복사해서 이동 / Shift + 왼쪽 드래그 = 수평·수직 직선 이동!
+    if (
+      e.button === 0 &&
+      !isPlaying &&
+      !photoModalOpen &&
+      !isMissionBuilding &&
+      (e.altKey || e.shiftKey)
+    ) {
+      const started = beginBrickDrag(brick.id, e.altKey);
+      if (started) {
+        dragSessionRef.current = {
+          dragIds: started.dragIds,
+          origins: started.origins,
+          startWorldX: e.point.x,
+          startWorldZ: e.point.z,
+          planeY: e.point.y,
+          axisLock: e.shiftKey,
+        };
+        setIsDraggingBrick(true);
+      }
+    }
   };
 
   const handleBoardPointerUp = (e: ThreeEvent<PointerEvent>) => {
@@ -1313,7 +1590,7 @@ const LegoWorld: React.FC = () => {
       />
       <directionalLight position={[-14, 12, -12]} intensity={0.35} />
 
-      <CameraRig />
+      <CameraRig controlsDisabled={isDraggingBrick} />
 
       <LegoBaseplate
         boardSize={boardSize}
@@ -1333,7 +1610,7 @@ const LegoWorld: React.FC = () => {
         soundEnabled={soundEnabled}
         toolMode={toolMode}
         hoveredEraseId={hoveredEraseId}
-        onPointerDown={handlePointerDown}
+        onBrickPointerDown={handleBrickPointerDown}
         onBrickPointerUp={handleBrickPointerUp}
         onBrickPointerMove={handleBrickPointerMove}
         onBrickPointerOut={(id) => setHoveredEraseId((curr) => (curr === id ? null : curr))}

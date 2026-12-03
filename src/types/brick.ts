@@ -53,8 +53,18 @@ export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick' | 'select';
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
 
-/** 3D 배경 테마 (사진관 & 낮/밤 분위기 전환) */
-export type SceneBackground = 'sky' | 'space' | 'ocean' | 'night';
+/** 3D 배경 테마 10종 (사진관 & 분위기 전환) */
+export type SceneBackground =
+  | 'sky'
+  | 'sunset'
+  | 'forest'
+  | 'ocean'
+  | 'snow'
+  | 'desert'
+  | 'sakura'
+  | 'space'
+  | 'night'
+  | 'studio';
 
 /** 내 작품 전시실(보관함) 저장 항목 */
 export interface SavedCreation {
@@ -66,8 +76,8 @@ export interface SavedCreation {
   createdAt: string;
 }
 
-/** 플레이 모드 종류 (만든 걸로 놀기! race: 체크포인트 레이스 미션) */
-export type PlayMode = 'none' | 'drive' | 'race' | 'rocket' | 'walk' | 'smash';
+/** 플레이 모드 종류 (alive: 모든 자동차·피규어가 자유롭게 살아 움직이는 가상 애니메이션!) */
+export type PlayMode = 'none' | 'alive' | 'drive' | 'race' | 'rocket' | 'walk' | 'smash';
 
 /** 브릭 카테고리 (하단 13개 탭) */
 export type BrickCategory =
@@ -135,6 +145,7 @@ export interface PlacedBrick {
   rotation: 0 | 1 | 2 | 3;
   color: string;
   isTransparent?: boolean;
+  groupId?: string;
 }
 
 /** 색상 팔레트 항목 */

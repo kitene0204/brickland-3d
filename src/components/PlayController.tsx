@@ -14,6 +14,7 @@ import {
   Flag,
   Volume2,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import { getBrickType, type PlayMode } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
@@ -92,6 +93,7 @@ export const PlayController: React.FC = () => {
   const [autoWalkOn, setAutoWalkOn] = useState(false);
   const [followCamOn, setFollowCamOn] = useState(false);
   const [collisionOn, setCollisionOn] = useState(true);
+  const [aliveSpeed, setAliveSpeed] = useState<number>(1);
   const [raceHud, setRaceHud] = useState({
     elapsedMs: 0,
     currentIndex: 0,
@@ -369,6 +371,19 @@ export const PlayController: React.FC = () => {
       <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border-2 border-white bg-white/95 p-1.5 shadow-2xl backdrop-blur-md">
         <button
           type="button"
+          onClick={() => switchMode('alive')}
+          className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+            playMode === 'alive'
+              ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-sm'
+              : 'bg-violet-50 text-violet-700 hover:bg-violet-100'
+          }`}
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>살아 움직이기</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => switchMode('drive')}
           className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
             playMode === 'drive' ? 'bg-sky-500 text-white shadow-sm' : 'bg-slate-100 text-slate-700'
@@ -433,6 +448,52 @@ export const PlayController: React.FC = () => {
           <span>조립으로</span>
         </button>
       </div>
+
+      {/* ✨ 살아 움직이기 (모든 자동차·피규어 자율 가상 애니메이션 컨트롤) */}
+      {playMode === 'alive' && (
+        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-3xl border-2 border-violet-200 bg-white/95 px-4 py-2.5 shadow-2xl backdrop-blur-md">
+          <span className="text-xs font-extrabold text-violet-700">
+            ✨ {controllableActors.length > 0
+              ? `자동차·피규어 ${controllableActors.length}명이 살아 움직이고 있어요!`
+              : '피규어나 자동차를 놓으면 스스로 돌아다녀요!'}
+          </span>
+
+          <div className="h-6 w-px bg-slate-200" />
+
+          <div className="flex items-center gap-1">
+            {[
+              { val: 0.6, label: '🐢 느리게' },
+              { val: 1, label: '⚡ 보통' },
+              { val: 1.65, label: '🚀 신나게' },
+            ].map((sp) => (
+              <button
+                key={sp.val}
+                type="button"
+                onClick={() => {
+                  playInputState.aliveSpeed = sp.val;
+                  setAliveSpeed(sp.val);
+                }}
+                className={`h-9 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 ${
+                  aliveSpeed === sp.val
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-700 hover:bg-violet-50'
+                }`}
+              >
+                {sp.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => (playInputState.resetSignal += 1)}
+            title="모두 제자리로"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 active:scale-90"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* 🚗 운전하기 & 🏁 레이스 전용 컨트롤 패드 (가속/드리프트 + 경적!) */}
       {isDriveLike && (

@@ -158,12 +158,18 @@ interface BrickStoreState {
   rewardsModalOpen: boolean;
   shareModalOpen: boolean;
   classModalOpen: boolean;
+  collabModalOpen: boolean;
 
-  // 다중 선택(여러 개 한꺼번에 선택해서 옮기기·복사)
+  // 다중 선택(여러 개 한꺼번에 선택해서 옮기기·복사) & 클립보드(Ctrl+C/V/D/G)
   selectedBrickIds: string[];
+  clipboardBricks: PlacedBrick[];
+  lastMoveDelta: { dx: number; dy: number; dz: number } | null;
 
-  // 우리반 클라우드(Supabase) 로그인 학생 정보
+  // 우리반 클라우드(Supabase) 로그인 학생 정보 & 실시간 공동작업 방 상태
   studentProfile: StudentProfile | null;
+  classGalleryCount: number;
+  collabRoomCode: string | null;
+  collabPeers: { peerId: string; name: string; color: string }[];
 
   // 조립도 미션 (기본 + 내 작품 커스텀 조립도)
   activeBlueprintId: string | null;
@@ -229,14 +235,36 @@ interface BrickStoreState {
   selectAllBricks: () => void;
   moveSelectedBricks: (dx: number, dy: number, dz: number) => void;
   duplicateSelectedBricks: () => void;
+  smartDuplicateBricks: () => void;
+  copySelectedBricks: () => void;
+  pasteClipboardBricks: () => void;
+  toggleGroupSelectedBricks: () => void;
   deleteSelectedBricks: () => void;
+  beginBrickDrag: (brickId: string, duplicate: boolean) => {
+    dragIds: string[];
+    origins: Record<string, { x: number; z: number }>;
+  } | null;
+  updateBrickDrag: (
+    dragIds: string[],
+    origins: Record<string, { x: number; z: number }>,
+    dx: number,
+    dz: number
+  ) => void;
 
   // 작품 공유(URL/QR) & 우리반 클라우드(Supabase)
   openShareModal: () => void;
   closeShareModal: () => void;
   openClassModal: () => void;
   closeClassModal: () => void;
+  openCollabModal: () => void;
+  closeCollabModal: () => void;
+  setCollabState: (
+    roomCode: string | null,
+    peers: { peerId: string; name: string; color: string }[]
+  ) => void;
+  applyCollabSync: (bricks: PlacedBrick[], boardSize: BoardSize, boardColor: BoardColorId) => void;
   setStudentProfile: (profile: StudentProfile | null) => void;
+  setClassGalleryCount: (count: number) => void;
   loadRemoteBuild: (bricks: PlacedBrick[], boardSize: BoardSize) => void;
 }
 
@@ -269,9 +297,15 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   rewardsModalOpen: false,
   shareModalOpen: false,
   classModalOpen: false,
+  collabModalOpen: false,
 
   selectedBrickIds: [],
+  clipboardBricks: [],
+  lastMoveDelta: null,
   studentProfile: loadJson<StudentProfile | null>(STUDENT_KEY, null),
+  classGalleryCount: 0,
+  collabRoomCode: null,
+  collabPeers: [],
 
   activeBlueprintId: null,
   customBlueprint: null,
@@ -488,6 +522,8 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       selectedPlayTargetId: nextTarget,
       autoRotate: false,
       selectedBrickIds: [],
+  clipboardBricks: [],
+  lastMoveDelta: null,
     });
   },
 
@@ -822,26 +858,33 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     set({ unlockedRewards: next });
   },
 
-  // --- 다중 선택(여러 개 한꺼번에 선택해서 옮기기·복사·삭제) ---
+  // --- 다중 선택(여러 개 한꺼번에 선택해서 옮기기·복사·삭제·그룹화) ---
   toggleSelectBrick: (id) => {
-    const { selectedBrickIds, soundEnabled } = get();
-    const exists = selectedBrickIds.includes(id);
-    const next = exists
-      ? selectedBrickIds.filter((item) => item !== id)
-      : [...selectedBrickIds, id];
+    const { bricks, selectedBrickIds, soundEnabled } = get();
+    const clicked = bricks.find((b) => b.id === id);
+    // Ctrl+G로 묶인 그룹이면 그룹 전체를 한꺼번에 선택/해제!
+    const targetIds =
+      clicked?.groupId
+        ? bricks.filter((b) => b.groupId === clicked.groupId).map((b) => b.id)
+        : [id];
+
+    const allSelected = targetIds.every((tid) => selectedBrickIds.includes(tid));
+    const next = allSelected
+      ? selectedBrickIds.filter((item) => !targetIds.includes(item))
+      : Array.from(new Set([...selectedBrickIds, ...targetIds]));
     playRotateSound(soundEnabled);
-    set({ selectedBrickIds: next });
+    set({ selectedBrickIds: next, lastMoveDelta: null });
   },
 
-  clearSelectedBricks: () => set({ selectedBrickIds: [] }),
+  clearSelectedBricks: () => set({ selectedBrickIds: [], lastMoveDelta: null }),
 
   selectAllBricks: () => {
     const { bricks } = get();
-    set({ selectedBrickIds: bricks.map((b) => b.id) });
+    set({ selectedBrickIds: bricks.map((b) => b.id), lastMoveDelta: null });
   },
 
   moveSelectedBricks: (dx, dy, dz) => {
-    const { bricks, selectedBrickIds, boardSize, past, soundEnabled } = get();
+    const { bricks, selectedBrickIds, boardSize, past, soundEnabled, lastMoveDelta } = get();
     if (selectedBrickIds.length === 0) return;
     const idSet = new Set(selectedBrickIds);
 
@@ -865,6 +908,11 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     saveJson(STORAGE_KEY, nextBricks);
     set({
       bricks: nextBricks,
+      lastMoveDelta: {
+        dx: (lastMoveDelta?.dx ?? 0) + dx,
+        dy: (lastMoveDelta?.dy ?? 0) + dy,
+        dz: (lastMoveDelta?.dz ?? 0) + dz,
+      },
       past: [...past.slice(-MAX_HISTORY + 1), bricks],
       future: [],
     });
@@ -898,12 +946,18 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       }
     }
 
+    const newGroupId =
+      selected.length > 1 && selected[0].groupId && selected.every((b) => b.groupId === selected[0].groupId)
+        ? `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
+        : undefined;
+
     const copies: PlacedBrick[] = selected.map((b, idx) => ({
       ...b,
       id: `brick_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
       x: b.x + offsetX,
       z: b.z + offsetZ,
       y: offsetX === 0 && offsetZ === 0 ? b.y + 3 : b.y,
+      groupId: newGroupId,
     }));
 
     const nextBricks = [...bricks, ...copies];
@@ -912,9 +966,167 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     set({
       bricks: nextBricks,
       selectedBrickIds: copies.map((c) => c.id),
+      lastMoveDelta: {
+        dx: offsetX,
+        dy: offsetX === 0 && offsetZ === 0 ? 3 : 0,
+        dz: offsetZ,
+      },
       past: [...past.slice(-MAX_HISTORY + 1), bricks],
       future: [],
     });
+  },
+
+  /** Ctrl+D 행동 복제: 선택 브릭(없으면 마지막 브릭)을 직전 이동 간격대로 스마트 복제! */
+  smartDuplicateBricks: () => {
+    const { bricks, selectedBrickIds, lastMoveDelta, boardSize, past, soundEnabled } = get();
+    if (bricks.length === 0) return;
+
+    const targetIds =
+      selectedBrickIds.length > 0 ? selectedBrickIds : [bricks[bricks.length - 1].id];
+    const idSet = new Set(targetIds);
+    const selected = bricks.filter((b) => idSet.has(b.id));
+    if (selected.length === 0) return;
+
+    const fits = (ox: number, oy: number, oz: number) =>
+      selected.every((b) => {
+        const { w, d } = getRotatedSize(getBrickType(b.typeId), b.rotation);
+        return (
+          b.x + ox >= 0 &&
+          b.x + ox + w <= boardSize &&
+          b.z + oz >= 0 &&
+          b.z + oz + d <= boardSize &&
+          b.y + oy >= 0
+        );
+      });
+
+    let ox = lastMoveDelta?.dx ?? 2;
+    let oy = lastMoveDelta?.dy ?? 0;
+    let oz = lastMoveDelta?.dz ?? 0;
+    if (ox === 0 && oy === 0 && oz === 0) ox = 2;
+
+    if (!fits(ox, oy, oz)) {
+      if (fits(2, 0, 0)) {
+        ox = 2;
+        oy = 0;
+        oz = 0;
+      } else if (fits(0, 0, 2)) {
+        ox = 0;
+        oy = 0;
+        oz = 2;
+      } else {
+        ox = 0;
+        oy = 3;
+        oz = 0;
+      }
+    }
+
+    const newGroupId =
+      selected.length > 1 && selected[0].groupId && selected.every((b) => b.groupId === selected[0].groupId)
+        ? `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
+        : undefined;
+
+    const copies: PlacedBrick[] = selected.map((b, idx) => ({
+      ...b,
+      id: `brick_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      x: b.x + ox,
+      y: b.y + oy,
+      z: b.z + oz,
+      groupId: newGroupId,
+    }));
+
+    const nextBricks = [...bricks, ...copies];
+    playSnapSound(soundEnabled);
+    saveJson(STORAGE_KEY, nextBricks);
+    set({
+      bricks: nextBricks,
+      selectedBrickIds: copies.map((c) => c.id),
+      toolMode: 'select',
+      lastMoveDelta: { dx: ox, dy: oy, dz: oz },
+      past: [...past.slice(-MAX_HISTORY + 1), bricks],
+      future: [],
+    });
+  },
+
+  /** Ctrl+C: 선택한 브릭들(없으면 마지막 브릭)을 클립보드에 복사 */
+  copySelectedBricks: () => {
+    const { bricks, selectedBrickIds, soundEnabled } = get();
+    if (bricks.length === 0) return;
+    const targetIds =
+      selectedBrickIds.length > 0 ? selectedBrickIds : [bricks[bricks.length - 1].id];
+    const idSet = new Set(targetIds);
+    const copied = bricks.filter((b) => idSet.has(b.id)).map((b) => ({ ...b }));
+    if (copied.length === 0) return;
+    playRotateSound(soundEnabled);
+    set({ clipboardBricks: copied });
+  },
+
+  /** Ctrl+V: 클립보드에 복사한 브릭들을 붙여넣고 바로 이동 가능하게 선택 */
+  pasteClipboardBricks: () => {
+    const { bricks, clipboardBricks, boardSize, past, soundEnabled } = get();
+    if (clipboardBricks.length === 0) return;
+
+    const fits = (ox: number, oz: number) =>
+      clipboardBricks.every((b) => {
+        const { w, d } = getRotatedSize(getBrickType(b.typeId), b.rotation);
+        return b.x + ox >= 0 && b.x + ox + w <= boardSize && b.z + oz >= 0 && b.z + oz + d <= boardSize;
+      });
+
+    let ox = 2;
+    let oz = 0;
+    if (!fits(2, 0)) {
+      if (fits(0, 2)) {
+        ox = 0;
+        oz = 2;
+      } else if (fits(-2, 0)) {
+        ox = -2;
+        oz = 0;
+      } else {
+        ox = 0;
+        oz = 0;
+      }
+    }
+
+    const pasted: PlacedBrick[] = clipboardBricks.map((b, idx) => ({
+      ...b,
+      id: `brick_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      x: b.x + ox,
+      z: b.z + oz,
+      y: ox === 0 && oz === 0 ? b.y + 3 : b.y,
+    }));
+
+    const nextBricks = [...bricks, ...pasted];
+    playSnapSound(soundEnabled);
+    saveJson(STORAGE_KEY, nextBricks);
+    set({
+      bricks: nextBricks,
+      clipboardBricks: pasted.map((b) => ({ ...b })),
+      selectedBrickIds: pasted.map((b) => b.id),
+      toolMode: 'select',
+      past: [...past.slice(-MAX_HISTORY + 1), bricks],
+      future: [],
+    });
+  },
+
+  /** Ctrl+G: 선택한 2개 이상의 브릭을 한 그룹으로 묶기 (이미 같은 그룹이면 해제!) */
+  toggleGroupSelectedBricks: () => {
+    const { bricks, selectedBrickIds, soundEnabled } = get();
+    if (selectedBrickIds.length < 2) return;
+    const idSet = new Set(selectedBrickIds);
+    const selected = bricks.filter((b) => idSet.has(b.id));
+    if (selected.length < 2) return;
+
+    const firstGroup = selected[0].groupId;
+    const allSameGroup = Boolean(firstGroup && selected.every((b) => b.groupId === firstGroup));
+    const nextGroupId = allSameGroup
+      ? undefined
+      : `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+
+    const nextBricks = bricks.map((b) =>
+      idSet.has(b.id) ? { ...b, groupId: nextGroupId } : b
+    );
+    playStepSuccessSound(soundEnabled);
+    saveJson(STORAGE_KEY, nextBricks);
+    set({ bricks: nextBricks });
   },
 
   deleteSelectedBricks: () => {
@@ -927,9 +1139,107 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     set({
       bricks: nextBricks,
       selectedBrickIds: [],
+      lastMoveDelta: null,
       past: [...past.slice(-MAX_HISTORY + 1), bricks],
       future: [],
     });
+  },
+
+  /** Alt+드래그(복사) 또는 Shift+드래그(수평·수직 이동) 시작: 히스토리 1회 저장 + 대상 ID와 원점 반환 */
+  beginBrickDrag: (brickId, duplicate) => {
+    const { bricks, selectedBrickIds, past, soundEnabled } = get();
+    const clicked = bricks.find((b) => b.id === brickId);
+    if (!clicked) return null;
+
+    let targetIds: string[];
+    if (selectedBrickIds.includes(brickId)) {
+      targetIds = [...selectedBrickIds];
+    } else if (clicked.groupId) {
+      targetIds = bricks.filter((b) => b.groupId === clicked.groupId).map((b) => b.id);
+    } else {
+      targetIds = [brickId];
+    }
+
+    const idSet = new Set(targetIds);
+    const targets = bricks.filter((b) => idSet.has(b.id));
+    if (targets.length === 0) return null;
+
+    if (duplicate) {
+      const newGroupId =
+        targets.length > 1 && targets[0].groupId && targets.every((b) => b.groupId === targets[0].groupId)
+          ? `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
+          : undefined;
+      const copies: PlacedBrick[] = targets.map((b, idx) => ({
+        ...b,
+        id: `brick_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+        groupId: newGroupId,
+      }));
+      const nextBricks = [...bricks, ...copies];
+      playSnapSound(soundEnabled);
+      saveJson(STORAGE_KEY, nextBricks);
+      const origins: Record<string, { x: number; z: number }> = {};
+      copies.forEach((c) => {
+        origins[c.id] = { x: c.x, z: c.z };
+      });
+      set({
+        bricks: nextBricks,
+        selectedBrickIds: copies.map((c) => c.id),
+        past: [...past.slice(-MAX_HISTORY + 1), bricks],
+        future: [],
+      });
+      return { dragIds: copies.map((c) => c.id), origins };
+    }
+
+    const origins: Record<string, { x: number; z: number }> = {};
+    targets.forEach((b) => {
+      origins[b.id] = { x: b.x, z: b.z };
+    });
+    set({
+      selectedBrickIds: targetIds,
+      past: [...past.slice(-MAX_HISTORY + 1), bricks],
+      future: [],
+    });
+    return { dragIds: targetIds, origins };
+  },
+
+  /** Alt/Shift 드래그 중 실시간 격자 스냅 이동 */
+  updateBrickDrag: (dragIds, origins, dx, dz) => {
+    const { bricks, boardSize } = get();
+    const idSet = new Set(dragIds);
+
+    let minAllowedDx = -999;
+    let maxAllowedDx = 999;
+    let minAllowedDz = -999;
+    let maxAllowedDz = 999;
+
+    for (const b of bricks) {
+      if (!idSet.has(b.id)) continue;
+      const orig = origins[b.id];
+      if (!orig) continue;
+      const { w, d } = getRotatedSize(getBrickType(b.typeId), b.rotation);
+      minAllowedDx = Math.max(minAllowedDx, -orig.x);
+      maxAllowedDx = Math.min(maxAllowedDx, boardSize - w - orig.x);
+      minAllowedDz = Math.max(minAllowedDz, -orig.z);
+      maxAllowedDz = Math.min(maxAllowedDz, boardSize - d - orig.z);
+    }
+
+    const clampedDx = Math.max(minAllowedDx, Math.min(maxAllowedDx, dx));
+    const clampedDz = Math.max(minAllowedDz, Math.min(maxAllowedDz, dz));
+
+    let changed = false;
+    const nextBricks = bricks.map((b) => {
+      if (!idSet.has(b.id)) return b;
+      const orig = origins[b.id];
+      if (!orig) return b;
+      const nx = orig.x + clampedDx;
+      const nz = orig.z + clampedDz;
+      if (nx !== b.x || nz !== b.z) changed = true;
+      return { ...b, x: nx, z: nz };
+    });
+
+    if (!changed) return;
+    saveJson(STORAGE_KEY, nextBricks);
+    set({ bricks: nextBricks });
   },
 
   // --- 작품 공유(URL/QR) & 우리반 클라우드(Supabase) ---
@@ -937,11 +1247,23 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   closeShareModal: () => set({ shareModalOpen: false }),
   openClassModal: () => set({ classModalOpen: true }),
   closeClassModal: () => set({ classModalOpen: false }),
+  openCollabModal: () => set({ collabModalOpen: true }),
+  closeCollabModal: () => set({ collabModalOpen: false }),
+  setCollabState: (collabRoomCode, collabPeers) => set({ collabRoomCode, collabPeers }),
+  applyCollabSync: (remoteBricks, remoteBoardSize, remoteBoardColor) => {
+    saveJson(STORAGE_KEY, remoteBricks);
+    set({
+      bricks: remoteBricks,
+      boardSize: remoteBoardSize,
+      boardColor: remoteBoardColor,
+    });
+  },
 
   setStudentProfile: (profile) => {
     saveJson(STUDENT_KEY, profile);
     set({ studentProfile: profile });
   },
+  setClassGalleryCount: (classGalleryCount) => set({ classGalleryCount }),
 
   loadRemoteBuild: (remoteBricks, remoteBoardSize) => {
     const { bricks, past, cameraTrigger, soundEnabled } = get();
@@ -962,6 +1284,8 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       missionCompleted: false,
       playMode: 'none',
       selectedBrickIds: [],
+  clipboardBricks: [],
+  lastMoveDelta: null,
       cameraPreset: remoteBoardSize >= 24 ? 'wide' : 'default',
       cameraTrigger: cameraTrigger + 1,
     });
