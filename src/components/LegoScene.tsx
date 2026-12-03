@@ -921,6 +921,15 @@ const PlayableBricksGroup: React.FC<{
           if (!other || other.id === activeId) continue;
           if (knockedMapRef.current.has(other.id)) continue;
           if (other.yGrid > 8) continue; // 공중에 떠 있는 지붕은 제외
+          // 도로·바닥 납작 타일 위는 자동차가 부드럽게 지나가야 하므로 부서지지 않게 제외!
+          const otherBrick = bricks[i];
+          if (
+            otherBrick &&
+            (otherBrick.typeId.includes('road') ||
+              (other.yGrid === 0 && other.h <= 1))
+          ) {
+            continue;
+          }
 
           const dx = other.cx - worldX;
           const dz = other.cz - worldZ;
