@@ -21,14 +21,15 @@ import { LegoBrick } from './LegoBrick';
 import { BlueprintGuideBrick } from './BlueprintGuideBrick';
 import { Fireworks3D } from './Fireworks3D';
 import {
-  CONTROLLABLE_CATEGORIES,
   enqueueCannonShot,
   followCameraTarget,
   generateRaceCheckpoints,
+  isControllableActor,
   isVehicleBrick,
   playInputState,
   raceRuntime,
   saveBestRaceTime,
+  STATIC_PROP_IDS,
 } from '../utils/playState';
 import {
   playCheckpointSound,
@@ -651,6 +652,29 @@ const PlayableBricksGroup: React.FC<{
       // 놀기 모드를 켜면 공중에 떠 있는 브릭에 즉시 중력 작용!
       if (playMode === 'drive' || playMode === 'walk' || playMode === 'race' || playMode === 'alive') {
         triggerGravityCollapse(knockedMapRef.current, selectedPlayTargetId ?? undefined);
+      } else if (playMode === 'smash') {
+        const floatingMap = new Map<string, SmashPhysics>();
+        if (triggerGravityCollapse(floatingMap) > 0) {
+          smashDataRef.current = bricks.map((b) => {
+            const found = floatingMap.get(b.id);
+            return (
+              found ?? {
+                vx: 0,
+                vy: 0,
+                vz: 0,
+                rx: 0,
+                ry: 0,
+                rz: 0,
+                px: 0,
+                py: 0,
+                pz: 0,
+                rotX: 0,
+                rotY: 0,
+                rotZ: 0,
+              }
+            );
+          });
+        }
       }
     }
 
@@ -670,16 +694,46 @@ const PlayableBricksGroup: React.FC<{
     if (!buildGroupRef.current) return;
     if (playMode === 'none') return;
 
-    // 0) ✨ 살아 움직이기 (모든 자동차·헬기·피규어가 자유롭게 스스로 움직이는 가상 애니메이션!)
+    // 0) ✨ 살아 움직이기 (도로·신호등·벤치·나무·꽃은 가만히 두고, 자동차·피규어 + 선택한 만든 공룡/작품만 움직임!)
     if (playMode === 'alive') {
       stopEngineSound();
       followCameraTarget.active = false;
       const speedMul = playInputState.aliveSpeed || 1;
       const limit = boardSize * 0.44;
 
+      // A) 직접 조립한 공룡·로봇·작품도 함께 쿵쾅쿵쾅 살아 움직이기! (도로·나무·꽃 등 배경 소품 제외)
+      if (playInputState.aliveMoveBuild) {
+        const ws = wholeStateRef.current;
+        ws.walkTime += dt * speedMul;
+        const t = ws.walkTime;
+        const radius = Math.min(boardSize * 0.16, 3.2);
+        const angle = t * 0.75;
+        const dx = Math.cos(angle) * radius - radius;
+        const dz = Math.sin(angle) * radius;
+        const stompHop = Math.abs(Math.sin(t * 5.5)) * 0.55;
+        const waddle = Math.sin(t * 5.5) * 0.06;
+
+        bricks.forEach((brick, idx) => {
+          const type = getBrickType(brick.typeId);
+          // 도로·신호등·벤치·나무·꽃·개별 피규어/자동차는 제외하고, 조립한 공룡/작품 본체만 함께 이동!
+          if (
+            isControllableActor(brick.typeId) ||
+            STATIC_PROP_IDS.has(brick.typeId) ||
+            type.category === 'deco'
+          ) {
+            return;
+          }
+          const g = brickWrapperRefs.current[idx];
+          const pivot = brickPivots[idx];
+          if (!g || !pivot) return;
+          g.position.set(pivot.cx + dx, stompHop, pivot.cz + dz);
+          g.rotation.set(0, 0, waddle);
+        });
+      }
+
+      // B) 개별 자동차·헬기·피규어·동물 자율 이동 (도로·신호등·벤치 등은 절대 움직이지 않음!)
       bricks.forEach((brick, idx) => {
-        const type = getBrickType(brick.typeId);
-        if (!CONTROLLABLE_CATEGORIES.has(type.category)) return;
+        if (!isControllableActor(brick.typeId)) return;
         const g = brickWrapperRefs.current[idx];
         const pivot = brickPivots[idx];
         if (!g || !pivot) return;
@@ -818,7 +872,7 @@ const PlayableBricksGroup: React.FC<{
       // 🧭 바라보는 방향 보정: 조립할 때 돌린 각도(brick.rotation)를 이동 방향에 반영!
       const headingBrick = isSingleActor
         ? bricks[targetIdx]
-        : bricks.find((b) => CONTROLLABLE_CATEGORIES.has(getBrickType(b.typeId).category));
+        : bricks.find((b) => isControllableActor(b.typeId));
       const facingOffset = headingBrick ? -headingBrick.rotation * (Math.PI / 2) : 0;
 
       const limit = boardSize * 0.52;
@@ -1259,21 +1313,22 @@ const PlayableBricksGroup: React.FC<{
 
       if (shouldStepPhysics) {
         smashDataRef.current.forEach((p, idx) => {
-          if (
+          const g = brickWrapperRefs.current[idx];
+          const pivot = brickPivots[idx];
+          if (!g || !pivot) return;
+
+          const isStationaryIntact =
             p.vx === 0 &&
             p.vy === 0 &&
             p.vz === 0 &&
             p.px === 0 &&
             p.py === 0 &&
-            p.pz === 0
-          ) {
-            return;
-          }
-          const g = brickWrapperRefs.current[idx];
-          const pivot = brickPivots[idx];
-          if (!g || !pivot) return;
+            p.pz === 0 &&
+            p.rotX === 0 &&
+            p.rotZ === 0;
+          if (isStationaryIntact) return;
 
-          p.vy -= 18 * dt;
+          p.vy -= 22 * dt;
           p.px += p.vx * dt;
           p.py += p.vy * dt;
           p.pz += p.vz * dt;
@@ -1281,12 +1336,12 @@ const PlayableBricksGroup: React.FC<{
           const floorY = pivot.floorDropY;
           if (p.py < floorY) {
             p.py = floorY;
-            p.vy = -p.vy * 0.4;
-            p.vx *= 0.76;
-            p.vz *= 0.76;
-            p.rx *= 0.72;
-            p.ry *= 0.72;
-            p.rz *= 0.72;
+            p.vy = Math.abs(p.vy) < 0.8 ? 0 : -p.vy * 0.36;
+            p.vx *= 0.72;
+            p.vz *= 0.72;
+            p.rx *= 0.68;
+            p.ry *= 0.68;
+            p.rz *= 0.68;
           }
 
           p.rotX += p.rx * dt;
@@ -1317,9 +1372,9 @@ const PlayableBricksGroup: React.FC<{
                 brickWrapperRefs.current[idx] = el;
               }}
             >
-              {/* 선택된 피규어/자동차 발밑에 반짝이는 레고 황금 선택 링! */}
+              {/* 선택된 피규어/자동차 발밑에 반짝이는 레고 황금 선택 링 + 앞쪽 방향 화살표! */}
               {isSelectedActor && (
-                <group position={[0, 0.08, 0]}>
+                <group position={[0, 0.09, 0]} rotation={[0, -brick.rotation * (Math.PI / 2), 0]}>
                   <mesh rotation={[-Math.PI / 2, 0, 0]}>
                     <ringGeometry args={[pivot.ringRadius * 0.78, pivot.ringRadius, 32]} />
                     <meshBasicMaterial color="#FFD502" side={THREE.DoubleSide} />
@@ -1328,6 +1383,17 @@ const PlayableBricksGroup: React.FC<{
                     <ringGeometry args={[pivot.ringRadius, pivot.ringRadius + 0.12, 32]} />
                     <meshBasicMaterial color="#E3000B" side={THREE.DoubleSide} />
                   </mesh>
+                  {/* 🧭 이동할 때 어디가 앞(+Z)인지 한눈에 보이는 앞쪽 화살표! */}
+                  <group position={[0, 0.08, pivot.ringRadius + 0.45]}>
+                    <mesh position={[0, 0, -0.22]} rotation={[Math.PI / 2, 0, 0]}>
+                      <cylinderGeometry args={[0.1, 0.1, 0.42, 10]} />
+                      <meshBasicMaterial color="#FFD502" />
+                    </mesh>
+                    <mesh position={[0, 0, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
+                      <coneGeometry args={[0.3, 0.52, 12]} />
+                      <meshBasicMaterial color="#E3000B" />
+                    </mesh>
+                  </group>
                 </group>
               )}
 

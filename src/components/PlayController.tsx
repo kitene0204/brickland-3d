@@ -19,8 +19,8 @@ import {
 import { getBrickType, type PlayMode } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
 import {
-  CONTROLLABLE_CATEGORIES,
   followCameraTarget,
+  isControllableActor,
   isVehicleBrick,
   playInputState,
   raceRuntime,
@@ -94,6 +94,7 @@ export const PlayController: React.FC = () => {
   const [followCamOn, setFollowCamOn] = useState(false);
   const [collisionOn, setCollisionOn] = useState(true);
   const [aliveSpeed, setAliveSpeed] = useState<number>(1);
+  const [aliveMoveBuild, setAliveMoveBuild] = useState(false);
   const [raceHud, setRaceHud] = useState({
     elapsedMs: 0,
     currentIndex: 0,
@@ -107,7 +108,7 @@ export const PlayController: React.FC = () => {
     const counts = new Map<string, number>();
     const raw = bricks
       .map((b) => ({ brick: b, type: getBrickType(b.typeId) }))
-      .filter(({ type }) => CONTROLLABLE_CATEGORIES.has(type.category));
+      .filter(({ brick }) => isControllableActor(brick.typeId));
 
     const totalByType = new Map<string, number>();
     raw.forEach(({ type }) => totalByType.set(type.id, (totalByType.get(type.id) ?? 0) + 1));
@@ -449,14 +450,31 @@ export const PlayController: React.FC = () => {
         </button>
       </div>
 
-      {/* ✨ 살아 움직이기 (모든 자동차·피규어 자율 가상 애니메이션 컨트롤) */}
+      {/* ✨ 살아 움직이기 (모든 자동차·피규어 + 직접 만든 공룡/작품 자율 애니메이션!) */}
       {playMode === 'alive' && (
         <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-3xl border-2 border-violet-200 bg-white/95 px-4 py-2.5 shadow-2xl backdrop-blur-md">
           <span className="text-xs font-extrabold text-violet-700">
             ✨ {controllableActors.length > 0
-              ? `자동차·피규어 ${controllableActors.length}명이 살아 움직이고 있어요!`
-              : '피규어나 자동차를 놓으면 스스로 돌아다녀요!'}
+              ? `자동차·피규어 ${controllableActors.length}명이 움직여요!`
+              : '아래 버튼으로 만든 공룡·작품을 움직여 보세요!'}
           </span>
+
+          <button
+            type="button"
+            onClick={() => {
+              const next = !aliveMoveBuild;
+              playInputState.aliveMoveBuild = next;
+              setAliveMoveBuild(next);
+            }}
+            className={`flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+              aliveMoveBuild
+                ? 'bg-emerald-500 text-white shadow-sm ring-2 ring-emerald-200'
+                : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+            }`}
+          >
+            <span>🦕</span>
+            <span>{aliveMoveBuild ? '만든 공룡·작품 걷는 중!' : '만든 공룡·작품도 움직이기'}</span>
+          </button>
 
           <div className="h-6 w-px bg-slate-200" />
 

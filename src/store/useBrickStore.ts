@@ -15,6 +15,7 @@ import {
   type ToolMode,
 } from '../types/brick';
 import { type Blueprint, getBlueprintById } from '../data/blueprints';
+import { isControllableActor } from '../utils/playState';
 import {
   playDeleteSound,
   playRotateSound,
@@ -499,23 +500,13 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   setPlayMode: (mode) => {
     if (mode !== 'none') stopSpeech();
     const { bricks, selectedPlayTargetId } = get();
-    const controllableCats = new Set([
-      'figure',
-      'minecraft',
-      'hero',
-      'animal',
-      'cmf',
-      'racers',
-      'city',
-      'ninjago',
-    ]);
     let nextTarget = mode === 'none' ? null : selectedPlayTargetId;
     const isDriveOrWalk = mode === 'drive' || mode === 'walk' || mode === 'race';
     if (isDriveOrWalk && nextTarget && !bricks.some((b) => b.id === nextTarget)) {
       nextTarget = null;
     }
     if (isDriveOrWalk && nextTarget === null) {
-      const firstActor = bricks.find((b) => controllableCats.has(getBrickType(b.typeId).category));
+      const firstActor = bricks.find((b) => isControllableActor(b.typeId));
       if (firstActor) nextTarget = firstActor.id;
     }
     set({

@@ -12,13 +12,34 @@ export const CONTROLLABLE_CATEGORIES = new Set([
   'ninjago',
 ]);
 
+/** 도로·신호등·벤치·표지판 등 바닥에 고정되어야 하는 배경 소품 ID (절대 혼자 움직이지 않음!) */
+export const STATIC_PROP_IDS = new Set([
+  'city_road_straight',
+  'city_road_cross',
+  'city_traffic_light',
+  'city_streetlight',
+  'city_hydrant',
+  'city_bench',
+  'racer_arch',
+  'racer_barrier',
+  'nin_dojo_gate',
+  'mc_tnt',
+]);
+
+/** 실제로 살아 움직이거나 조종할 수 있는 피규어·동물·자동차·탈것인지 판별 */
+export function isControllableActor(typeId: string): boolean {
+  if (STATIC_PROP_IDS.has(typeId)) return false;
+  const cat = getBrickType(typeId).category;
+  return CONTROLLABLE_CATEGORIES.has(cat);
+}
+
 /** 자동차·탈것 계열인지 판별 (선택 시 자동으로 '운전하기' 모드로 스마트 전환) */
 export function isVehicleBrick(typeId: string): boolean {
+  if (STATIC_PROP_IDS.has(typeId)) return false;
+  if (typeId.includes('driver')) return false;
   const cat = getBrickType(typeId).category;
   if (cat === 'racers') return true;
-  if (cat === 'city') {
-    return !typeId.includes('road') && !typeId.includes('sign') && !typeId.includes('hydrant');
-  }
+  if (cat === 'city') return true;
   return typeId.startsWith('wheel');
 }
 
@@ -101,6 +122,7 @@ export const playInputState = {
   followCamera: false,
   collisionEnabled: true,
   aliveSpeed: 1,
+  aliveMoveBuild: false,
   jumpSignal: 0,
   roarSignal: 0,
   resetSignal: 0,
