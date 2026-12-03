@@ -2,9 +2,8 @@ import React, { useMemo, useRef } from 'react';
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { Edges } from '@react-three/drei';
 import * as THREE from 'three';
-import { BOARD_SIZE, getBrickType, getRotatedSize, UNIT_HEIGHT } from '../types/brick';
+import { BOARD_SIZE, getBrickType, getRotatedSize, gridToWorldCenter, UNIT_HEIGHT } from '../types/brick';
 import type { BlueprintStep } from '../data/blueprints';
-import { gridToWorldCenter } from './LegoBrick';
 
 interface BlueprintGuideBrickProps {
   step: BlueprintStep;

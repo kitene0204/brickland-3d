@@ -1,33 +1,83 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { LegoScene } from './components/LegoScene';
 import { TopBar } from './components/TopBar';
 import { ViewControls } from './components/ViewControls';
 import { ToolSidebar } from './components/ToolSidebar';
 import { BottomDock } from './components/BottomDock';
 import { MissionHud } from './components/MissionHud';
-import { MissionModal } from './components/MissionModal';
-import { GalleryModal } from './components/GalleryModal';
-import { PhotoModal } from './components/PhotoModal';
-import { RewardsModal } from './components/RewardsModal';
 import { PlayController } from './components/PlayController';
+import { MultiSelectBar } from './components/MultiSelectBar';
 import { useBrickStore } from './store/useBrickStore';
+import { parseShareHash } from './utils/shareBuild';
+import { isSupabaseConfigured, saveStudentDraft } from './utils/supabaseClient';
+
+// 코드 분할: 모달 컴포넌트는 열릴 때 지연 로딩하여 초기 번들 크기를 줄입니다!
+const MissionModal = lazy(() =>
+  import('./components/MissionModal').then((m) => ({ default: m.MissionModal }))
+);
+const GalleryModal = lazy(() =>
+  import('./components/GalleryModal').then((m) => ({ default: m.GalleryModal }))
+);
+const PhotoModal = lazy(() =>
+  import('./components/PhotoModal').then((m) => ({ default: m.PhotoModal }))
+);
+const RewardsModal = lazy(() =>
+  import('./components/RewardsModal').then((m) => ({ default: m.RewardsModal }))
+);
+const ShareModal = lazy(() =>
+  import('./components/ShareModal').then((m) => ({ default: m.ShareModal }))
+);
+const ClassLoginModal = lazy(() =>
+  import('./components/ClassLoginModal').then((m) => ({ default: m.ClassLoginModal }))
+);
 
 /**
  * 브릭랜드 3D 메인 앱 컴포넌트
- * 전체 화면 3D 스테이지 위에 아이패드 친화적 플로팅 UI와
- * 전시실·사진관·보상상자·플레이 모드 컨트롤러를 모두 배치합니다.
  */
 export function App() {
   const rotateBrick = useBrickStore((s) => s.rotateBrick);
   const undo = useBrickStore((s) => s.undo);
   const redo = useBrickStore((s) => s.redo);
+  const photoModalOpen = useBrickStore((s) => s.photoModalOpen);
+  const studentProfile = useBrickStore((s) => s.studentProfile);
+  const bricks = useBrickStore((s) => s.bricks);
+  const boardSize = useBrickStore((s) => s.boardSize);
+  const loadRemoteBuild = useBrickStore((s) => s.loadRemoteBuild);
 
-  // PC에서 사용할 때 편리한 키보드 단축키 지원 (R: 회전, Ctrl+Z: 되돌리기, Ctrl+Y: 다시하기)
+  // 1) 링크·QR로 공유받은 작품(#share=...)이 있으면 접속 시 자동 불러오기!
+  useEffect(() => {
+    const shared = parseShareHash(window.location.hash);
+    if (shared && shared.bricks.length > 0) {
+      loadRemoteBuild(shared.bricks, shared.boardSize);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, [loadRemoteBuild]);
+
+  // 2) 우리반 학생 로그인 상태일 때 2.5초마다 클라우드 자동 저장 (이어서 하기용!)
+  useEffect(() => {
+    if (!studentProfile || !isSupabaseConfigured()) return;
+    const timer = window.setTimeout(() => {
+      void saveStudentDraft(studentProfile.studentId, bricks, boardSize);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [studentProfile, bricks, boardSize]);
+
+  // 3) PC 키보드 단축키 (Esc: 모달 닫기, R: 회전, Ctrl+Z: 되돌리기, Ctrl+Y: 다시실행)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 입력창(작품 이름 입력 등)에 타이핑 중일 때는 단축키를 무시
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.key === 'Escape') {
+        const s = useBrickStore.getState();
+        if (s.missionModalOpen) s.closeMissionModal();
+        if (s.galleryModalOpen) s.closeGalleryModal();
+        if (s.photoModalOpen) s.closePhotoModal();
+        if (s.rewardsModalOpen) s.closeRewardsModal();
+        if (s.shareModalOpen) s.closeShareModal();
+        if (s.classModalOpen) s.closeClassModal();
+        return;
+      }
 
       if (e.key === 'r' || e.key === 'R') {
         rotateBrick();
@@ -49,32 +99,31 @@ export function App() {
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-sky-100">
-      {/* 360도 3D 레고 조립 스테이지 (배경 테마·플레이 모드·3D 폭죽 포함) */}
+      {/* 360도 3D 레고 조립 스테이지 */}
       <LegoScene />
 
-      {/* 상단 툴바 (조립도, 전시실, 놀기, 사진, 보상, 바닥판, 되돌리기, 360°, 소리, 음성, 지우기) */}
-      <TopBar />
+      {/* 사진관 라이브 뷰파인더 모드일 때는 주변 툴바를 숨겨 3D 화면을 100% 넓게 씁니다! */}
+      {!photoModalOpen && (
+        <>
+          <TopBar />
+          <MissionHud />
+          <PlayController />
+          <MultiSelectBar />
+          <ToolSidebar />
+          <ViewControls />
+          <BottomDock />
+        </>
+      )}
 
-      {/* 조립도 미션 진행 바 & 완성 축하 팝업 */}
-      <MissionHud />
-
-      {/* 모달들: 조립도 선택 / 내 작품 전시실 / 기념사진관 / 보상 상자 & 오늘의 도전 */}
-      <MissionModal />
-      <GalleryModal />
-      <PhotoModal />
-      <RewardsModal />
-
-      {/* 만든 작품으로 노는 플레이 모드 컨트롤러 (운전 / 로켓 발사 / 공룡 걷기 / 대포알 무너뜨리기) */}
-      <PlayController />
-
-      {/* 좌측 도구 모음 (조립 / 돌리기 / 이동 / 지우개 / 복사 / 90° 회전) */}
-      <ToolSidebar />
-
-      {/* 좌측 하단 원터치 각도 보기 버튼 (기본 / 앞 / 뒤 / 왼쪽 / 오른쪽 / 위) */}
-      <ViewControls />
-
-      {/* 우측 색상 팔레트(스페셜 컬러 포함) & 브릭·피규어 선택 패널 */}
-      <BottomDock />
+      {/* 코드 분할된 모달들 */}
+      <Suspense fallback={null}>
+        <MissionModal />
+        <GalleryModal />
+        <PhotoModal />
+        <RewardsModal />
+        <ShareModal />
+        <ClassLoginModal />
+      </Suspense>
     </main>
   );
 }

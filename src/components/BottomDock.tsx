@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Sparkles, ChevronRight, ChevronLeft, Palette } from 'lucide-react';
 import {
   BRICK_CATALOG,
@@ -80,17 +80,23 @@ export const BottomDock: React.FC = () => {
   const selectBrickType = useBrickStore((s) => s.selectBrickType);
   const selectColor = useBrickStore((s) => s.selectColor);
 
-  const [activeCategory, setActiveCategory] = useState<BrickCategory>('basic');
+  const selectedBrick = getBrickType(selectedTypeId);
+
+  const [categoryState, setCategoryState] = useState<{
+    category: BrickCategory;
+    syncedTypeId: string;
+  }>({ category: selectedBrick.category, syncedTypeId: selectedTypeId });
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
 
-  const selectedBrick = getBrickType(selectedTypeId);
+  const activeCategory =
+    categoryState.syncedTypeId === selectedTypeId
+      ? categoryState.category
+      : selectedBrick.category;
 
-  useEffect(() => {
-    if (selectedBrick && selectedBrick.category !== activeCategory) {
-      setActiveCategory(selectedBrick.category);
-    }
-  }, [selectedTypeId]);
+  const setActiveCategory = (category: BrickCategory) => {
+    setCategoryState({ category, syncedTypeId: selectedTypeId });
+  };
 
   // 플레이 모드(운전·로켓발사·걷기·무너뜨리기) 중에는 브릭함을 숨겨 화면을 넓게 씁니다!
   if (playMode !== 'none') return null;

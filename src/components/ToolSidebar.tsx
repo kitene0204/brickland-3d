@@ -1,5 +1,5 @@
 import React from 'react';
-import { Hammer, Eye, Hand, Eraser, Pipette, RotateCw } from 'lucide-react';
+import { Hammer, Eye, Hand, Eraser, Pipette, RotateCw, BoxSelect } from 'lucide-react';
 import type { ToolMode } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
 
@@ -48,6 +48,12 @@ export const ToolSidebar: React.FC = () => {
       label: '복사',
       icon: <Pipette className="h-5 w-5" />,
       activeClass: 'bg-violet-500 text-white shadow-md ring-2 ring-violet-200',
+    },
+    {
+      mode: 'select',
+      label: '여러선택',
+      icon: <BoxSelect className="h-5 w-5" />,
+      activeClass: 'bg-cyan-500 text-white shadow-md ring-2 ring-cyan-200',
     },
   ];
 

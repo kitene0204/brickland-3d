@@ -29,9 +29,14 @@ export const Fireworks3D: React.FC = () => {
 
     bursts.forEach((center, bIdx) => {
       for (let i = 0; i < 24; i++) {
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        const speed = 3.2 + Math.random() * 4.2;
+        // 순수 렌더링 보장을 위한 결정적 난수 (매 렌더마다 일관된 폭죽 궤적)
+        const seed = bIdx * 101 + i * 37 + 13;
+        const r1 = Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1;
+        const r2 = Math.abs(Math.sin((seed + 1) * 78.233) * 43758.5453) % 1;
+        const r3 = Math.abs(Math.sin((seed + 2) * 39.425) * 43758.5453) % 1;
+        const theta = r1 * Math.PI * 2;
+        const phi = Math.acos(2 * r2 - 1);
+        const speed = 3.2 + r3 * 4.2;
         list.push({
           burstCenter: center,
           velocity: [

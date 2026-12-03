@@ -14,6 +14,8 @@ import {
   Camera,
   Gift,
   MessageSquareText,
+  Share2,
+  Users,
 } from 'lucide-react';
 import { BOARD_SIZE_OPTIONS } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
@@ -34,6 +36,7 @@ export const TopBar: React.FC = () => {
   const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
   const playMode = useBrickStore((s) => s.playMode);
   const savedCount = useBrickStore((s) => s.savedCreations.length);
+  const studentProfile = useBrickStore((s) => s.studentProfile);
 
   const setBoardSize = useBrickStore((s) => s.setBoardSize);
   const undo = useBrickStore((s) => s.undo);
@@ -46,6 +49,8 @@ export const TopBar: React.FC = () => {
   const openGalleryModal = useBrickStore((s) => s.openGalleryModal);
   const openPhotoModal = useBrickStore((s) => s.openPhotoModal);
   const openRewardsModal = useBrickStore((s) => s.openRewardsModal);
+  const openShareModal = useBrickStore((s) => s.openShareModal);
+  const openClassModal = useBrickStore((s) => s.openClassModal);
   const setPlayMode = useBrickStore((s) => s.setPlayMode);
 
   const [confirmClear, setConfirmClear] = useState(false);
@@ -135,6 +140,37 @@ export const TopBar: React.FC = () => {
           >
             <Gift className="h-4 w-4 text-[#E3000B]" />
             <span className="hidden md:inline">보상</span>
+          </button>
+
+          {/* 링크·QR 공유 버튼 */}
+          <button
+            type="button"
+            onClick={openShareModal}
+            disabled={brickCount === 0}
+            title="내 작품을 링크나 QR 코드로 친구에게 공유하기!"
+            className="flex h-11 items-center gap-1 rounded-2xl bg-gradient-to-r from-cyan-500 to-sky-500 px-3 text-xs font-extrabold text-white shadow-lg transition active:scale-95 border-2 border-white hover:brightness-105 disabled:opacity-45 sm:text-sm"
+          >
+            <Share2 className="h-4 w-4" />
+            <span className="hidden lg:inline">공유</span>
+          </button>
+
+          {/* 우리반 클라우드 로그인 / 자동 저장 상태 버튼 */}
+          <button
+            type="button"
+            onClick={openClassModal}
+            title="우리반 로그인 & 클라우드 자동 저장·이어서 하기"
+            className={`flex h-11 items-center gap-1 rounded-2xl px-3 text-xs font-extrabold shadow-lg transition active:scale-95 border-2 border-white sm:text-sm ${
+              studentProfile
+                ? 'bg-emerald-600 text-white'
+                : 'bg-indigo-600 text-white hover:brightness-105'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>
+              {studentProfile
+                ? `${studentProfile.studentNumber}번 ${studentProfile.studentName}`
+                : '우리반'}
+            </span>
           </button>
 
           {/* 바닥판 크기 선택 버튼 (16×16 ~ 64×64) */}

@@ -12,4 +12,18 @@ export default defineConfig({
     host: true, // 같은 Wi-Fi에 연결된 아이패드에서도 접속할 수 있도록 허용
     port: 5173,
   },
+  build: {
+    chunkSizeWarningLimit: 900,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'three-vendor', test: /node_modules[\\/](three|@react-three)/ },
+            { name: 'supabase-vendor', test: /node_modules[\\/]@supabase/ },
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|zustand)/ },
+          ],
+        },
+      },
+    },
+  },
 });

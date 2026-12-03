@@ -155,3 +155,125 @@ export function playVictoryFanfare(enabled: boolean) {
     osc.stop(start + dur + 0.02);
   });
 }
+
+/** 🚗 자동차 경적 소리 ("빵빵!") */
+export function playHornSound(enabled: boolean) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  [0, 0.2].forEach((offset) => {
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc1.type = 'sawtooth';
+    osc2.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(440, now + offset);
+    osc2.frequency.setValueAtTime(554.37, now + offset); // 장3도 화음 경적
+
+    gain.gain.setValueAtTime(0.001, now + offset);
+    gain.gain.linearRampToValueAtTime(0.11, now + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc1.start(now + offset);
+    osc2.start(now + offset);
+    osc1.stop(now + offset + 0.16);
+    osc2.stop(now + offset + 0.16);
+  });
+}
+
+/** 💥 브릭 충돌 / 대포알 발사 둔탁한 효과음 */
+export function playImpactSound(enabled: boolean, heavy = false) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = heavy ? 'sawtooth' : 'triangle';
+  osc.frequency.setValueAtTime(heavy ? 180 : 280, now);
+  osc.frequency.exponentialRampToValueAtTime(heavy ? 45 : 90, now + (heavy ? 0.22 : 0.1));
+
+  gain.gain.setValueAtTime(heavy ? 0.24 : 0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.24 : 0.11));
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + (heavy ? 0.25 : 0.12));
+}
+
+/** 🏁 레이스 체크포인트 통과 효과음 */
+export function playCheckpointSound(enabled: boolean, index = 0) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const baseFreq = 523.25 + index * 85;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.14);
+
+  gain.gain.setValueAtTime(0.2, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + 0.19);
+}
+
+// 🏎️ 부드러운 자동차 엔진음 (운전 중 속도에 따라 높낮이 변화)
+let engineOsc: OscillatorNode | null = null;
+let engineGain: GainNode | null = null;
+
+export function updateEngineSound(enabled: boolean, speedRatio: number) {
+  const ctx = getAudioContext();
+  if (!ctx || !enabled || speedRatio <= 0.03) {
+    if (engineGain && ctx) {
+      engineGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06);
+    }
+    return;
+  }
+
+  if (!engineOsc || !engineGain) {
+    engineOsc = ctx.createOscillator();
+    engineGain = ctx.createGain();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 65;
+    engineGain.gain.value = 0.0001;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 260;
+
+    engineOsc.connect(filter);
+    filter.connect(engineGain);
+    engineGain.connect(ctx.destination);
+    engineOsc.start();
+  }
+
+  const clamped = Math.min(1, Math.max(0, speedRatio));
+  engineOsc.frequency.setTargetAtTime(62 + clamped * 95, ctx.currentTime, 0.05);
+  engineGain.gain.setTargetAtTime(0.035 + clamped * 0.045, ctx.currentTime, 0.05);
+}
+
+export function stopEngineSound() {
+  if (engineGain && audioCtx) {
+    engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+  }
+}

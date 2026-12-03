@@ -20,8 +20,8 @@ export const BOARD_SIZE_OPTIONS: { size: BoardSize; label: string; desc: string 
 /** 높이 단위: 일반 브릭(3유닛) = 납작 플레이트(1유닛) x 3 */
 export const UNIT_HEIGHT = 0.4;
 
-/** 도구 모드 종류 (pan: 한 손가락 화면 이동/패닝 전용 모드) */
-export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick';
+/** 도구 모드 종류 (pan: 이동, select: 여러 브릭 한꺼번에 선택해서 옮기기·복사) */
+export type ToolMode = 'build' | 'view' | 'pan' | 'erase' | 'pick' | 'select';
 
 /** 360도 카메라 원터치 시점 프리셋 */
 export type CameraPreset = 'default' | 'wide' | 'front' | 'back' | 'left' | 'right' | 'top';
@@ -39,8 +39,8 @@ export interface SavedCreation {
   createdAt: string;
 }
 
-/** 플레이 모드 종류 (만든 걸로 놀기!) */
-export type PlayMode = 'none' | 'drive' | 'rocket' | 'walk' | 'smash';
+/** 플레이 모드 종류 (만든 걸로 놀기! race: 체크포인트 레이스 미션) */
+export type PlayMode = 'none' | 'drive' | 'race' | 'rocket' | 'walk' | 'smash';
 
 /** 브릭 카테고리 (하단 13개 탭) */
 export type BrickCategory =
@@ -455,5 +455,26 @@ export function getRotatedSize(type: BrickType, rotation: 0 | 1 | 2 | 3) {
     w: isOdd ? type.depth : type.width,
     d: isOdd ? type.width : type.depth,
     h: type.heightUnits,
+  };
+}
+
+/**
+ * 격자 좌표(x, y, z)를 Three.js 3D 공간의 중심 좌표로 변환하는 함수
+ * 바닥판 크기가 16, 24, 32, 48, 64 중 무엇이든 바닥판 정중앙이 (0, 0, 0)이 되도록 맞춥니다.
+ */
+export function gridToWorldCenter(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  boardSize = BOARD_SIZE
+) {
+  const halfBoard = boardSize / 2;
+  return {
+    cx: x - halfBoard + w / 2,
+    cy: (y + h / 2) * UNIT_HEIGHT,
+    cz: z - halfBoard + d / 2,
   };
 }

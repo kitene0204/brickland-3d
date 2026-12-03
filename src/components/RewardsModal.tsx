@@ -45,6 +45,7 @@ export const RewardsModal: React.FC = () => {
           <button
             type="button"
             onClick={closeRewardsModal}
+            aria-label="닫기"
             className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-600 shadow-sm active:scale-90"
           >
             <X className="h-5 w-5" />

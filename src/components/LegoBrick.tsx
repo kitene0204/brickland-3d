@@ -1,54 +1,69 @@
-import React, { useMemo } from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   BOARD_SIZE,
   getBrickType,
   getRotatedSize,
+  gridToWorldCenter,
   type PlacedBrick,
   UNIT_HEIGHT,
 } from '../types/brick';
-import { LegoMinifigure } from './LegoMinifigure';
-import { MinecraftFigure } from './MinecraftFigure';
-import { HeroFigure } from './HeroFigure';
-import { AnimalCostumeFigure } from './AnimalCostumeFigure';
-import { CmfFigure } from './CmfFigure';
-import { LegoRacerItem } from './LegoRacerItem';
-import { LegoCityItem } from './LegoCityItem';
-import { NinjagoItem } from './NinjagoItem';
-import { ExtraSpecialBrick } from './ExtraSpecialBrick';
 import { getSpecialColorEffect } from '../data/dailyChallenges';
+
+// 코드 분할: 무거운 3D 피규어·자동차·특수 부품 모델은 실제로 놓을 때 지연 로딩하여 초기 로딩 속도를 크게 개선!
+const LegoMinifigure = lazy(() =>
+  import('./LegoMinifigure').then((m) => ({ default: m.LegoMinifigure }))
+);
+const MinecraftFigure = lazy(() =>
+  import('./MinecraftFigure').then((m) => ({ default: m.MinecraftFigure }))
+);
+const HeroFigure = lazy(() =>
+  import('./HeroFigure').then((m) => ({ default: m.HeroFigure }))
+);
+const AnimalCostumeFigure = lazy(() =>
+  import('./AnimalCostumeFigure').then((m) => ({ default: m.AnimalCostumeFigure }))
+);
+const CmfFigure = lazy(() =>
+  import('./CmfFigure').then((m) => ({ default: m.CmfFigure }))
+);
+const LegoRacerItem = lazy(() =>
+  import('./LegoRacerItem').then((m) => ({ default: m.LegoRacerItem }))
+);
+const LegoCityItem = lazy(() =>
+  import('./LegoCityItem').then((m) => ({ default: m.LegoCityItem }))
+);
+const NinjagoItem = lazy(() =>
+  import('./NinjagoItem').then((m) => ({ default: m.NinjagoItem }))
+);
+const ExtraSpecialBrick = lazy(() =>
+  import('./ExtraSpecialBrick').then((m) => ({ default: m.ExtraSpecialBrick }))
+);
+
+const DIRECTIONAL_SHAPES = new Set([
+  'figure',
+  'mc_fig',
+  'hero_fig',
+  'animal_fig',
+  'cmf_fig',
+  'racer_item',
+  'city_item',
+  'ninjago_item',
+  'slope',
+  'eye',
+  'console',
+]);
 
 interface LegoBrickProps {
   brick: PlacedBrick;
-  boardSize?: number;     // 현재 바닥판 크기 (16 | 24 | 32)
+  boardSize?: number;     // 현재 바닥판 크기 (16 | 24 | 32 | 48 | 64)
   isGhost?: boolean;      // 놓기 전 미리보기(반투명) 여부
   isEraseHover?: boolean; // 지우개 모드에서 가리켰을 때 강조 여부
+  isSelected?: boolean;   // 여러 개 선택(다중 선택) 모드에서 선택된 브릭 여부
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerUp?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerOut?: (e: ThreeEvent<PointerEvent>) => void;
-}
-
-/**
- * 격자 좌표(x, y, z)를 Three.js 3D 공간의 중심 좌표로 변환하는 함수
- * 바닥판 크기가 16, 24, 32 중 무엇이든 바닥판 정중앙이 (0, 0, 0)이 되도록 맞춥니다.
- */
-export function gridToWorldCenter(
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  boardSize = BOARD_SIZE
-) {
-  const halfBoard = boardSize / 2;
-  return {
-    cx: x - halfBoard + w / 2,
-    cy: (y + h / 2) * UNIT_HEIGHT,
-    cz: z - halfBoard + d / 2,
-  };
 }
 
 /** 경사(지붕/보닛) 브릭의 직각삼각 프리즘 3D 형상을 생성하는 도우미 함수 */
@@ -84,6 +99,7 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
   boardSize = BOARD_SIZE,
   isGhost = false,
   isEraseHover = false,
+  isSelected = false,
   onPointerDown,
   onPointerUp,
   onPointerMove,
@@ -465,90 +481,117 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
         </group>
       )}
 
-      {/* 15. 상황별 3D 레고 미니피규어 10종! */}
-      {type.shape === 'figure' && (
-        <LegoMinifigure
-          typeId={brick.typeId}
-          customColor={brick.color}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
+      {/* 15~23. 코드 분할된 3D 피규어·자동차·특수 부품들 */}
+      <Suspense fallback={null}>
+        {/* 15. 상황별 3D 레고 미니피규어 10종! */}
+        {type.shape === 'figure' && (
+          <LegoMinifigure
+            typeId={brick.typeId}
+            customColor={brick.color}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 16. 마인크래프트 레고 피규어 · 몹 · 동물 · TNT 24종! */}
+        {type.shape === 'mc_fig' && (
+          <MinecraftFigure
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 17. 슈퍼히어로 레고 미니피규어 10종! */}
+        {type.shape === 'hero_fig' && (
+          <HeroFigure
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 18. 동물 코스튬 레고 미니피규어 12종! */}
+        {type.shape === 'animal_fig' && (
+          <AnimalCostumeFigure
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 19. 레고 미니피겨 시리즈(CMF) 레전드 16종 (레슬링 챔피언 포함!) */}
+        {type.shape === 'cmf_fig' && (
+          <CmfFigure
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 20. 레고 레이서 (LEGO Racers) 10종! */}
+        {type.shape === 'racer_item' && (
+          <LegoRacerItem
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 21. 레고 시티 (LEGO City) 12종! */}
+        {type.shape === 'city_item' && (
+          <LegoCityItem
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 22. 레고 닌자고 (LEGO Ninjago) 12종! */}
+        {type.shape === 'ninjago_item' && (
+          <NinjagoItem
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 23. 확장 경사·탈것·꾸미기 특수 브릭 18종! */}
+        {type.shape === 'extra_part' && (
+          <ExtraSpecialBrick
+            typeId={brick.typeId}
+            color={displayColor}
+            bw={bw}
+            bd={bd}
+            worldHeight={worldHeight}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+      </Suspense>
+
+      {/* 🧭 방향 화살표: 피규어·자동차·눈알·경사 브릭을 놓을 때 앞(+Z) 방향을 미리보기로 표시! */}
+      {isGhost && DIRECTIONAL_SHAPES.has(type.shape) && (
+        <group position={[0, -worldHeight / 2 + 0.12, bd / 2 + 0.55]}>
+          {/* 화살표 몸통 */}
+          <mesh position={[0, 0, -0.18]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.1, 0.1, 0.45, 10]} />
+            <meshBasicMaterial color="#FFD502" />
+          </mesh>
+          {/* 화살표 머리 (+Z 앞쪽을 가리킴) */}
+          <mesh position={[0, 0, 0.22]} rotation={[Math.PI / 2, 0, 0]}>
+            <coneGeometry args={[0.28, 0.48, 12]} />
+            <meshBasicMaterial color="#E3000B" />
+          </mesh>
+        </group>
       )}
 
-      {/* 16. 마인크래프트 레고 피규어 · 몹 · 동물 · TNT 24종! */}
-      {type.shape === 'mc_fig' && (
-        <MinecraftFigure
-          typeId={brick.typeId}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
-      )}
-
-      {/* 17. 슈퍼히어로 레고 미니피규어 10종! */}
-      {type.shape === 'hero_fig' && (
-        <HeroFigure
-          typeId={brick.typeId}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
-      )}
-
-      {/* 18. 동물 코스튬 레고 미니피규어 12종! */}
-      {type.shape === 'animal_fig' && (
-        <AnimalCostumeFigure
-          typeId={brick.typeId}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
-      )}
-
-      {/* 19. 레고 미니피겨 시리즈(CMF) 레전드 16종 (레슬링 챔피언 포함!) */}
-      {type.shape === 'cmf_fig' && (
-        <CmfFigure
-          typeId={brick.typeId}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
-      )}
-
-      {/* 20. 레고 레이서 (LEGO Racers) 10종! */}
-      {type.shape === 'racer_item' && (
-        <LegoRacerItem
-          typeId={brick.typeId}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
-      )}
-
-      {/* 21. 레고 시티 (LEGO City) 12종! */}
-      {type.shape === 'city_item' && (
-        <LegoCityItem
-          typeId={brick.typeId}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
-      )}
-
-      {/* 22. 레고 닌자고 (LEGO Ninjago) 12종! */}
-      {type.shape === 'ninjago_item' && (
-        <NinjagoItem
-          typeId={brick.typeId}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
-      )}
-
-      {/* 23. 확장 경사·탈것·꾸미기 특수 브릭 18종! */}
-      {type.shape === 'extra_part' && (
-        <ExtraSpecialBrick
-          typeId={brick.typeId}
-          color={displayColor}
-          bw={bw}
-          bd={bd}
-          worldHeight={worldHeight}
-          isGhost={isGhost}
-          isEraseHover={isEraseHover}
-        />
+      {/* ✨ 다중 선택(여러 개 선택) 모드에서 선택된 브릭을 밝은 하늘색 테두리로 강조! */}
+      {isSelected && !isGhost && (
+        <mesh>
+          <boxGeometry args={[bw + 0.08, worldHeight + 0.08, bd + 0.08]} />
+          <meshBasicMaterial color="#38BDF8" wireframe />
+        </mesh>
       )}
 
       {/* 브릭 윗면의 동그란 레고 돌기(스터드)들 */}

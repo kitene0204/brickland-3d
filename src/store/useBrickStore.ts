@@ -29,6 +29,15 @@ const BOARD_SIZE_KEY = 'brickland_3d_board_size_v1';
 const GALLERY_KEY = 'brickland_3d_gallery_v1';
 const DAILY_KEY = 'brickland_3d_daily_challenges_v1';
 const REWARDS_KEY = 'brickland_3d_unlocked_rewards_v1';
+const STUDENT_KEY = 'brickland_3d_student_profile_v1';
+
+/** 우리반 학생 로그인 정보 (번호 + 이름 + 반 코드) */
+export interface StudentProfile {
+  studentId: string;
+  classCode: string;
+  studentNumber: number;
+  studentName: string;
+}
 const MAX_HISTORY = 50;
 
 function loadJson<T>(key: string, fallback: T): T {
@@ -133,6 +142,14 @@ interface BrickStoreState {
   galleryModalOpen: boolean;
   photoModalOpen: boolean;
   rewardsModalOpen: boolean;
+  shareModalOpen: boolean;
+  classModalOpen: boolean;
+
+  // 다중 선택(여러 개 한꺼번에 선택해서 옮기기·복사)
+  selectedBrickIds: string[];
+
+  // 우리반 클라우드(Supabase) 로그인 학생 정보
+  studentProfile: StudentProfile | null;
 
   // 조립도 미션 (기본 + 내 작품 커스텀 조립도)
   activeBlueprintId: string | null;
@@ -190,6 +207,22 @@ interface BrickStoreState {
   closeRewardsModal: () => void;
   completeTodayChallenge: (dateKey: string) => void;
   unlockRewardColor: (rewardId: string) => void;
+
+  // 다중 선택 액션
+  toggleSelectBrick: (id: string) => void;
+  clearSelectedBricks: () => void;
+  selectAllBricks: () => void;
+  moveSelectedBricks: (dx: number, dy: number, dz: number) => void;
+  duplicateSelectedBricks: () => void;
+  deleteSelectedBricks: () => void;
+
+  // 작품 공유(URL/QR) & 우리반 클라우드(Supabase)
+  openShareModal: () => void;
+  closeShareModal: () => void;
+  openClassModal: () => void;
+  closeClassModal: () => void;
+  setStudentProfile: (profile: StudentProfile | null) => void;
+  loadRemoteBuild: (bricks: PlacedBrick[], boardSize: BoardSize) => void;
 }
 
 export const useBrickStore = create<BrickStoreState>((set, get) => ({
@@ -218,6 +251,11 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   galleryModalOpen: false,
   photoModalOpen: false,
   rewardsModalOpen: false,
+  shareModalOpen: false,
+  classModalOpen: false,
+
+  selectedBrickIds: [],
+  studentProfile: loadJson<StudentProfile | null>(STUDENT_KEY, null),
 
   activeBlueprintId: null,
   customBlueprint: null,
@@ -412,14 +450,20 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       'ninjago',
     ]);
     let nextTarget = mode === 'none' ? null : selectedPlayTargetId;
-    if ((mode === 'drive' || mode === 'walk') && nextTarget && !bricks.some((b) => b.id === nextTarget)) {
+    const isDriveOrWalk = mode === 'drive' || mode === 'walk' || mode === 'race';
+    if (isDriveOrWalk && nextTarget && !bricks.some((b) => b.id === nextTarget)) {
       nextTarget = null;
     }
-    if ((mode === 'drive' || mode === 'walk') && nextTarget === null) {
+    if (isDriveOrWalk && nextTarget === null) {
       const firstActor = bricks.find((b) => controllableCats.has(getBrickType(b.typeId).category));
       if (firstActor) nextTarget = firstActor.id;
     }
-    set({ playMode: mode, selectedPlayTargetId: nextTarget, autoRotate: false });
+    set({
+      playMode: mode,
+      selectedPlayTargetId: nextTarget,
+      autoRotate: false,
+      selectedBrickIds: [],
+    });
   },
 
   openMissionModal: () => set({ missionModalOpen: true }),
@@ -751,5 +795,150 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
     speakKorean('짜잔! 스페셜 브릭 보상 상자가 열렸어요!', voiceEnabled);
     saveJson(REWARDS_KEY, next);
     set({ unlockedRewards: next });
+  },
+
+  // --- 다중 선택(여러 개 한꺼번에 선택해서 옮기기·복사·삭제) ---
+  toggleSelectBrick: (id) => {
+    const { selectedBrickIds, soundEnabled } = get();
+    const exists = selectedBrickIds.includes(id);
+    const next = exists
+      ? selectedBrickIds.filter((item) => item !== id)
+      : [...selectedBrickIds, id];
+    playRotateSound(soundEnabled);
+    set({ selectedBrickIds: next });
+  },
+
+  clearSelectedBricks: () => set({ selectedBrickIds: [] }),
+
+  selectAllBricks: () => {
+    const { bricks } = get();
+    set({ selectedBrickIds: bricks.map((b) => b.id) });
+  },
+
+  moveSelectedBricks: (dx, dy, dz) => {
+    const { bricks, selectedBrickIds, boardSize, past, soundEnabled } = get();
+    if (selectedBrickIds.length === 0) return;
+    const idSet = new Set(selectedBrickIds);
+
+    // 이동 가능한지 경계 검사 (바닥판 범위 및 y >= 0)
+    for (const b of bricks) {
+      if (!idSet.has(b.id)) continue;
+      const type = getBrickType(b.typeId);
+      const { w, d } = getRotatedSize(type, b.rotation);
+      const nx = b.x + dx;
+      const ny = b.y + dy;
+      const nz = b.z + dz;
+      if (nx < 0 || nx + w > boardSize || nz < 0 || nz + d > boardSize || ny < 0) {
+        return;
+      }
+    }
+
+    const nextBricks = bricks.map((b) =>
+      idSet.has(b.id) ? { ...b, x: b.x + dx, y: b.y + dy, z: b.z + dz } : b
+    );
+    playSnapSound(soundEnabled);
+    saveJson(STORAGE_KEY, nextBricks);
+    set({
+      bricks: nextBricks,
+      past: [...past.slice(-MAX_HISTORY + 1), bricks],
+      future: [],
+    });
+  },
+
+  duplicateSelectedBricks: () => {
+    const { bricks, selectedBrickIds, boardSize, past, soundEnabled } = get();
+    if (selectedBrickIds.length === 0) return;
+    const idSet = new Set(selectedBrickIds);
+    const selected = bricks.filter((b) => idSet.has(b.id));
+    if (selected.length === 0) return;
+
+    // X+2 칸으로 복사하되 판을 넘으면 Z+2 또는 X-2로 자동 오프셋
+    let offsetX = 2;
+    let offsetZ = 0;
+    const fits = (ox: number, oz: number) =>
+      selected.every((b) => {
+        const { w, d } = getRotatedSize(getBrickType(b.typeId), b.rotation);
+        return b.x + ox >= 0 && b.x + ox + w <= boardSize && b.z + oz >= 0 && b.z + oz + d <= boardSize;
+      });
+    if (!fits(2, 0)) {
+      if (fits(0, 2)) {
+        offsetX = 0;
+        offsetZ = 2;
+      } else if (fits(-2, 0)) {
+        offsetX = -2;
+        offsetZ = 0;
+      } else {
+        offsetX = 0;
+        offsetZ = 0;
+      }
+    }
+
+    const copies: PlacedBrick[] = selected.map((b, idx) => ({
+      ...b,
+      id: `brick_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      x: b.x + offsetX,
+      z: b.z + offsetZ,
+      y: offsetX === 0 && offsetZ === 0 ? b.y + 3 : b.y,
+    }));
+
+    const nextBricks = [...bricks, ...copies];
+    playSnapSound(soundEnabled);
+    saveJson(STORAGE_KEY, nextBricks);
+    set({
+      bricks: nextBricks,
+      selectedBrickIds: copies.map((c) => c.id),
+      past: [...past.slice(-MAX_HISTORY + 1), bricks],
+      future: [],
+    });
+  },
+
+  deleteSelectedBricks: () => {
+    const { bricks, selectedBrickIds, past, soundEnabled } = get();
+    if (selectedBrickIds.length === 0) return;
+    const idSet = new Set(selectedBrickIds);
+    const nextBricks = bricks.filter((b) => !idSet.has(b.id));
+    playDeleteSound(soundEnabled);
+    saveJson(STORAGE_KEY, nextBricks);
+    set({
+      bricks: nextBricks,
+      selectedBrickIds: [],
+      past: [...past.slice(-MAX_HISTORY + 1), bricks],
+      future: [],
+    });
+  },
+
+  // --- 작품 공유(URL/QR) & 우리반 클라우드(Supabase) ---
+  openShareModal: () => set({ shareModalOpen: true }),
+  closeShareModal: () => set({ shareModalOpen: false }),
+  openClassModal: () => set({ classModalOpen: true }),
+  closeClassModal: () => set({ classModalOpen: false }),
+
+  setStudentProfile: (profile) => {
+    saveJson(STUDENT_KEY, profile);
+    set({ studentProfile: profile });
+  },
+
+  loadRemoteBuild: (remoteBricks, remoteBoardSize) => {
+    const { bricks, past, cameraTrigger, soundEnabled } = get();
+    playSnapSound(soundEnabled);
+    saveJson(STORAGE_KEY, remoteBricks);
+    try {
+      localStorage.setItem(BOARD_SIZE_KEY, String(remoteBoardSize));
+    } catch {
+      // 무시
+    }
+    set({
+      bricks: remoteBricks,
+      boardSize: remoteBoardSize,
+      past: bricks.length > 0 ? [...past.slice(-MAX_HISTORY + 1), bricks] : past,
+      future: [],
+      activeBlueprintId: null,
+      customBlueprint: null,
+      missionCompleted: false,
+      playMode: 'none',
+      selectedBrickIds: [],
+      cameraPreset: remoteBoardSize >= 24 ? 'wide' : 'default',
+      cameraTrigger: cameraTrigger + 1,
+    });
   },
 }));

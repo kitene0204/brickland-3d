@@ -7,6 +7,7 @@ import {
   type CameraPreset,
   getBrickType,
   getRotatedSize,
+  gridToWorldCenter,
   type PlacedBrick,
   type PlayMode,
   type SceneBackground,
@@ -14,10 +15,26 @@ import {
 } from '../types/brick';
 import { findAvailableY, useBrickStore } from '../store/useBrickStore';
 import { getBlueprintById } from '../data/blueprints';
-import { LegoBrick, gridToWorldCenter } from './LegoBrick';
+import { LegoBrick } from './LegoBrick';
 import { BlueprintGuideBrick } from './BlueprintGuideBrick';
 import { Fireworks3D } from './Fireworks3D';
-import { isVehicleBrick, playInputState } from './PlayController';
+import {
+  CONTROLLABLE_CATEGORIES,
+  enqueueCannonShot,
+  followCameraTarget,
+  generateRaceCheckpoints,
+  isVehicleBrick,
+  playInputState,
+  raceRuntime,
+  saveBestRaceTime,
+} from '../utils/playState';
+import {
+  playCheckpointSound,
+  playImpactSound,
+  playVictoryFanfare,
+  stopEngineSound,
+  updateEngineSound,
+} from '../utils/sound';
 
 /** 바닥판 크기(16/24/32/48/64)에 따라 카메라 거리를 알맞게 계산하는 도우미 함수 */
 function getCameraPositionForPreset(preset: CameraPreset, boardSize: number): [number, number, number] {
@@ -100,9 +117,12 @@ const CameraRig: React.FC = () => {
   const cameraPreset = useBrickStore((s) => s.cameraPreset);
   const cameraTrigger = useBrickStore((s) => s.cameraTrigger);
   const autoRotate = useBrickStore((s) => s.autoRotate);
+  const photoModalOpen = useBrickStore((s) => s.photoModalOpen);
 
   const targetPosRef = useRef<THREE.Vector3 | null>(null);
   const targetLookAtRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 2.5, 0));
+  const followDesiredPosRef = useRef(new THREE.Vector3());
+  const followDesiredLookRef = useRef(new THREE.Vector3());
 
   useEffect(() => {
     if (cameraTrigger === 0) return;
@@ -111,8 +131,31 @@ const CameraRig: React.FC = () => {
   }, [cameraPreset, cameraTrigger, boardSize]);
 
   useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+
+    // 🎥 따라가는 3인칭 카메라 (운전·레이스·걷기 시 자동차/피규어 뒤를 부드럽게 추적!)
+    if (followCameraTarget.enabled && followCameraTarget.active && controlsRef.current) {
+      const dist = 9.5;
+      const height = 4.8;
+      followDesiredPosRef.current.set(
+        followCameraTarget.x - Math.sin(followCameraTarget.heading) * dist,
+        followCameraTarget.y + height,
+        followCameraTarget.z - Math.cos(followCameraTarget.heading) * dist
+      );
+      followDesiredLookRef.current.set(
+        followCameraTarget.x + Math.sin(followCameraTarget.heading) * 2.2,
+        followCameraTarget.y + 1.1,
+        followCameraTarget.z + Math.cos(followCameraTarget.heading) * 2.2
+      );
+      const step = Math.min(1, dt * 6.5);
+      camera.position.lerp(followDesiredPosRef.current, step);
+      controlsRef.current.target.lerp(followDesiredLookRef.current, step);
+      controlsRef.current.update();
+      return;
+    }
+
     if (targetPosRef.current && controlsRef.current) {
-      const step = Math.min(1, delta * 7);
+      const step = Math.min(1, dt * 7);
       camera.position.lerp(targetPosRef.current, step);
       controlsRef.current.target.lerp(targetLookAtRef.current, step);
       controlsRef.current.update();
@@ -125,7 +168,8 @@ const CameraRig: React.FC = () => {
   });
 
   // '이동(pan)' 모드일 때는 한 손가락 드래그 / 마우스 왼쪽 드래그로 지도처럼 패닝(상하좌우 이동)!
-  const isPanMode = toolMode === 'pan';
+  // 사진 찍기 모드(photoModalOpen)에서는 마우스로 자유롭게 회전·높이·확대 조정이 가능합니다.
+  const isPanMode = toolMode === 'pan' && !photoModalOpen;
 
   return (
     <OrbitControls
@@ -135,7 +179,7 @@ const CameraRig: React.FC = () => {
       dampingFactor={0.08}
       enablePan
       panSpeed={1.25}
-      screenSpacePanning={false}
+      screenSpacePanning={photoModalOpen}
       mouseButtons={{
         LEFT: isPanMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
         MIDDLE: THREE.MOUSE.DOLLY,
@@ -145,11 +189,11 @@ const CameraRig: React.FC = () => {
         ONE: isPanMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE,
         TWO: THREE.TOUCH.DOLLY_PAN,
       }}
-      autoRotate={autoRotate}
+      autoRotate={autoRotate && !followCameraTarget.enabled}
       autoRotateSpeed={2.2}
-      minDistance={6}
+      minDistance={photoModalOpen ? 3.5 : 6}
       maxDistance={Math.max(58, boardSize * 2.5)}
-      maxPolarAngle={Math.PI / 2 - 0.04}
+      maxPolarAngle={photoModalOpen ? Math.PI / 2 - 0.01 : Math.PI / 2 - 0.04}
       target={[0, 2.5, 0]}
       onStart={() => {
         targetPosRef.current = null;
@@ -245,25 +289,86 @@ interface ActorMotionState {
   y: number;
   vy: number;
   yaw: number;
+  speed: number;
   stridePhase: number;
   roarTimer: number;
   walkTime: number;
 }
 
 function createInitialActorState(): ActorMotionState {
-  return { x: 0, z: 0, y: 0, vy: 0, yaw: 0, stridePhase: 0, roarTimer: 0, walkTime: 0 };
+  return { x: 0, z: 0, y: 0, vy: 0, yaw: 0, speed: 0, stridePhase: 0, roarTimer: 0, walkTime: 0 };
 }
 
+/** 🏁 레이스 미션 체크포인트 링 5개를 3D로 렌더링하는 컴포넌트 */
+const RaceTrack3D: React.FC<{ boardSize: number }> = ({ boardSize }) => {
+  const ringRefs = useRef<(THREE.Group | null)[]>([]);
+  const checkpoints = useMemo(() => generateRaceCheckpoints(boardSize), [boardSize]);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    ringRefs.current.forEach((g, idx) => {
+      if (!g) return;
+      const isCurrent = idx === raceRuntime.currentIndex && !raceRuntime.finished;
+      const isPassed = idx < raceRuntime.currentIndex || raceRuntime.finished;
+      g.position.y = isCurrent ? 1.85 + Math.sin(t * 4) * 0.22 : 1.75;
+      g.rotation.y = t * (isCurrent ? 1.6 : 0.45);
+      const scale = isCurrent ? 1.12 + Math.sin(t * 6) * 0.06 : isPassed ? 0.8 : 0.95;
+      g.scale.setScalar(scale);
+    });
+  });
+
+  return (
+    <group>
+      {checkpoints.map((cp, idx) => {
+        const isCurrent = idx === raceRuntime.currentIndex && !raceRuntime.finished;
+        const isPassed = idx < raceRuntime.currentIndex || raceRuntime.finished;
+        const color = isPassed ? '#38BDF8' : isCurrent ? '#22C55E' : '#FACC15';
+        return (
+          <group
+            key={idx}
+            position={[cp.x, 1.75, cp.z]}
+            ref={(el) => {
+              ringRefs.current[idx] = el;
+            }}
+          >
+            <mesh>
+              <torusGeometry args={[1.65, 0.18, 12, 28]} />
+              <meshStandardMaterial
+                color={color}
+                emissive={color}
+                emissiveIntensity={isCurrent ? 0.9 : 0.35}
+                transparent
+                opacity={isPassed ? 0.35 : 0.95}
+              />
+            </mesh>
+            {/* 바닥 착지 마커 */}
+            <mesh position={[0, -1.65, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[1.2, 1.65, 24]} />
+              <meshBasicMaterial
+                color={color}
+                transparent
+                opacity={isPassed ? 0.15 : 0.55}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+};
+
 /**
- * 플레이 모드(운전 / 공룡·피규어 조종 / 로켓 발사 / 대포알 무너뜨리기) 3D 애니메이션을 담당하는 브릭 그룹 래퍼!
- * - selectedPlayTargetId가 null이면 전체 작품을, 특정 brick.id면 그 피규어/자동차만 개별 조종!
- * - 다른 친구로 갈아타도 이전 피규어/자동차가 이동해 둔 위치가 그대로 유지됩니다!
+ * 플레이 모드(운전 / 레이스 / 공룡·피규어 조종 / 로켓 발사 / 대포알 무너뜨리기) 3D 애니메이션 래퍼!
+ * - 따라가는 3인칭 카메라, 부드러운 가속·미끄러짐, 브릭 충돌 날아가기, 클릭 지점 대포알 발사 지원!
  */
 const PlayableBricksGroup: React.FC<{
   bricks: PlacedBrick[];
   boardSize: number;
   playMode: PlayMode;
   selectedPlayTargetId: string | null;
+  selectedBrickIds: string[];
+  soundEnabled: boolean;
   toolMode: string;
   hoveredEraseId: string | null;
   onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
@@ -275,6 +380,8 @@ const PlayableBricksGroup: React.FC<{
   boardSize,
   playMode,
   selectedPlayTargetId,
+  selectedBrickIds,
+  soundEnabled,
   toolMode,
   hoveredEraseId,
   onPointerDown,
@@ -286,66 +393,102 @@ const PlayableBricksGroup: React.FC<{
   const brickWrapperRefs = useRef<(THREE.Group | null)[]>([]);
   const flameRef = useRef<THREE.Group>(null);
   const cannonBallRef = useRef<THREE.Mesh>(null);
+  const clickCannonRef = useRef<THREE.Mesh>(null);
+  const shockwaveRef = useRef<THREE.Mesh>(null);
 
-  // 각 브릭의 초기 중심 좌표(cx, cz)를 미리 계산해 자기 몸 중심 제자리 회전(피벗)을 정확히 맞춤!
+  const selectedSet = useMemo(() => new Set(selectedBrickIds), [selectedBrickIds]);
+
+  // 각 브릭의 초기 중심 좌표(cx, cz)와 충돌 반경 미리 계산
   const brickPivots = useMemo(() => {
     return bricks.map((brick) => {
       const type = getBrickType(brick.typeId);
       const { w, d, h } = getRotatedSize(type, brick.rotation);
-      const { cx, cz } = gridToWorldCenter(brick.x, brick.y, brick.z, w, h, d, boardSize);
+      const { cx, cy, cz } = gridToWorldCenter(brick.x, brick.y, brick.z, w, h, d, boardSize);
       const ringRadius = Math.max(w, d) * 0.52 + 0.22;
-      return { id: brick.id, cx, cz, ringRadius };
+      return { id: brick.id, cx, cy, cz, yGrid: brick.y, ringRadius, radius: Math.max(w, d) * 0.48 };
     });
   }, [bricks, boardSize]);
 
   // 플레이 모드 물리/애니메이션 내부 상태 (리렌더링 없이 60fps 부드럽게 갱신)
+  const prevPlayModeRef = useRef<PlayMode>(playMode);
   const lastResetRef = useRef(playInputState.resetSignal);
+  const lastRaceResetRef = useRef(playInputState.raceResetSignal);
   const lastJumpRef = useRef(playInputState.jumpSignal);
   const lastRoarRef = useRef(playInputState.roarSignal);
   const wholeStateRef = useRef<ActorMotionState>(createInitialActorState());
   const actorStatesRef = useRef<Map<string, ActorMotionState>>(new Map());
+  const knockedMapRef = useRef<Map<string, SmashPhysics>>(new Map());
   const rocketTimeRef = useRef(0);
   const smashActiveRef = useRef(false);
   const cannonProgressRef = useRef(0);
   const smashDataRef = useRef<SmashPhysics[]>([]);
-
-  // 모든 브릭과 그룹을 처음 자리로 즉시 원상 복구하는 함수
-  const resetAllTransforms = () => {
-    wholeStateRef.current = createInitialActorState();
-    actorStatesRef.current.clear();
-    rocketTimeRef.current = 0;
-    smashActiveRef.current = false;
-    cannonProgressRef.current = 0;
-    smashDataRef.current = [];
-
-    if (buildGroupRef.current) {
-      buildGroupRef.current.position.set(0, 0, 0);
-      buildGroupRef.current.rotation.set(0, 0, 0);
-    }
-    brickWrapperRefs.current.forEach((g, idx) => {
-      const pivot = brickPivots[idx];
-      if (g && pivot) {
-        g.position.set(pivot.cx, 0, pivot.cz);
-        g.rotation.set(0, 0, 0);
-      }
-    });
-    if (flameRef.current) {
-      flameRef.current.visible = false;
-    }
-    if (cannonBallRef.current) {
-      cannonBallRef.current.visible = false;
-    }
-  };
-
-  // 놀기 종료('none') 또는 로켓/무너뜨리기 전환 시 위치 초기화
-  useEffect(() => {
-    if (playMode === 'none' || playMode === 'rocket' || playMode === 'smash') {
-      resetAllTransforms();
-    }
-  }, [playMode]);
+  const clickShotAnimRef = useRef<{
+    active: boolean;
+    t: number;
+    x: number;
+    y: number;
+    z: number;
+    vx: number;
+    vy: number;
+    vz: number;
+  }>({ active: false, t: 0, x: 0, y: 2, z: 0, vx: 0, vy: 0, vz: 0 });
+  const lastCrashSoundRef = useRef(0);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
+
+    const resetAllTransforms = () => {
+      wholeStateRef.current = createInitialActorState();
+      actorStatesRef.current.clear();
+      knockedMapRef.current.clear();
+      rocketTimeRef.current = 0;
+      smashActiveRef.current = false;
+      cannonProgressRef.current = 0;
+      smashDataRef.current = [];
+      clickShotAnimRef.current.active = false;
+      followCameraTarget.active = false;
+      stopEngineSound();
+
+      if (buildGroupRef.current) {
+        buildGroupRef.current.position.set(0, 0, 0);
+        buildGroupRef.current.rotation.set(0, 0, 0);
+      }
+      brickWrapperRefs.current.forEach((g, idx) => {
+        const pivot = brickPivots[idx];
+        if (g && pivot) {
+          g.position.set(pivot.cx, 0, pivot.cz);
+          g.rotation.set(0, 0, 0);
+        }
+      });
+      if (flameRef.current) flameRef.current.visible = false;
+      if (cannonBallRef.current) cannonBallRef.current.visible = false;
+      if (clickCannonRef.current) clickCannonRef.current.visible = false;
+      if (shockwaveRef.current) shockwaveRef.current.visible = false;
+    };
+
+    const resetRace = () => {
+      const cps = generateRaceCheckpoints(boardSize);
+      raceRuntime.checkpoints = cps;
+      raceRuntime.totalCheckpoints = cps.length;
+      raceRuntime.currentIndex = 0;
+      raceRuntime.finished = false;
+      raceRuntime.active = true;
+      raceRuntime.startTime = performance.now();
+      raceRuntime.elapsedMs = 0;
+    };
+
+    // 모드 전환 감지 (useEffect 대신 useFrame 안에서 안전하게 처리)
+    if (prevPlayModeRef.current !== playMode) {
+      prevPlayModeRef.current = playMode;
+      if (playMode === 'none' || playMode === 'rocket' || playMode === 'smash') {
+        resetAllTransforms();
+      }
+      if (playMode === 'race') {
+        resetRace();
+      } else {
+        raceRuntime.active = false;
+      }
+    }
 
     // 사용자가 '모두 제자리로' 또는 '마법 복구' 버튼을 눌렀을 때
     if (lastResetRef.current !== playInputState.resetSignal) {
@@ -353,11 +496,18 @@ const PlayableBricksGroup: React.FC<{
       resetAllTransforms();
     }
 
+    // 레이스 '다시 달리기' 버튼
+    if (lastRaceResetRef.current !== playInputState.raceResetSignal) {
+      lastRaceResetRef.current = playInputState.raceResetSignal;
+      resetAllTransforms();
+      resetRace();
+    }
+
     if (!buildGroupRef.current) return;
     if (playMode === 'none') return;
 
-    // 1) 🚗 운전하기 & 🦕 공룡·피규어 조종 (전체 작품 OR 고른 피규어·자동차 개별 조종!)
-    if (playMode === 'drive' || playMode === 'walk') {
+    // 1) 🚗 운전하기 & 🏁 레이스 & 🦕 공룡·피규어 조종
+    if (playMode === 'drive' || playMode === 'race' || playMode === 'walk') {
       const targetIdx = selectedPlayTargetId
         ? bricks.findIndex((b) => b.id === selectedPlayTargetId)
         : -1;
@@ -367,6 +517,7 @@ const PlayableBricksGroup: React.FC<{
       let targetObj: THREE.Group | null;
       let baseX = 0;
       let baseZ = 0;
+      let actorRadius = 1.2;
 
       if (isSingleActor) {
         const key = bricks[targetIdx].id;
@@ -379,6 +530,7 @@ const PlayableBricksGroup: React.FC<{
         targetObj = brickWrapperRefs.current[targetIdx];
         baseX = brickPivots[targetIdx]?.cx ?? 0;
         baseZ = brickPivots[targetIdx]?.cz ?? 0;
+        actorRadius = brickPivots[targetIdx]?.radius ?? 1.0;
       } else {
         state = wholeStateRef.current;
         targetObj = buildGroupRef.current;
@@ -386,34 +538,171 @@ const PlayableBricksGroup: React.FC<{
 
       if (!targetObj) return;
 
+      // 🧭 바라보는 방향 보정: 조립할 때 돌린 각도(brick.rotation)를 이동 방향에 반영!
+      const headingBrick = isSingleActor
+        ? bricks[targetIdx]
+        : bricks.find((b) => CONTROLLABLE_CATEGORIES.has(getBrickType(b.typeId).category));
+      const facingOffset = headingBrick ? -headingBrick.rotation * (Math.PI / 2) : 0;
+
       const limit = boardSize * 0.52;
 
-      if (playMode === 'drive') {
-        const turnSpeed = 2.5;
-        const moveSpeed = 9.5;
+      // 💥 충돌로 날아간 다른 브릭들의 60fps 튕김 물리 업데이트
+      if (knockedMapRef.current.size > 0) {
+        knockedMapRef.current.forEach((p, id) => {
+          const bIdx = bricks.findIndex((b) => b.id === id);
+          const g = bIdx >= 0 ? brickWrapperRefs.current[bIdx] : null;
+          const pivot = bIdx >= 0 ? brickPivots[bIdx] : null;
+          if (!g || !pivot) return;
+
+          p.vy -= 20 * dt;
+          p.px += p.vx * dt;
+          p.py += p.vy * dt;
+          p.pz += p.vz * dt;
+
+          if (p.py < -0.3) {
+            p.py = -0.3;
+            p.vy = -p.vy * 0.38;
+            p.vx *= 0.78;
+            p.vz *= 0.78;
+            p.rx *= 0.75;
+            p.ry *= 0.75;
+            p.rz *= 0.75;
+          }
+
+          p.rotX += p.rx * dt;
+          p.rotY += p.ry * dt;
+          p.rotZ += p.rz * dt;
+
+          g.position.set(pivot.cx + p.px, Math.max(0, p.py), pivot.cz + p.pz);
+          g.rotation.set(p.rotX, p.rotY, p.rotZ);
+        });
+      }
+
+      // 충돌 체크 도우미 (단일 피규어/자동차 조종 중 다른 브릭과 부딪히면 팡! 날려보내기)
+      const checkBrickCollisions = (worldX: number, worldZ: number, impactSpeed: number) => {
+        if (!isSingleActor || !playInputState.collisionEnabled) return;
+        const activeId = bricks[targetIdx].id;
+        let hitAny = false;
+
+        for (let i = 0; i < brickPivots.length; i++) {
+          const other = brickPivots[i];
+          if (!other || other.id === activeId) continue;
+          if (knockedMapRef.current.has(other.id)) continue;
+          if (other.yGrid > 8) continue; // 공중에 떠 있는 지붕은 제외
+
+          const dx = other.cx - worldX;
+          const dz = other.cz - worldZ;
+          const dist = Math.hypot(dx, dz);
+          const minDist = (actorRadius + other.radius) * 0.85;
+
+          if (dist < minDist) {
+            const nx = dist > 0.01 ? dx / dist : Math.sin(state.yaw + facingOffset);
+            const nz = dist > 0.01 ? dz / dist : Math.cos(state.yaw + facingOffset);
+            const launch = Math.max(5.5, Math.abs(impactSpeed) * 1.15);
+            knockedMapRef.current.set(other.id, {
+              vx: nx * launch + (Math.random() - 0.5) * 2.5,
+              vy: 4.5 + Math.random() * 4.5,
+              vz: nz * launch + (Math.random() - 0.5) * 2.5,
+              rx: (Math.random() - 0.5) * 10,
+              ry: (Math.random() - 0.5) * 10,
+              rz: (Math.random() - 0.5) * 10,
+              px: 0,
+              py: 0,
+              pz: 0,
+              rotX: 0,
+              rotY: 0,
+              rotZ: 0,
+            });
+            hitAny = true;
+          }
+        }
+
+        if (hitAny) {
+          state.speed *= 0.72;
+          const now = performance.now();
+          if (now - lastCrashSoundRef.current > 180) {
+            lastCrashSoundRef.current = now;
+            playImpactSound(soundEnabled, false);
+          }
+        }
+      };
+
+      if (playMode === 'drive' || playMode === 'race') {
+        const turnSpeed = 2.6;
+        const accel = 18.0;
+        const maxSpeed = 12.5;
+        const maxReverse = -6.8;
+        const friction = 6.5;
+
         if (playInputState.left) state.yaw += turnSpeed * dt;
         if (playInputState.right) state.yaw -= turnSpeed * dt;
 
-        let forwardDir = 0;
-        if (playInputState.forward) forwardDir += 1;
-        if (playInputState.backward) forwardDir -= 1;
-
-        if (forwardDir !== 0) {
-          state.x += Math.sin(state.yaw) * forwardDir * moveSpeed * dt;
-          state.z += Math.cos(state.yaw) * forwardDir * moveSpeed * dt;
-          // 바닥판 밖으로 너무 멀리 나가지 않도록 절대 좌표 기준 제한
-          state.x = Math.max(-limit - baseX, Math.min(limit - baseX, state.x));
-          state.z = Math.max(-limit - baseZ, Math.min(limit - baseZ, state.z));
+        // 부드러운 가속 & 자연스러운 미끄러짐(관성 감속)
+        if (playInputState.forward) {
+          state.speed = Math.min(maxSpeed, state.speed + accel * dt);
+        } else if (playInputState.backward) {
+          state.speed = Math.max(maxReverse, state.speed - accel * dt);
+        } else if (Math.abs(state.speed) > 0.05) {
+          const sign = Math.sign(state.speed);
+          const nextMag = Math.max(0, Math.abs(state.speed) - friction * dt);
+          state.speed = sign * nextMag;
+        } else {
+          state.speed = 0;
         }
 
+        const driveHeading = state.yaw + facingOffset;
+        if (Math.abs(state.speed) > 0.02) {
+          state.x += Math.sin(driveHeading) * state.speed * dt;
+          state.z += Math.cos(driveHeading) * state.speed * dt;
+          state.x = Math.max(-limit - baseX, Math.min(limit - baseX, state.x));
+          state.z = Math.max(-limit - baseZ, Math.min(limit - baseZ, state.z));
+          checkBrickCollisions(baseX + state.x, baseZ + state.z, state.speed);
+        }
+
+        // 🏎️ 엔진 소리 연동
+        updateEngineSound(soundEnabled, Math.abs(state.speed) / maxSpeed);
+
         const engineBounce =
-          forwardDir !== 0 ? Math.abs(Math.sin(performance.now() * 0.02)) * 0.1 : 0;
+          Math.abs(state.speed) > 0.4 ? Math.abs(Math.sin(performance.now() * 0.024)) * 0.1 : 0;
         targetObj.position.set(baseX + state.x, engineBounce, baseZ + state.z);
         targetObj.rotation.set(0, state.yaw, 0);
+
+        // 🎥 따라가는 3인칭 카메라 타깃 갱신
+        followCameraTarget.active = true;
+        followCameraTarget.x = baseX + state.x;
+        followCameraTarget.y = 0.6;
+        followCameraTarget.z = baseZ + state.z;
+        followCameraTarget.heading = driveHeading;
+
+        // 🏁 레이스 체크포인트 통과 판정
+        if (playMode === 'race' && raceRuntime.active && !raceRuntime.finished) {
+          raceRuntime.elapsedMs = performance.now() - raceRuntime.startTime;
+          const cp = raceRuntime.checkpoints[raceRuntime.currentIndex];
+          if (cp) {
+            const dist = Math.hypot(baseX + state.x - cp.x, baseZ + state.z - cp.z);
+            if (dist < 2.25) {
+              playCheckpointSound(soundEnabled, raceRuntime.currentIndex);
+              raceRuntime.currentIndex += 1;
+              if (raceRuntime.currentIndex >= raceRuntime.totalCheckpoints) {
+                raceRuntime.finished = true;
+                playVictoryFanfare(soundEnabled);
+                if (
+                  raceRuntime.bestTimeMs === null ||
+                  raceRuntime.elapsedMs < raceRuntime.bestTimeMs
+                ) {
+                  raceRuntime.bestTimeMs = raceRuntime.elapsedMs;
+                  saveBestRaceTime(raceRuntime.elapsedMs);
+                }
+              }
+            }
+          }
+        }
         return;
       }
 
       // playMode === 'walk' (공룡 & 피규어 조종: 걷기 + 점프 + 크앙 포효 + 자동 산책)
+      stopEngineSound();
+
       if (lastJumpRef.current !== playInputState.jumpSignal) {
         lastJumpRef.current = playInputState.jumpSignal;
         if (state.y <= 0.05) {
@@ -450,12 +739,17 @@ const PlayableBricksGroup: React.FC<{
         const angle = t * 0.95;
         state.x = Math.cos(angle) * radius;
         state.z = Math.sin(angle) * radius;
-        state.yaw = -angle;
+        state.yaw = -angle - facingOffset;
         const hop = Math.abs(Math.sin(t * 6)) * 0.6;
         const tilt = Math.sin(t * 6) * 0.1;
 
         targetObj.position.set(baseX + state.x + roarShakeX, state.y + hop, baseZ + state.z);
         targetObj.rotation.set(roarPitch, state.yaw, tilt);
+        followCameraTarget.active = true;
+        followCameraTarget.x = baseX + state.x;
+        followCameraTarget.y = state.y + 1.0;
+        followCameraTarget.z = baseZ + state.z;
+        followCameraTarget.heading = state.yaw + facingOffset;
         return;
       }
 
@@ -469,11 +763,13 @@ const PlayableBricksGroup: React.FC<{
       if (playInputState.backward) moveDir -= 1;
 
       const isMoving = moveDir !== 0 || playInputState.left || playInputState.right;
+      const walkHeading = state.yaw + facingOffset;
       if (moveDir !== 0) {
-        state.x += Math.sin(state.yaw) * moveDir * walkSpeed * dt;
-        state.z += Math.cos(state.yaw) * moveDir * walkSpeed * dt;
+        state.x += Math.sin(walkHeading) * moveDir * walkSpeed * dt;
+        state.z += Math.cos(walkHeading) * moveDir * walkSpeed * dt;
         state.x = Math.max(-limit - baseX, Math.min(limit - baseX, state.x));
         state.z = Math.max(-limit - baseZ, Math.min(limit - baseZ, state.z));
+        checkBrickCollisions(baseX + state.x, baseZ + state.z, walkSpeed);
       }
 
       if (isMoving) {
@@ -484,6 +780,12 @@ const PlayableBricksGroup: React.FC<{
 
       targetObj.position.set(baseX + state.x + roarShakeX, state.y + stompHop, baseZ + state.z);
       targetObj.rotation.set(roarPitch, state.yaw, waddleRoll);
+
+      followCameraTarget.active = true;
+      followCameraTarget.x = baseX + state.x;
+      followCameraTarget.y = state.y + 1.0;
+      followCameraTarget.z = baseZ + state.z;
+      followCameraTarget.heading = walkHeading;
       return;
     }
 
@@ -514,12 +816,111 @@ const PlayableBricksGroup: React.FC<{
       return;
     }
 
-    // 4) 💥 대포알 무너뜨리기 모드
+    // 4) 💥 대포알 무너뜨리기 모드 (마우스 왼쪽 클릭 지점 발사 + 전체 무너뜨리기!)
     if (playMode === 'smash') {
+      // A) 사용자가 3D 화면을 왼쪽 클릭해 지정한 지점에서 대포알이 펑! 나오는 처리
+      if (playInputState.cannonShots.length > 0) {
+        const shot = playInputState.cannonShots.shift()!;
+        const [tx, ty, tz] = shot.target;
+        const [ox, oy, oz] = shot.origin;
+        const dxCam = tx - ox;
+        const dyCam = ty - oy;
+        const dzCam = tz - oz;
+        const len = Math.hypot(dxCam, dyCam, dzCam) || 1;
+
+        // 클릭한 지점에서 대포알이 튀어나오며 충격파 발사!
+        clickShotAnimRef.current = {
+          active: true,
+          t: 0,
+          x: tx,
+          y: Math.max(1.0, ty + 0.4),
+          z: tz,
+          vx: (dxCam / len) * 14,
+          vy: 6.5,
+          vz: (dzCam / len) * 14,
+        };
+        playImpactSound(soundEnabled, true);
+
+        // 아직 물리 배열이 없으면 제자리 상태로 초기화
+        if (smashDataRef.current.length !== bricks.length) {
+          smashDataRef.current = bricks.map(() => ({
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            rx: 0,
+            ry: 0,
+            rz: 0,
+            px: 0,
+            py: 0,
+            pz: 0,
+            rotX: 0,
+            rotY: 0,
+            rotZ: 0,
+          }));
+        }
+
+        // 클릭 지점 반경 8.5 이내의 브릭들을 방사형으로 팡! 날려보내기
+        smashDataRef.current.forEach((p, idx) => {
+          const pivot = brickPivots[idx];
+          if (!pivot) return;
+          const bx = pivot.cx + p.px;
+          const by = pivot.cy + p.py;
+          const bz = pivot.cz + p.pz;
+          const dist = Math.hypot(bx - tx, by - ty, bz - tz);
+          if (dist < 8.5) {
+            const strength = Math.max(0.35, 1 - dist / 8.5);
+            const nx = dist > 0.05 ? (bx - tx) / dist : (Math.random() - 0.5) * 2;
+            const nz = dist > 0.05 ? (bz - tz) / dist : (Math.random() - 0.5) * 2;
+            const force = (8 + Math.random() * 7) * strength;
+            p.vx += nx * force;
+            p.vy += (5.5 + Math.random() * 6.5) * strength;
+            p.vz += nz * force;
+            p.rx += (Math.random() - 0.5) * 12 * strength;
+            p.ry += (Math.random() - 0.5) * 12 * strength;
+            p.rz += (Math.random() - 0.5) * 12 * strength;
+          }
+        });
+      }
+
+      // 클릭 지점 대포알 & 충격파 링 애니메이션
+      const anim = clickShotAnimRef.current;
+      if (anim.active) {
+        anim.t += dt;
+        anim.vy -= 18 * dt;
+        anim.x += anim.vx * dt;
+        anim.y += anim.vy * dt;
+        anim.z += anim.vz * dt;
+        if (clickCannonRef.current) {
+          clickCannonRef.current.visible = anim.t < 1.3;
+          clickCannonRef.current.position.set(anim.x, Math.max(0.7, anim.y), anim.z);
+        }
+        if (shockwaveRef.current) {
+          if (anim.t < 0.35) {
+            shockwaveRef.current.visible = true;
+            shockwaveRef.current.position.set(
+              anim.x - anim.vx * anim.t,
+              0.25,
+              anim.z - anim.vz * anim.t
+            );
+            const s = 0.6 + anim.t * 14;
+            shockwaveRef.current.scale.set(s, s, 1);
+          } else {
+            shockwaveRef.current.visible = false;
+          }
+        }
+        if (anim.t >= 1.3) {
+          anim.active = false;
+          if (clickCannonRef.current) clickCannonRef.current.visible = false;
+          if (shockwaveRef.current) shockwaveRef.current.visible = false;
+        }
+      }
+
+      // B) 기존 '전체 대포알 발사!' 버튼
       if (playInputState.smashTriggered) {
         if (!smashActiveRef.current) {
           smashActiveRef.current = true;
           cannonProgressRef.current = 0;
+          playImpactSound(soundEnabled, true);
           smashDataRef.current = bricks.map(() => {
             const angle = Math.random() * Math.PI * 2;
             const speed = 4 + Math.random() * 10;
@@ -550,36 +951,51 @@ const PlayableBricksGroup: React.FC<{
             cannonBallRef.current.visible = false;
           }
         }
+      }
 
-        if (cannonProgressRef.current >= 0.65) {
-          smashDataRef.current.forEach((p, idx) => {
-            const g = brickWrapperRefs.current[idx];
-            const pivot = brickPivots[idx];
-            if (!g || !pivot) return;
+      // 날아가는 브릭 물리 갱신 (클릭 발사 또는 전체 발사 모두 공통 적용!)
+      const shouldStepPhysics =
+        smashDataRef.current.length === bricks.length &&
+        (!playInputState.smashTriggered || cannonProgressRef.current >= 0.65);
 
-            p.vy -= 18 * dt;
-            p.px += p.vx * dt;
-            p.py += p.vy * dt;
-            p.pz += p.vz * dt;
+      if (shouldStepPhysics) {
+        smashDataRef.current.forEach((p, idx) => {
+          if (
+            p.vx === 0 &&
+            p.vy === 0 &&
+            p.vz === 0 &&
+            p.px === 0 &&
+            p.py === 0 &&
+            p.pz === 0
+          ) {
+            return;
+          }
+          const g = brickWrapperRefs.current[idx];
+          const pivot = brickPivots[idx];
+          if (!g || !pivot) return;
 
-            if (p.py < -0.5) {
-              p.py = -0.5;
-              p.vy = -p.vy * 0.42;
-              p.vx *= 0.78;
-              p.vz *= 0.78;
-              p.rx *= 0.75;
-              p.ry *= 0.75;
-              p.rz *= 0.75;
-            }
+          p.vy -= 18 * dt;
+          p.px += p.vx * dt;
+          p.py += p.vy * dt;
+          p.pz += p.vz * dt;
 
-            p.rotX += p.rx * dt;
-            p.rotY += p.ry * dt;
-            p.rotZ += p.rz * dt;
+          if (p.py < -0.5) {
+            p.py = -0.5;
+            p.vy = -p.vy * 0.42;
+            p.vx *= 0.78;
+            p.vz *= 0.78;
+            p.rx *= 0.75;
+            p.ry *= 0.75;
+            p.rz *= 0.75;
+          }
 
-            g.position.set(pivot.cx + p.px, p.py, pivot.cz + p.pz);
-            g.rotation.set(p.rotX, p.rotY, p.rotZ);
-          });
-        }
+          p.rotX += p.rx * dt;
+          p.rotY += p.ry * dt;
+          p.rotZ += p.rz * dt;
+
+          g.position.set(pivot.cx + p.px, p.py, pivot.cz + p.pz);
+          g.rotation.set(p.rotX, p.rotY, p.rotZ);
+        });
       }
     }
   });
@@ -590,7 +1006,8 @@ const PlayableBricksGroup: React.FC<{
         {bricks.map((brick, idx) => {
           const pivot = brickPivots[idx] ?? { cx: 0, cz: 0, ringRadius: 0.8 };
           const isSelectedActor =
-            (playMode === 'drive' || playMode === 'walk') && selectedPlayTargetId === brick.id;
+            (playMode === 'drive' || playMode === 'walk' || playMode === 'race') &&
+            selectedPlayTargetId === brick.id;
 
           return (
             <group
@@ -622,6 +1039,7 @@ const PlayableBricksGroup: React.FC<{
                   isEraseHover={
                     playMode === 'none' && toolMode === 'erase' && hoveredEraseId === brick.id
                   }
+                  isSelected={playMode === 'none' && selectedSet.has(brick.id)}
                   onPointerDown={onPointerDown}
                   onPointerUp={(e) => onBrickPointerUp(brick, e)}
                   onPointerMove={(e) => onBrickPointerMove(brick, e)}
@@ -645,10 +1063,29 @@ const PlayableBricksGroup: React.FC<{
         </group>
       </group>
 
-      {/* 무너뜨리기 모드 전용 거대 대포알 */}
+      {/* 레이스 미션 체크포인트 링 5개 */}
+      {playMode === 'race' && <RaceTrack3D boardSize={boardSize} />}
+
+      {/* 무너뜨리기 모드 전용 거대 대포알 (전체 발사) */}
       <mesh ref={cannonBallRef} visible={false} castShadow>
         <sphereGeometry args={[1.4, 24, 24]} />
         <meshStandardMaterial color="#1E293B" metalness={0.85} roughness={0.25} />
+      </mesh>
+
+      {/* 무너뜨리기 클릭 지점 발사 대포알 + 충격파 링 */}
+      <mesh ref={clickCannonRef} visible={false} castShadow>
+        <sphereGeometry args={[0.95, 20, 20]} />
+        <meshStandardMaterial
+          color="#1E293B"
+          emissive="#F97316"
+          emissiveIntensity={0.45}
+          metalness={0.8}
+          roughness={0.2}
+        />
+      </mesh>
+      <mesh ref={shockwaveRef} visible={false} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.5, 0.85, 28]} />
+        <meshBasicMaterial color="#F97316" transparent opacity={0.75} side={THREE.DoubleSide} />
       </mesh>
     </>
   );
@@ -658,6 +1095,7 @@ const PlayableBricksGroup: React.FC<{
  * 실제 브릭 조립·삭제·미리보기·조립도 가이드·배경 테마·3D 폭죽을 처리하는 3D 월드 내부 컴포넌트
  */
 const LegoWorld: React.FC = () => {
+  const { camera } = useThree();
   const boardSize = useBrickStore((s) => s.boardSize);
   const bricks = useBrickStore((s) => s.bricks);
   const selectedTypeId = useBrickStore((s) => s.selectedTypeId);
@@ -668,11 +1106,15 @@ const LegoWorld: React.FC = () => {
   const sceneBackground = useBrickStore((s) => s.sceneBackground);
   const playMode = useBrickStore((s) => s.playMode);
   const selectedPlayTargetId = useBrickStore((s) => s.selectedPlayTargetId);
+  const selectedBrickIds = useBrickStore((s) => s.selectedBrickIds);
+  const soundEnabled = useBrickStore((s) => s.soundEnabled);
+  const photoModalOpen = useBrickStore((s) => s.photoModalOpen);
   const setSelectedPlayTargetId = useBrickStore((s) => s.setSelectedPlayTargetId);
   const setPlayMode = useBrickStore((s) => s.setPlayMode);
   const placeBrick = useBrickStore((s) => s.placeBrick);
   const removeBrick = useBrickStore((s) => s.removeBrick);
   const pickBrick = useBrickStore((s) => s.pickBrick);
+  const toggleSelectBrick = useBrickStore((s) => s.toggleSelectBrick);
 
   const activeBlueprintId = useBrickStore((s) => s.activeBlueprintId);
   const customBlueprint = useBrickStore((s) => s.customBlueprint);
@@ -729,7 +1171,17 @@ const LegoWorld: React.FC = () => {
 
   const handleBoardPointerUp = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    if (!isShortTap(e)) return;
+    if (!isShortTap(e) || photoModalOpen) return;
+
+    // 💥 무너뜨리기 모드에서 마우스 왼쪽 클릭한 지점에서 대포알 발사!
+    if (playMode === 'smash' && e.button === 0) {
+      enqueueCannonShot(
+        [camera.position.x, camera.position.y, camera.position.z],
+        [e.point.x, e.point.y, e.point.z]
+      );
+      return;
+    }
+
     if (isPlaying || toolMode !== 'build' || isMissionBuilding) return;
 
     const { x, y, z } = computeTargetGrid(e.point, e.face?.normal);
@@ -738,7 +1190,7 @@ const LegoWorld: React.FC = () => {
 
   const handleBoardPointerMove = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    if (isPlaying || toolMode !== 'build' || isMissionBuilding || e.pointerType === 'touch') {
+    if (isPlaying || photoModalOpen || toolMode !== 'build' || isMissionBuilding || e.pointerType === 'touch') {
       if (ghostPos) setGhostPos(null);
       return;
     }
@@ -748,16 +1200,31 @@ const LegoWorld: React.FC = () => {
 
   const handleBrickPointerUp = (brick: PlacedBrick, e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    if (!isShortTap(e)) return;
+    if (!isShortTap(e) || photoModalOpen) return;
 
-    // 놀기 모드(운전 / 공룡·피규어) 중 3D 화면에서 피규어나 자동차를 톡! 터치하면 바로 그 친구를 조종 대상으로 선택!
-    if (playMode === 'drive' || playMode === 'walk') {
+    // 💥 무너뜨리기 모드에서 브릭을 왼쪽 클릭하면 그 지점에서 대포알 발사!
+    if (playMode === 'smash' && e.button === 0) {
+      enqueueCannonShot(
+        [camera.position.x, camera.position.y, camera.position.z],
+        [e.point.x, e.point.y, e.point.z]
+      );
+      return;
+    }
+
+    // 놀기 모드(운전 / 레이스 / 공룡·피규어) 중 3D 화면에서 피규어나 자동차를 톡! 터치하면 바로 조종 대상으로 선택!
+    if (playMode === 'drive' || playMode === 'walk' || playMode === 'race') {
       setSelectedPlayTargetId(brick.id);
-      setPlayMode(isVehicleBrick(brick.typeId) ? 'drive' : 'walk');
+      if (playMode !== 'race') {
+        setPlayMode(isVehicleBrick(brick.typeId) ? 'drive' : 'walk');
+      }
       return;
     }
 
     if (isPlaying || toolMode === 'view' || toolMode === 'pan' || isMissionBuilding) return;
+    if (toolMode === 'select') {
+      toggleSelectBrick(brick.id);
+      return;
+    }
     if (toolMode === 'erase') {
       removeBrick(brick.id);
       setHoveredEraseId(null);
@@ -856,6 +1323,8 @@ const LegoWorld: React.FC = () => {
         boardSize={boardSize}
         playMode={playMode}
         selectedPlayTargetId={selectedPlayTargetId}
+        selectedBrickIds={selectedBrickIds}
+        soundEnabled={soundEnabled}
         toolMode={toolMode}
         hoveredEraseId={hoveredEraseId}
         onPointerDown={handlePointerDown}

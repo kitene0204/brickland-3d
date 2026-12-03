@@ -10,45 +10,21 @@ import {
   X,
   Footprints,
   Car,
+  Video,
+  Flag,
+  Volume2,
+  ShieldAlert,
 } from 'lucide-react';
 import { getBrickType, type PlayMode } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
-
-// 아이패드 터치 & PC 키보드 운전/공룡·피규어 조종 입력을 3D 씬(useFrame)과 지연 없이 공유하는 입력 객체
-export const playInputState = {
-  forward: false,
-  backward: false,
-  left: false,
-  right: false,
-  rocketLaunched: false,
-  smashTriggered: false,
-  autoWalk: false,
-  jumpSignal: 0,
-  roarSignal: 0,
-  resetSignal: 0,
-};
-
-/** 개별 조종 목록에 자동으로 노출할 피규어·자동차·탈것 카테고리 */
-const CONTROLLABLE_CATEGORIES = new Set([
-  'figure',
-  'minecraft',
-  'hero',
-  'animal',
-  'cmf',
-  'racers',
-  'city',
-  'ninjago',
-]);
-
-/** 자동차·탈것 계열인지 판별 (선택 시 자동으로 '운전하기' 모드로 스마트 전환) */
-export function isVehicleBrick(typeId: string): boolean {
-  const cat = getBrickType(typeId).category;
-  if (cat === 'racers') return true;
-  if (cat === 'city') {
-    return !typeId.includes('road') && !typeId.includes('sign') && !typeId.includes('hydrant');
-  }
-  return typeId.startsWith('wheel');
-}
+import {
+  CONTROLLABLE_CATEGORIES,
+  followCameraTarget,
+  isVehicleBrick,
+  playInputState,
+  raceRuntime,
+} from '../utils/playState';
+import { playHornSound, stopEngineSound } from '../utils/sound';
 
 /** Web Audio API로 웅장한 공룡/피규어 "크아앙~!" 효과음 재생 */
 function playDinoRoarSound() {
@@ -92,13 +68,18 @@ function playDinoRoarSound() {
   }
 }
 
+function formatRaceTime(ms: number): string {
+  const sec = ms / 1000;
+  return `${sec.toFixed(1)}초`;
+}
+
 /**
  * 만든 작품으로 직접 노는 '플레이 모드' 컨트롤러 UI!
- * - 피규어나 자동차를 세팅해 두면 원하는 친구를 골라서(목록 버튼 또는 3D 직접 터치!) 개별 조종!
- * - 🚗 운전하기: 자동차/작품 전체를 씽씽 운전!
+ * - 🚗 운전하기: 부드러운 가속·미끄러짐 + 경적(빵빵!) + 따라가는 카메라 + 브릭 충돌!
+ * - 🏁 레이스: 5개 체크포인트 링을 통과하는 타임어택 미션!
  * - 🦕 공룡·피규어: 쿵쾅쿵쾅 걷기 + 점프! + 크앙! + 자동 산책!
  * - 🚀 로켓 발사: 불꽃을 뿜으며 하늘 높이 솟구치는 로켓 발사!
- * - 💥 무너뜨리기: 거대한 대포알을 쏘아 작품을 와르르 무너뜨리고 원상 복구!
+ * - 💥 무너뜨리기: 마우스 왼쪽 클릭 지점에서 대포알 발사 + 전체 무너뜨리기!
  */
 export const PlayController: React.FC = () => {
   const bricks = useBrickStore((s) => s.bricks);
@@ -109,8 +90,17 @@ export const PlayController: React.FC = () => {
   const setSelectedPlayTargetId = useBrickStore((s) => s.setSelectedPlayTargetId);
 
   const [autoWalkOn, setAutoWalkOn] = useState(false);
+  const [followCamOn, setFollowCamOn] = useState(false);
+  const [collisionOn, setCollisionOn] = useState(true);
+  const [raceHud, setRaceHud] = useState({
+    elapsedMs: 0,
+    currentIndex: 0,
+    total: 5,
+    finished: false,
+    bestTimeMs: raceRuntime.bestTimeMs,
+  });
 
-  // 바닥판에 세팅된 조종 가능 피규어·자동차 목록 생성 (같은 종류가 여러 개면 #1, #2 표시)
+  // 바닥판에 세팅된 조종 가능 피규어·자동차 목록 생성
   const controllableActors = useMemo(() => {
     const counts = new Map<string, number>();
     const raw = bricks
@@ -134,10 +124,31 @@ export const PlayController: React.FC = () => {
     });
   }, [bricks]);
 
-  // PC 키보드(화살표 / WASD / 스페이스바 점프 / E 포효) 지원
+  // 레이스 모드 타이머 UI 주기적 갱신 (100ms 간격)
   useEffect(() => {
-    if (playMode !== 'drive' && playMode !== 'walk') return;
+    if (playMode !== 'race') return;
+    const timer = window.setInterval(() => {
+      setRaceHud({
+        elapsedMs: raceRuntime.elapsedMs,
+        currentIndex: raceRuntime.currentIndex,
+        total: raceRuntime.totalCheckpoints,
+        finished: raceRuntime.finished,
+        bestTimeMs: raceRuntime.bestTimeMs,
+      });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [playMode]);
+
+  // PC 키보드(화살표 / WASD / 스페이스바 점프 / E 포효 / H 경적 / C 따라가는 카메라) 지원
+  useEffect(() => {
+    if (playMode !== 'drive' && playMode !== 'walk' && playMode !== 'race') {
+      stopEngineSound();
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         playInputState.forward = true;
         if (playInputState.autoWalk) {
@@ -162,6 +173,15 @@ export const PlayController: React.FC = () => {
         playInputState.roarSignal += 1;
         if (soundEnabled) playDinoRoarSound();
       }
+      if ((playMode === 'drive' || playMode === 'race') && (e.key === 'h' || e.key === 'H')) {
+        playHornSound(soundEnabled);
+      }
+      if (e.key === 'c' || e.key === 'C') {
+        const next = !followCameraTarget.enabled;
+        followCameraTarget.enabled = next;
+        playInputState.followCamera = next;
+        setFollowCamOn(next);
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') playInputState.forward = false;
@@ -178,6 +198,7 @@ export const PlayController: React.FC = () => {
       playInputState.backward = false;
       playInputState.left = false;
       playInputState.right = false;
+      stopEngineSound();
     };
   }, [playMode, soundEnabled]);
 
@@ -187,27 +208,46 @@ export const PlayController: React.FC = () => {
     playInputState.rocketLaunched = false;
     playInputState.smashTriggered = false;
     playInputState.autoWalk = false;
+    playInputState.cannonShots = [];
     setAutoWalkOn(false);
-    // 로켓/무너뜨리기/종료로 바꿀 때만 전체 위치 초기화 (운전 ↔ 걷기 전환 시에는 피규어/자동차 위치 유지!)
+    stopEngineSound();
+
     if (next === 'none' || next === 'rocket' || next === 'smash') {
+      followCameraTarget.enabled = false;
+      followCameraTarget.active = false;
+      playInputState.followCamera = false;
+      setFollowCamOn(false);
       playInputState.resetSignal += 1;
+    }
+    if (next === 'race') {
+      playInputState.raceResetSignal += 1;
     }
     setPlayMode(next);
   };
 
   const handleSelectActor = (actorId: string | null, isVehicle?: boolean) => {
     setSelectedPlayTargetId(actorId);
-    if (actorId !== null && typeof isVehicle === 'boolean') {
-      // 자동차를 고르면 '운전하기', 피규어/동물을 고르면 '공룡·피규어'로 자연스럽게 전환!
+    if (actorId !== null && typeof isVehicle === 'boolean' && playMode !== 'race') {
       setPlayMode(isVehicle ? 'drive' : 'walk');
     }
   };
 
+  const handleToggleFollowCam = () => {
+    const next = !followCamOn;
+    followCameraTarget.enabled = next;
+    playInputState.followCamera = next;
+    setFollowCamOn(next);
+  };
+
+  const handleToggleCollision = () => {
+    const next = !collisionOn;
+    playInputState.collisionEnabled = next;
+    setCollisionOn(next);
+  };
+
   const handleDinoRoar = () => {
     playInputState.roarSignal += 1;
-    if (soundEnabled) {
-      playDinoRoarSound();
-    }
+    if (soundEnabled) playDinoRoarSound();
   };
 
   const handleToggleAutoWalk = () => {
@@ -216,13 +256,47 @@ export const PlayController: React.FC = () => {
     setAutoWalkOn(next);
   };
 
+  const isDriveLike = playMode === 'drive' || playMode === 'race';
+
   return (
     <div className="font-play pointer-events-none fixed bottom-4 left-1/2 z-30 flex max-w-[95vw] -translate-x-1/2 flex-col items-center gap-2">
-      {/* 🎯 조종할 피규어 / 자동차 / 전체 작품 선택 바 (운전 & 공룡·피규어 모드에서 표시) */}
-      {(playMode === 'drive' || playMode === 'walk') && (
+      {/* 🏁 레이스 미션 상단 HUD 배지 */}
+      {playMode === 'race' && (
+        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border-2 border-amber-300 bg-slate-900/90 px-4 py-2 text-white shadow-2xl backdrop-blur-md">
+          <span className="flex items-center gap-1 text-sm font-extrabold text-amber-300">
+            <Flag className="h-4 w-4" />
+            체크포인트 {Math.min(raceHud.currentIndex, raceHud.total)} / {raceHud.total}
+          </span>
+          <span className="rounded-xl bg-white/15 px-2.5 py-0.5 font-mono text-sm font-extrabold">
+            ⏱️ {formatRaceTime(raceHud.elapsedMs)}
+          </span>
+          {raceHud.bestTimeMs !== null && (
+            <span className="text-xs font-bold text-emerald-300">
+              🏆 최고 {formatRaceTime(raceHud.bestTimeMs)}
+            </span>
+          )}
+          {raceHud.finished && (
+            <span className="rounded-xl bg-emerald-500 px-2.5 py-0.5 text-xs font-extrabold text-white">
+              🎉 완주 성공!
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              playInputState.raceResetSignal += 1;
+            }}
+            className="rounded-xl bg-amber-400 px-2.5 py-1 text-xs font-extrabold text-slate-900 active:scale-95"
+          >
+            다시 달리기
+          </button>
+        </div>
+      )}
+
+      {/* 🎯 조종할 피규어 / 자동차 / 전체 작품 선택 바 + 따라가는 카메라 / 충돌 토글 */}
+      {(playMode === 'drive' || playMode === 'walk' || playMode === 'race') && (
         <div className="pointer-events-auto flex max-w-[92vw] items-center gap-1.5 overflow-x-auto rounded-2xl border-2 border-[#FFD502] bg-white/95 px-2.5 py-1.5 shadow-xl backdrop-blur-md no-scrollbar">
           <span className="shrink-0 px-1 text-[11px] font-extrabold text-slate-500">
-            🎯 조종 선택:
+            🎯 조종:
           </span>
 
           <button
@@ -257,11 +331,37 @@ export const PlayController: React.FC = () => {
             );
           })}
 
-          {controllableActors.length === 0 && (
-            <span className="shrink-0 px-1.5 text-[11px] font-bold text-slate-400">
-              (피규어나 자동차를 놓으면 골라서 조종할 수 있어요!)
-            </span>
-          )}
+          <div className="mx-0.5 h-6 w-px shrink-0 bg-slate-200" />
+
+          {/* 🎥 따라가는 3인칭 카메라 토글 */}
+          <button
+            type="button"
+            onClick={handleToggleFollowCam}
+            title="자동차·피규어 뒤를 따라가는 3인칭 시점 (단축키 C)"
+            className={`flex h-9 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 ${
+              followCamOn
+                ? 'bg-indigo-600 text-white shadow-sm ring-2 ring-indigo-200'
+                : 'bg-slate-100 text-slate-700 hover:bg-indigo-50'
+            }`}
+          >
+            <Video className="h-3.5 w-3.5" />
+            <span>{followCamOn ? '따라가기 ON' : '따라가는 카메라'}</span>
+          </button>
+
+          {/* 🧱 브릭 충돌 ON/OFF */}
+          <button
+            type="button"
+            onClick={handleToggleCollision}
+            title="다른 브릭에 부딪히면 팡! 날아가게 하기"
+            className={`flex h-9 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition active:scale-95 ${
+              collisionOn
+                ? 'bg-orange-500 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+            }`}
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            <span>충돌 {collisionOn ? 'ON' : 'OFF'}</span>
+          </button>
         </div>
       )}
 
@@ -276,6 +376,17 @@ export const PlayController: React.FC = () => {
         >
           <Car className="h-4 w-4" />
           <span>운전하기</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => switchMode('race')}
+          className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+            playMode === 'race' ? 'bg-amber-500 text-white shadow-sm' : 'bg-amber-50 text-amber-800'
+          }`}
+        >
+          <Flag className="h-4 w-4" />
+          <span>레이스</span>
         </button>
 
         <button
@@ -323,8 +434,8 @@ export const PlayController: React.FC = () => {
         </button>
       </div>
 
-      {/* 🚗 운전하기 전용 아이패드 컨트롤 패드 */}
-      {playMode === 'drive' && (
+      {/* 🚗 운전하기 & 🏁 레이스 전용 컨트롤 패드 (가속/드리프트 + 경적!) */}
+      {isDriveLike && (
         <div className="pointer-events-auto flex items-center gap-3 rounded-3xl border-2 border-white bg-white/90 px-4 py-2.5 shadow-2xl backdrop-blur-md">
           <button
             type="button"
@@ -371,18 +482,31 @@ export const PlayController: React.FC = () => {
             <ArrowRight className="h-7 w-7" />
           </button>
 
+          <div className="h-12 w-px bg-slate-200" />
+
+          {/* 📯 경적(빵빵!) 버튼 */}
+          <button
+            type="button"
+            onClick={() => playHornSound(soundEnabled)}
+            title="자동차 경적 울리기 (단축키 H)"
+            className="flex h-12 items-center gap-1 rounded-2xl bg-amber-400 px-3 text-xs font-extrabold text-slate-900 shadow-md active:scale-90"
+          >
+            <Volume2 className="h-4 w-4" />
+            <span>빵빵!</span>
+          </button>
+
           <button
             type="button"
             onClick={() => (playInputState.resetSignal += 1)}
             title="모두 제자리로"
-            className="ml-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 active:scale-90"
+            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 active:scale-90"
           >
             <RotateCcw className="h-5 w-5" />
           </button>
         </div>
       )}
 
-      {/* 🦕 공룡·피규어 직접 조종 패드 (방향키 걷기 + 점프! + 크앙! + 자동 산책) */}
+      {/* 🦕 공룡·피규어 직접 조종 패드 */}
       {playMode === 'walk' && (
         <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-3xl border-2 border-emerald-200 bg-white/93 px-4 py-2.5 shadow-2xl backdrop-blur-md">
           <div className="flex items-center gap-2">
@@ -535,30 +659,36 @@ export const PlayController: React.FC = () => {
         </div>
       )}
 
-      {/* 💥 무너뜨리기 컨트롤 */}
+      {/* 💥 무너뜨리기 컨트롤 (마우스 왼쪽 클릭 지점 대포알 발사 지원!) */}
       {playMode === 'smash' && (
-        <div className="pointer-events-auto flex items-center gap-2.5 rounded-3xl border-2 border-white bg-white/95 p-2.5 shadow-2xl">
-          <button
-            type="button"
-            onClick={() => {
-              playInputState.smashTriggered = true;
-            }}
-            className="flex h-14 items-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 px-6 text-base font-extrabold text-white shadow-lg active:scale-95"
-          >
-            <Bomb className="h-6 w-6" />
-            <span>💥 대포알 쏘아 와르르 부수기!</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              playInputState.smashTriggered = false;
-              playInputState.resetSignal += 1;
-            }}
-            className="flex h-14 items-center gap-1.5 rounded-2xl bg-emerald-500 px-4 text-sm font-extrabold text-white shadow-md active:scale-95"
-          >
-            <RotateCcw className="h-5 w-5" />
-            <span>✨ 마법 복구!</span>
-          </button>
+        <div className="pointer-events-auto flex flex-col items-center gap-1.5">
+          <div className="rounded-full bg-slate-900/80 px-3.5 py-1 text-xs font-extrabold text-amber-300 shadow backdrop-blur-md">
+            🎯 화면에서 원하는 곳을 왼쪽 클릭하면 그 지점에서 대포알이 펑! 발사돼요!
+          </div>
+          <div className="flex items-center gap-2.5 rounded-3xl border-2 border-white bg-white/95 p-2.5 shadow-2xl">
+            <button
+              type="button"
+              onClick={() => {
+                playInputState.smashTriggered = true;
+              }}
+              className="flex h-14 items-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 px-5 text-sm font-extrabold text-white shadow-lg active:scale-95 sm:text-base"
+            >
+              <Bomb className="h-5 w-5" />
+              <span>💥 전체 대포알 발사!</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playInputState.smashTriggered = false;
+                playInputState.cannonShots = [];
+                playInputState.resetSignal += 1;
+              }}
+              className="flex h-14 items-center gap-1.5 rounded-2xl bg-emerald-500 px-4 text-sm font-extrabold text-white shadow-md active:scale-95"
+            >
+              <RotateCcw className="h-5 w-5" />
+              <span>마법 복구!</span>
+            </button>
+          </div>
         </div>
       )}
     </div>
