@@ -70,6 +70,7 @@ export const GalleryModal: React.FC = () => {
   const startCustomBlueprintMission = useBrickStore((s) => s.startCustomBlueprintMission);
   const deleteCreation = useBrickStore((s) => s.deleteCreation);
   const loadRemoteBuild = useBrickStore((s) => s.loadRemoteBuild);
+  const mergeRemoteBuild = useBrickStore((s) => s.mergeRemoteBuild);
   const setClassGalleryCount = useBrickStore((s) => s.setClassGalleryCount);
 
   const [tab, setTab] = useState<'local' | 'class'>(() =>
@@ -569,12 +570,24 @@ export const GalleryModal: React.FC = () => {
                         className="flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-sky-500 text-xs font-extrabold text-white shadow-sm active:scale-95"
                       >
                         <FolderOpen className="h-3.5 w-3.5" />
-                        <span>구경·불러오기</span>
+                        <span>불러오기</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          mergeRemoteBuild(item.bricks, item.boardSize);
+                          closeGalleryModal();
+                        }}
+                        title="내 작품을 유지한 채 친구 블럭을 내 판에 복사해서 합치기!"
+                        className="flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-emerald-500 text-xs font-extrabold text-white shadow-sm active:scale-95"
+                      >
+                        <PlusSquare className="h-3.5 w-3.5" />
+                        <span>복사·합치기</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleLike(item)}
-                        className="flex h-9 items-center gap-1 rounded-xl bg-pink-50 px-3 text-xs font-extrabold text-pink-600 hover:bg-pink-100 active:scale-95"
+                        className="flex h-9 items-center gap-1 rounded-xl bg-pink-50 px-2.5 text-xs font-extrabold text-pink-600 hover:bg-pink-100 active:scale-95"
                       >
                         <Heart className="h-3.5 w-3.5 fill-current" />
                         <span>{item.likes}</span>

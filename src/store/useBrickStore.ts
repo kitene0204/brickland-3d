@@ -266,6 +266,7 @@ interface BrickStoreState {
   setStudentProfile: (profile: StudentProfile | null) => void;
   setClassGalleryCount: (count: number) => void;
   loadRemoteBuild: (bricks: PlacedBrick[], boardSize: BoardSize) => void;
+  mergeRemoteBuild: (bricks: PlacedBrick[], boardSize: BoardSize) => void;
 }
 
 export const useBrickStore = create<BrickStoreState>((set, get) => ({
@@ -1287,6 +1288,66 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
   clipboardBricks: [],
   lastMoveDelta: null,
       cameraPreset: remoteBoardSize >= 24 ? 'wide' : 'default',
+      cameraTrigger: cameraTrigger + 1,
+    });
+  },
+
+  /** 친구 작품을 내 바닥판에 지우지 않고 통째로 복사·합치기! (복사된 브릭은 바로 이동할 수 있게 선택됨) */
+  mergeRemoteBuild: (remoteBricks, remoteBoardSize) => {
+    const { bricks, boardSize, past, cameraTrigger, soundEnabled } = get();
+    if (remoteBricks.length === 0) return;
+
+    const targetBoard: BoardSize = Math.max(boardSize, remoteBoardSize, bricks.length > 0 ? 32 : remoteBoardSize) as BoardSize;
+    const minX = Math.min(...remoteBricks.map((b) => b.x));
+    const minZ = Math.min(...remoteBricks.map((b) => b.z));
+    const maxX = Math.max(...remoteBricks.map((b) => b.x + getRotatedSize(getBrickType(b.typeId), b.rotation).w));
+    const maxZ = Math.max(...remoteBricks.map((b) => b.z + getRotatedSize(getBrickType(b.typeId), b.rotation).d));
+    const spanW = maxX - minX;
+    const spanD = maxZ - minZ;
+
+    // 기존 브릭과 겹치지 않는 빈 구역 탐색
+    let offsetX = 0;
+    let offsetZ = 0;
+    if (bricks.length > 0) {
+      const existingMaxX = Math.max(
+        ...bricks.map((b) => b.x + getRotatedSize(getBrickType(b.typeId), b.rotation).w)
+      );
+      if (existingMaxX + 2 + spanW <= targetBoard) {
+        offsetX = existingMaxX + 2 - minX;
+        offsetZ = Math.max(0, Math.min(targetBoard - spanD, 2)) - minZ;
+      } else {
+        offsetX = Math.max(0, targetBoard - spanW - 1) - minX;
+        offsetZ = Math.max(0, targetBoard - spanD - 1) - minZ;
+      }
+    }
+
+    const copiedGroupId = `grp_friend_${Date.now()}`;
+    const copies: PlacedBrick[] = remoteBricks.map((b, idx) => ({
+      ...b,
+      id: `friend_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      x: Math.max(0, Math.min(targetBoard - 1, b.x + offsetX)),
+      z: Math.max(0, Math.min(targetBoard - 1, b.z + offsetZ)),
+      groupId: copiedGroupId,
+    }));
+
+    const nextBricks = [...bricks, ...copies];
+    playSnapSound(soundEnabled);
+    saveJson(STORAGE_KEY, nextBricks);
+    try {
+      localStorage.setItem(BOARD_SIZE_KEY, String(targetBoard));
+    } catch {
+      // 무시
+    }
+
+    set({
+      bricks: nextBricks,
+      boardSize: targetBoard,
+      selectedBrickIds: copies.map((c) => c.id),
+      toolMode: 'select',
+      past: [...past.slice(-MAX_HISTORY + 1), bricks],
+      future: [],
+      playMode: 'none',
+      cameraPreset: 'wide',
       cameraTrigger: cameraTrigger + 1,
     });
   },

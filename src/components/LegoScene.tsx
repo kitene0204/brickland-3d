@@ -463,14 +463,28 @@ const PlayableBricksGroup: React.FC<{
 
   const selectedSet = useMemo(() => new Set(selectedBrickIds), [selectedBrickIds]);
 
-  // 각 브릭의 초기 중심 좌표(cx, cz)와 충돌 반경 미리 계산
+  // 각 브릭의 초기 중심 좌표(cx, cz), 충돌 반경, 중력 지지 판정용 격자 박스 미리 계산
   const brickPivots = useMemo(() => {
     return bricks.map((brick) => {
       const type = getBrickType(brick.typeId);
       const { w, d, h } = getRotatedSize(type, brick.rotation);
       const { cx, cy, cz } = gridToWorldCenter(brick.x, brick.y, brick.z, w, h, d, boardSize);
       const ringRadius = Math.max(w, d) * 0.52 + 0.22;
-      return { id: brick.id, cx, cy, cz, yGrid: brick.y, ringRadius, radius: Math.max(w, d) * 0.48 };
+      return {
+        id: brick.id,
+        cx,
+        cy,
+        cz,
+        xGrid: brick.x,
+        yGrid: brick.y,
+        zGrid: brick.z,
+        w,
+        d,
+        h,
+        floorDropY: -brick.y * UNIT_HEIGHT,
+        ringRadius,
+        radius: Math.max(w, d) * 0.48,
+      };
     });
   }, [bricks, boardSize]);
 
@@ -561,6 +575,68 @@ const PlayableBricksGroup: React.FC<{
       raceRuntime.elapsedMs = 0;
     };
 
+    // 🌍 구조 중력 붕괴 판정: 바닥(y=0)과 연결되지 않은(아래 기둥이 무너진) 브릭들을 찾아 중력으로 낙하!
+    const triggerGravityCollapse = (targetMap: Map<string, SmashPhysics>, excludeId?: string) => {
+      const supported = new Set<number>();
+      const queue: number[] = [];
+
+      // 1) 바닥에 붙어 있고 아직 무너지지 않은 브릭들을 지지 시작점으로 등록
+      for (let i = 0; i < brickPivots.length; i++) {
+        const p = brickPivots[i];
+        if (p.id === excludeId || targetMap.has(p.id)) continue;
+        if (p.yGrid === 0) {
+          supported.add(i);
+          queue.push(i);
+        }
+      }
+
+      // 2) 위·아래로 맞물린(결합된) 브릭들을 BFS로 모두 지지 판정
+      while (queue.length > 0) {
+        const currIdx = queue.shift()!;
+        const a = brickPivots[currIdx];
+        for (let j = 0; j < brickPivots.length; j++) {
+          if (supported.has(j)) continue;
+          const b = brickPivots[j];
+          if (b.id === excludeId || targetMap.has(b.id)) continue;
+          const touchesVertically =
+            b.yGrid === a.yGrid + a.h || a.yGrid === b.yGrid + b.h;
+          if (!touchesVertically) continue;
+          const overlapsXZ =
+            a.xGrid < b.xGrid + b.w &&
+            a.xGrid + a.w > b.xGrid &&
+            a.zGrid < b.zGrid + b.d &&
+            a.zGrid + a.d > b.zGrid;
+          if (overlapsXZ) {
+            supported.add(j);
+            queue.push(j);
+          }
+        }
+      }
+
+      // 3) 바닥과 연결이 끊긴(지지대 없는) 브릭들은 중력 낙하 시작!
+      let droppedCount = 0;
+      for (let i = 0; i < brickPivots.length; i++) {
+        const p = brickPivots[i];
+        if (p.id === excludeId || supported.has(i) || targetMap.has(p.id)) continue;
+        targetMap.set(p.id, {
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: -0.5,
+          vz: (Math.random() - 0.5) * 1.4,
+          rx: (Math.random() - 0.5) * 2.8,
+          ry: (Math.random() - 0.5) * 2.0,
+          rz: (Math.random() - 0.5) * 2.8,
+          px: 0,
+          py: 0,
+          pz: 0,
+          rotX: 0,
+          rotY: 0,
+          rotZ: 0,
+        });
+        droppedCount += 1;
+      }
+      return droppedCount;
+    };
+
     // 모드 전환 감지 (useEffect 대신 useFrame 안에서 안전하게 처리)
     if (prevPlayModeRef.current !== playMode) {
       prevPlayModeRef.current = playMode;
@@ -571,6 +647,10 @@ const PlayableBricksGroup: React.FC<{
         resetRace();
       } else {
         raceRuntime.active = false;
+      }
+      // 놀기 모드를 켜면 공중에 떠 있는 브릭에 즉시 중력 작용!
+      if (playMode === 'drive' || playMode === 'walk' || playMode === 'race' || playMode === 'alive') {
+        triggerGravityCollapse(knockedMapRef.current, selectedPlayTargetId ?? undefined);
       }
     }
 
@@ -743,7 +823,7 @@ const PlayableBricksGroup: React.FC<{
 
       const limit = boardSize * 0.52;
 
-      // 💥 충돌로 날아간 다른 브릭들의 60fps 튕김 물리 업데이트
+      // 💥 충돌 또는 중력 붕괴로 떨어지는 브릭들의 60fps 물리 업데이트
       if (knockedMapRef.current.size > 0) {
         knockedMapRef.current.forEach((p, id) => {
           const bIdx = bricks.findIndex((b) => b.id === id);
@@ -751,26 +831,27 @@ const PlayableBricksGroup: React.FC<{
           const pivot = bIdx >= 0 ? brickPivots[bIdx] : null;
           if (!g || !pivot) return;
 
-          p.vy -= 20 * dt;
+          p.vy -= 22 * dt;
           p.px += p.vx * dt;
           p.py += p.vy * dt;
           p.pz += p.vz * dt;
 
-          if (p.py < -0.3) {
-            p.py = -0.3;
-            p.vy = -p.vy * 0.38;
-            p.vx *= 0.78;
-            p.vz *= 0.78;
-            p.rx *= 0.75;
-            p.ry *= 0.75;
-            p.rz *= 0.75;
+          const floorY = pivot.floorDropY;
+          if (p.py < floorY) {
+            p.py = floorY;
+            p.vy = -p.vy * 0.34;
+            p.vx *= 0.74;
+            p.vz *= 0.74;
+            p.rx *= 0.7;
+            p.ry *= 0.7;
+            p.rz *= 0.7;
           }
 
           p.rotX += p.rx * dt;
           p.rotY += p.ry * dt;
           p.rotZ += p.rz * dt;
 
-          g.position.set(pivot.cx + p.px, Math.max(0, p.py), pivot.cz + p.pz);
+          g.position.set(pivot.cx + p.px, p.py, pivot.cz + p.pz);
           g.rotation.set(p.rotX, p.rotY, p.rotZ);
         });
       }
@@ -815,6 +896,8 @@ const PlayableBricksGroup: React.FC<{
         }
 
         if (hitAny) {
+          // 아래 기둥이 부딪혀 날아가면 그 위에 올려져 있던 브릭들도 중력에 의해 와르르 낙하!
+          triggerGravityCollapse(knockedMapRef.current, activeId);
           state.speed *= 0.72;
           const now = performance.now();
           if (now - lastCrashSoundRef.current > 180) {
@@ -1077,6 +1160,25 @@ const PlayableBricksGroup: React.FC<{
             p.rz += (Math.random() - 0.5) * 12 * strength;
           }
         });
+
+        // 🌍 아래 기둥이 날아간 위쪽 브릭들도 중력에 의해 와르르 무너져 떨어지도록 연쇄 붕괴 판정!
+        const fallenMap = new Map<string, SmashPhysics>();
+        smashDataRef.current.forEach((p, idx) => {
+          if (p.vx !== 0 || p.vy !== 0 || p.vz !== 0 || p.py !== 0) {
+            const pv = brickPivots[idx];
+            if (pv) fallenMap.set(pv.id, p);
+          }
+        });
+        triggerGravityCollapse(fallenMap);
+        fallenMap.forEach((phys, id) => {
+          const idx = brickPivots.findIndex((pv) => pv.id === id);
+          if (idx >= 0) {
+            const cur = smashDataRef.current[idx];
+            if (cur && cur.vx === 0 && cur.vy === 0 && cur.vz === 0) {
+              smashDataRef.current[idx] = phys;
+            }
+          }
+        });
       }
 
       // 클릭 지점 대포알 & 충격파 링 애니메이션
@@ -1176,14 +1278,15 @@ const PlayableBricksGroup: React.FC<{
           p.py += p.vy * dt;
           p.pz += p.vz * dt;
 
-          if (p.py < -0.5) {
-            p.py = -0.5;
-            p.vy = -p.vy * 0.42;
-            p.vx *= 0.78;
-            p.vz *= 0.78;
-            p.rx *= 0.75;
-            p.ry *= 0.75;
-            p.rz *= 0.75;
+          const floorY = pivot.floorDropY;
+          if (p.py < floorY) {
+            p.py = floorY;
+            p.vy = -p.vy * 0.4;
+            p.vx *= 0.76;
+            p.vz *= 0.76;
+            p.rx *= 0.72;
+            p.ry *= 0.72;
+            p.rz *= 0.72;
           }
 
           p.rotX += p.rx * dt;
