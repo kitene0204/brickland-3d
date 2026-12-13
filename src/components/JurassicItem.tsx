@@ -583,7 +583,270 @@ export const JurassicItem: React.FC<JurassicItemProps> = ({
   }
 
   // --------------------------------------------------------------------------
-  // 11. 쥬라기 월드 인물 미니피규어 4종 (오웬 · 클레어 · 그랜트 박사 · 카일라)
+  // 10-2. 스피노사우루스 (76976: 진갈색 + 노란 줄무늬 거대한 등 돛! 2×5, 높이 7 / halfH=1.4)
+  // --------------------------------------------------------------------------
+  if (typeId === 'jw_spinosaurus') {
+    const bodyCol = c('#5C3A21');
+    const darkCol = c('#3B2314');
+    const sailStripe = c('#FACC15');
+    return (
+      <group>
+        {/* 굵은 뒷다리 2개 (발바닥 -1.4 정확히 밀착!) */}
+        {[-0.46, 0.46].map((lx, i) => (
+          <group key={i} position={[lx, -1.0, -0.15]}>
+            <mesh castShadow={!isGhost}>
+              <boxGeometry args={[0.38, 0.8, 0.54]} />
+              <meshStandardMaterial color={bodyCol} roughness={0.44} transparent={transparent} opacity={opacity} />
+            </mesh>
+            <mesh position={[0, -0.35, 0.22]}>
+              <boxGeometry args={[0.42, 0.1, 0.3]} />
+              <meshStandardMaterial color={darkCol} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* 거대한 몸통 + 노란 줄무늬 대형 등 돛(Sail)!! */}
+        <mesh position={[0, -0.22, -0.15]} rotation={[-0.08, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.96, 0.82, 1.88]} />
+          <meshStandardMaterial color={bodyCol} roughness={0.44} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 반원형 돛 메인 */}
+        <mesh position={[0, 0.36, -0.12]} rotation={[0, 0, Math.PI / 2]} castShadow={!isGhost}>
+          <cylinderGeometry args={[0.92, 0.92, 0.18, 18, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial color={darkCol} roughness={0.4} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 돛 위 선명한 노란 줄무늬 5줄 */}
+        {[-0.56, -0.28, 0, 0.28, 0.56].map((sz, i) => (
+          <mesh key={i} position={[0, 0.72 - Math.abs(sz) * 0.42, sz - 0.12]}>
+            <boxGeometry args={[0.21, 0.65 - Math.abs(sz) * 0.45, 0.1]} />
+            <meshStandardMaterial color={sailStripe} roughness={0.35} />
+          </mesh>
+        ))}
+
+        {/* 앞팔 2개 */}
+        {[-0.5, 0.5].map((ax, i) => (
+          <mesh key={i} position={[ax, -0.3, 0.68]} rotation={[0.5, 0, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.16, 0.48, 0.18]} />
+            <meshStandardMaterial color={bodyCol} />
+          </mesh>
+        ))}
+
+        {/* 길쭉한 악어형 주둥이 + 붉은 눈가 무늬 + 이빨 */}
+        <mesh position={[0, 0.2, 0.95]} rotation={[0.42, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.58, 0.72, 0.56]} />
+          <meshStandardMaterial color={bodyCol} />
+        </mesh>
+        <group position={[0, 0.58, 1.56]}>
+          <mesh position={[0, 0.08, 0.15]} castShadow={!isGhost}>
+            <boxGeometry args={[0.56, 0.36, 1.18]} />
+            <meshStandardMaterial color={bodyCol} />
+          </mesh>
+          <mesh position={[0, -0.18, 0.2]} rotation={[0.22, 0, 0]}>
+            <boxGeometry args={[0.48, 0.16, 1.05]} />
+            <meshStandardMaterial color={darkCol} />
+          </mesh>
+          {[-0.18, 0.18].map((tx, i) => (
+            <React.Fragment key={i}>
+              <mesh position={[tx, -0.08, 0.56]}><coneGeometry args={[0.04, 0.13, 4]} /><meshStandardMaterial color="#FFFFFF" /></mesh>
+              <mesh position={[tx, -0.08, 0.32]}><coneGeometry args={[0.04, 0.13, 4]} /><meshStandardMaterial color="#FFFFFF" /></mesh>
+            </React.Fragment>
+          ))}
+          {/* 붉은 눈가 무늬 & 콧등 볏 */}
+          <mesh position={[0, 0.3, 0.25]}><boxGeometry args={[0.14, 0.14, 0.45]} /><meshStandardMaterial color="#DC2626" /></mesh>
+          <mesh position={[-0.29, 0.12, 0.08]}><boxGeometry args={[0.04, 0.12, 0.18]} /><meshStandardMaterial color="#DC2626" /></mesh>
+          <mesh position={[0.29, 0.12, 0.08]}><boxGeometry args={[0.04, 0.12, 0.18]} /><meshStandardMaterial color="#DC2626" /></mesh>
+        </group>
+
+        {/* 길고 구불거리는 꼬리 */}
+        <mesh position={[0, -0.18, -1.62]} rotation={[0.12, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.42, 0.36, 1.55]} />
+          <meshStandardMaterial color={bodyCol} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 10-3. 케찰코아툴루스 (76976 대형 익룡: 4×4, 높이 5 / worldHeight=2.0, halfH=1.0)
+  // --------------------------------------------------------------------------
+  if (typeId === 'jw_quetzalcoatlus') {
+    const bodyGray = c('#64748B');
+    const brownTrim = c('#92400E');
+    const beakCream = c('#FEF3C7');
+    return (
+      <group>
+        {/* 두 다리 (바닥 -1.0에 정확히 밀착해 둥지/사원 위 착지 가능!) */}
+        {[-0.26, 0.26].map((lx, i) => (
+          <group key={i} position={[lx, -0.7, -0.1]}>
+            <mesh castShadow={!isGhost}><boxGeometry args={[0.14, 0.6, 0.16]} /><meshStandardMaterial color={brownTrim} /></mesh>
+            <mesh position={[0, -0.27, 0.12]}><boxGeometry args={[0.22, 0.06, 0.24]} /><meshStandardMaterial color={brownTrim} /></mesh>
+          </group>
+        ))}
+
+        {/* 몸통 */}
+        <mesh position={[0, -0.24, -0.1]} rotation={[-0.2, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.68, 0.48, 1.15]} />
+          <meshStandardMaterial color={bodyGray} roughness={0.4} transparent={transparent} opacity={opacity} />
+        </mesh>
+
+        {/* 4칸 폭의 거대한 양쪽 익룡 날개 (청회색 + 갈색 무늬!) */}
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 0.36, -0.1, 0.05]} rotation={[0, 0, side * 0.12]}>
+            <mesh position={[side * 0.72, 0.08, 0]} castShadow={!isGhost}>
+              <boxGeometry args={[1.45, 0.08, 0.92]} />
+              <meshStandardMaterial color={bodyGray} roughness={0.42} transparent={transparent} opacity={opacity} />
+            </mesh>
+            <mesh position={[side * 0.72, 0.12, 0.38]}>
+              <boxGeometry args={[1.42, 0.1, 0.16]} />
+              <meshStandardMaterial color={brownTrim} />
+            </mesh>
+            <mesh position={[side * 1.48, 0.18, -0.1]} rotation={[0, side * 0.2, -side * 0.15]} castShadow={!isGhost}>
+              <boxGeometry args={[0.72, 0.06, 0.68]} />
+              <meshStandardMaterial color={brownTrim} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* 긴 목 + 벼슬 달린 머리 + 크림/주황/파란 끝 긴 부리 */}
+        <mesh position={[0, 0.26, 0.65]} rotation={[0.35, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.28, 0.85, 0.28]} />
+          <meshStandardMaterial color={bodyGray} />
+        </mesh>
+        <group position={[0, 0.68, 1.05]}>
+          <mesh castShadow={!isGhost}><boxGeometry args={[0.32, 0.3, 0.48]} /><meshStandardMaterial color={bodyGray} /></mesh>
+          {/* 뒤로 뻗은 익룡 벼슬 */}
+          <mesh position={[0, 0.16, -0.35]} rotation={[-0.2, 0, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.1, 0.18, 0.56]} />
+            <meshStandardMaterial color="#EA580C" />
+          </mesh>
+          {/* 크림색 긴 부리 + 파란 부리 끝 */}
+          <mesh position={[0, -0.02, 0.56]} castShadow={!isGhost}><boxGeometry args={[0.18, 0.18, 0.72]} /><meshStandardMaterial color={beakCream} /></mesh>
+          <mesh position={[0, -0.02, 0.96]}><coneGeometry args={[0.1, 0.26, 4]} /><meshStandardMaterial color="#0284C7" /></mesh>
+          <mesh position={[-0.17, 0.06, 0.06]}><boxGeometry args={[0.03, 0.08, 0.08]} /><meshStandardMaterial color="#FACC15" /></mesh>
+          <mesh position={[0.17, 0.06, 0.06]}><boxGeometry args={[0.03, 0.08, 0.08]} /><meshStandardMaterial color="#FACC15" /></mesh>
+        </group>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 10-4. 모사사우루스 (77983 거대 바다 공룡: 3×6, 높이 4 / worldHeight=1.6, halfH=0.8)
+  // --------------------------------------------------------------------------
+  if (typeId === 'jw_mosasaurus') {
+    const seaBlue = c('#475569');
+    const bellyGray = c('#CBD5E1');
+    return (
+      <group>
+        {/* 유선형 하부 배 (바닥 -0.8 정확히 밀착!) */}
+        <mesh position={[0, -0.68, 0.1]} castShadow={!isGhost}>
+          <boxGeometry args={[1.02, 0.24, 3.2]} />
+          <meshStandardMaterial color={bellyGray} roughness={0.35} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 거대한 바다 괴수 등 몸통 */}
+        <mesh position={[0, -0.34, 0.1]} castShadow={!isGhost}>
+          <boxGeometry args={[1.14, 0.56, 3.35]} />
+          <meshStandardMaterial color={seaBlue} roughness={0.32} transparent={transparent} opacity={opacity} />
+        </mesh>
+
+        {/* 양옆 대형 지느러미 4개 (앞 2개 + 뒤 2개) */}
+        {[-1, 1].map((side) => (
+          <React.Fragment key={side}>
+            <mesh position={[side * 0.92, -0.52, 0.85]} rotation={[0, side * 0.35, -side * 0.1]} castShadow={!isGhost}>
+              <boxGeometry args={[0.92, 0.12, 0.52]} />
+              <meshStandardMaterial color={seaBlue} />
+            </mesh>
+            <mesh position={[side * 0.78, -0.54, -0.65]} rotation={[0, side * 0.3, -side * 0.08]} castShadow={!isGhost}>
+              <boxGeometry args={[0.68, 0.1, 0.42]} />
+              <meshStandardMaterial color={seaBlue} />
+            </mesh>
+          </React.Fragment>
+        ))}
+
+        {/* 입 벌린 거대 아가리 + 촘촘한 이빨 6개 */}
+        <group position={[0, -0.32, 2.25]}>
+          <mesh position={[0, 0.18, 0]} castShadow={!isGhost}><boxGeometry args={[0.92, 0.34, 1.15]} /><meshStandardMaterial color={seaBlue} /></mesh>
+          <mesh position={[0, -0.18, 0.02]} rotation={[0.18, 0, 0]} castShadow={!isGhost}><boxGeometry args={[0.78, 0.2, 1.05]} /><meshStandardMaterial color={bellyGray} /></mesh>
+          {[-0.28, 0, 0.28].map((tx, i) => (
+            <React.Fragment key={i}>
+              <mesh position={[tx, 0, 0.45]}><coneGeometry args={[0.04, 0.14, 4]} /><meshStandardMaterial color="#FFFFFF" /></mesh>
+              <mesh position={[tx, 0, 0.18]}><coneGeometry args={[0.04, 0.14, 4]} /><meshStandardMaterial color="#FFFFFF" /></mesh>
+            </React.Fragment>
+          ))}
+          <mesh position={[-0.47, 0.22, -0.1]}><boxGeometry args={[0.04, 0.12, 0.14]} /><meshStandardMaterial color="#FACC15" /></mesh>
+          <mesh position={[0.47, 0.22, -0.1]}><boxGeometry args={[0.04, 0.12, 0.14]} /><meshStandardMaterial color="#FACC15" /></mesh>
+        </group>
+
+        {/* 긴 꼬리 & 유선형 수직 꼬리 지느러미 */}
+        <mesh position={[0, -0.38, -2.0]} castShadow={!isGhost}><boxGeometry args={[0.56, 0.38, 1.35]} /><meshStandardMaterial color={seaBlue} /></mesh>
+        <mesh position={[0, -0.18, -2.72]} rotation={[-0.25, 0, 0]} castShadow={!isGhost}><boxGeometry args={[0.12, 0.85, 0.48]} /><meshStandardMaterial color={seaBlue} /></mesh>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 10-5. 수상 부표 헬기 (77983 주황·검정 플로트 헬기: 3×4, 높이 5 / halfH=1.0)
+  // --------------------------------------------------------------------------
+  if (typeId === 'jw_float_heli') {
+    const orange = c('#F97316');
+    const dark = c('#1E293B');
+    return (
+      <group>
+        {/* 수상 착륙용 대형 부표 플로트 2개 (바닥 -1.0 밀착!) */}
+        {[-0.78, 0.78].map((sx, i) => (
+          <mesh key={i} position={[sx, -0.82, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow={!isGhost}>
+            <cylinderGeometry args={[0.18, 0.18, 2.35, 14]} />
+            <meshStandardMaterial color={orange} roughness={0.35} />
+          </mesh>
+        ))}
+        {/* 주황·검정 헬기 동체 + 투명 유리 조종석 */}
+        <mesh position={[0, -0.25, -0.15]} castShadow={!isGhost}>
+          <boxGeometry args={[1.18, 0.82, 1.85]} />
+          <meshStandardMaterial color={orange} roughness={0.3} transparent={transparent} opacity={opacity} />
+        </mesh>
+        <mesh position={[0, -0.18, 0.98]} castShadow={!isGhost}>
+          <boxGeometry args={[1.05, 0.66, 0.72]} />
+          <meshStandardMaterial color="#7CE8FF" transparent opacity={0.62} roughness={0.08} />
+        </mesh>
+        <mesh position={[0, -0.12, -1.45]} castShadow={!isGhost}><boxGeometry args={[0.32, 0.32, 1.1]} /><meshStandardMaterial color={dark} /></mesh>
+        <mesh position={[0, 0.22, -1.88]} castShadow={!isGhost}><boxGeometry args={[0.12, 0.65, 0.4]} /><meshStandardMaterial color={orange} /></mesh>
+        {/* 4엽 로터 */}
+        <mesh position={[0, 0.42, -0.1]}><cylinderGeometry args={[0.15, 0.17, 0.56, 12]} /><meshStandardMaterial color={dark} /></mesh>
+        <mesh position={[0, 0.68, -0.1]} castShadow={!isGhost}><boxGeometry args={[2.7, 0.08, 0.24]} /><meshStandardMaterial color={dark} /></mesh>
+        <mesh position={[0, 0.68, -0.1]} castShadow={!isGhost}><boxGeometry args={[0.24, 0.08, 2.7]} /><meshStandardMaterial color={dark} /></mesh>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 10-6. 고대 둥지 & 공룡 알 (76976 t=386s 사원 2층 둥지: 2×2, 높이 2 / halfH=0.4)
+  // --------------------------------------------------------------------------
+  if (typeId === 'jw_dino_nest') {
+    return (
+      <group>
+        {/* 나뭇가지 둥지 바닥 (-0.4 밀착!) */}
+        <mesh position={[0, -0.24, 0]} castShadow={!isGhost}>
+          <cylinderGeometry args={[0.88, 0.96, 0.32, 16]} />
+          <meshStandardMaterial color={c('#78350F')} roughness={0.65} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 온전한 큰 공룡 알 1개 */}
+        <mesh position={[-0.28, 0.06, 0.12]} scale={[1, 1.35, 1]} castShadow={!isGhost}>
+          <sphereGeometry args={[0.24, 14, 14]} />
+          <meshStandardMaterial color="#FEFCE8" roughness={0.3} />
+        </mesh>
+        {/* 부화해 깨진 알껍질 1개 */}
+        <mesh position={[0.3, -0.02, -0.1]} scale={[1, 1.2, 1]} castShadow={!isGhost}>
+          <sphereGeometry args={[0.22, 14, 10, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.6]} />
+          <meshStandardMaterial color="#FDE68A" roughness={0.35} />
+        </mesh>
+        {/* 덩굴 잎 장식 */}
+        <mesh position={[0.55, -0.12, 0.52]}><boxGeometry args={[0.42, 0.1, 0.26]} /><meshStandardMaterial color="#16A34A" /></mesh>
+        <mesh position={[-0.58, -0.12, -0.48]}><boxGeometry args={[0.42, 0.1, 0.26]} /><meshStandardMaterial color="#16A34A" /></mesh>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 11. 쥬라기 월드 인물 미니피규어 7종 (오웬·클레어·그랜트·카일라 + 조라·루미스·덩컨)
   // --------------------------------------------------------------------------
   const person = (() => {
     switch (typeId) {
@@ -593,6 +856,12 @@ export const JurassicItem: React.FC<JurassicItemProps> = ({
         return { pants: '#1E293B', torso: '#0F766E', vest: '#0D9488', skin: '#FDE68A', hair: '#EA580C', hat: 'none', item: 'radio' };
       case 'jw_grant':
         return { pants: '#78350F', torso: '#64748B', vest: '#94A3B8', skin: '#F5CBA7', hair: '#94A3B8', hat: 'fedora', item: 'claw' };
+      case 'jw_zora':
+        return { pants: '#1E293B', torso: '#334155', vest: '#18181B', skin: '#FDE68A', hair: '#FACC15', hat: 'none', item: 'rifle' };
+      case 'jw_loomis':
+        return { pants: '#475569', torso: '#92400E', vest: '#B45309', skin: '#F5CBA7', hair: '#57534E', hat: 'none', item: 'claw' };
+      case 'jw_duncan':
+        return { pants: '#334155', torso: '#F472B6', vest: '#475569', skin: '#8D5524', hair: '#15803D', hat: 'beret', item: 'rifle' };
       case 'jw_kayla':
       default:
         return { pants: '#3F6212', torso: '#4D7C0F', vest: '#365314', skin: '#8D5524', hair: '#18181B', hat: 'pilot', item: 'none' };
@@ -659,6 +928,9 @@ export const JurassicItem: React.FC<JurassicItemProps> = ({
         )}
         {person.hat === 'pilot' && (
           <mesh position={[0, 0.18, 0.24]}><boxGeometry args={[0.44, 0.14, 0.1]} /><meshStandardMaterial color="#38BDF8" transparent opacity={0.75} /></mesh>
+        )}
+        {person.hat === 'beret' && (
+          <mesh position={[0.04, 0.34, 0]} rotation={[0, 0, -0.18]}><cylinderGeometry args={[0.32, 0.28, 0.14, 16]} /><meshStandardMaterial color="#15803D" /></mesh>
         )}
       </group>
     </group>

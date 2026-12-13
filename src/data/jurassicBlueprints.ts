@@ -184,4 +184,98 @@ export const JURASSIC_BLUEPRINTS: Blueprint[] = [
       { typeId: 'jw_grant', x: 15, y: 0, z: 20, rotation: 0, color: JW.tan, hint: 'VIP 방문객 그랜트 박사까지 놓으면 완성!' },
     ],
   },
+
+  // ==========================================================================
+  // 5. 76976 스피노사우루스 & 케찰코아툴루스 고대 사원 (24×24, 24단계 · t=386s 반영!)
+  // ==========================================================================
+  {
+    id: 'jw-bp-76976-spino-temple',
+    title: '76976 스피노사우루스 & 고대 사원',
+    emoji: '🦖',
+    theme: '공룡',
+    difficulty: 4,
+    boardSize: 24,
+    description:
+      '해골 함정 동굴과 푸른 폭포, 2층 고대 둥지 위에 앉은 케찰코아툴루스(t=386s), 6륜 픽업트럭과 스피노사우루스!',
+    steps: [
+      // 고대 사원 1층 바위 절벽 · 폭포 · 해골 이빨 함정 동굴 (x=3..11, z=4..8)
+      { typeId: '2x4', x: 5, y: 0, z: 4, rotation: 1, color: JW.tan, hint: '고대 사원 1층 황토 바위 뒷벽을 쌓아요!' },
+      { typeId: '2x4', x: 5, y: 3, z: 4, rotation: 1, color: JW.darkGray, hint: '사원 1층 회색 석벽 상단을 올려요!' },
+      { typeId: '2x2', x: 9, y: 0, z: 5, rotation: 0, color: JW.tan, hint: '사원 오른쪽 바위 기둥 1층!' },
+      { typeId: '2x2', x: 9, y: 3, z: 5, rotation: 0, color: JW.darkGray, hint: '사원 오른쪽 바위 기둥 2층!' },
+      { typeId: 'arch1x4', x: 5, y: 0, z: 7, rotation: 1, color: JW.darkGray, hint: '동굴 아치 입구를 세워요!' },
+      { typeId: 'slope1x1', x: 6, y: 4, z: 7, rotation: 0, color: JW.white, hint: '동굴 위 하얀 해골 이빨 함정 1!' },
+      { typeId: 'slope1x1', x: 7, y: 4, z: 7, rotation: 0, color: JW.white, hint: '동굴 위 하얀 해골 이빨 함정 2!' },
+      { typeId: 't1x2', x: 4, y: 0, z: 5, rotation: 0, color: JW.sky, isTransparent: true, hint: '사원 왼쪽에서 쏟아지는 푸른 투명 폭포!' },
+      { typeId: 'p2x2', x: 3, y: 0, z: 7, rotation: 0, color: JW.sky, isTransparent: true, hint: '폭포 아래 시원한 물웅덩이!' },
+
+      // 사원 2층 테라스 · 고대 공룡 알 둥지 · 케찰코아툴루스 착지 (t=386s!)
+      { typeId: 'p4x8', x: 4, y: 6, z: 4, rotation: 1, color: JW.tan, hint: '사원 2층 넓은 제단 바닥을 덮어요!' },
+      { typeId: 't1x1', x: 4, y: 7, z: 4, rotation: 0, color: JW.darkGray, hint: '2층 왼쪽 고대 석상 기둥!' },
+      { typeId: 't1x1', x: 11, y: 7, z: 4, rotation: 0, color: JW.darkGray, hint: '2층 오른쪽 고대 석상 기둥!' },
+      { typeId: 'jw_dino_nest', x: 7, y: 7, z: 5, rotation: 0, color: JW.brown, hint: '2층 중앙에 공룡 알이 든 고대 둥지를 놓아요!' },
+      { typeId: 'jw_quetzalcoatlus', x: 6, y: 9, z: 4, rotation: 0, color: JW.sky, hint: 't=386s 명장면! 둥지 위에 내려앉은 거대한 케찰코아툴루스!' },
+
+      // 오른쪽 6륜 진빨강·베이지 픽업트럭 & 노란 채혈 가방 (x=16..19, z=4..9)
+      { typeId: '2x6', x: 17, y: 0, z: 4, rotation: 0, color: JW.red, hint: '6륜 픽업트럭의 진빨강 긴 차체!' },
+      { typeId: 'wheel1x2', x: 16, y: 0, z: 4, rotation: 0, color: JW.black, hint: '트럭 왼쪽 뒷바퀴 2짝!' },
+      { typeId: 'wheel1x2', x: 16, y: 0, z: 6, rotation: 0, color: JW.black, hint: '트럭 왼쪽 가운데 바퀴!' },
+      { typeId: 'wheel1x2', x: 16, y: 0, z: 8, rotation: 0, color: JW.black, hint: '트럭 왼쪽 앞바퀴!' },
+      { typeId: 'wheel1x2', x: 19, y: 0, z: 4, rotation: 0, color: JW.black, hint: '트럭 오른쪽 뒷바퀴 2짝!' },
+      { typeId: 'wheel1x2', x: 19, y: 0, z: 8, rotation: 0, color: JW.black, hint: '트럭 오른쪽 앞바퀴!' },
+      { typeId: 'windshield2x2', x: 17, y: 3, z: 7, rotation: 0, color: JW.sky, hint: '트럭 앞유리창!' },
+      { typeId: 'chest1x2', x: 17, y: 3, z: 4, rotation: 1, color: JW.yellow, hint: '짐칸 속 DNA 주사기 3개가 든 노란 채혈 가방!' },
+
+      // 앞마당 거대한 스피노사우루스 & 주역 3인방!
+      { typeId: 'palm1x1', x: 2, y: 0, z: 13, rotation: 0, color: JW.green, hint: '정글 야자수!' },
+      { typeId: 'jw_spinosaurus', x: 7, y: 0, z: 13, rotation: 0, color: JW.brown, hint: '노란 줄무늬 등 돛이 멋진 초대형 스피노사우루스!' },
+      { typeId: 'jw_zora', x: 13, y: 0, z: 17, rotation: 2, color: JW.darkGray, hint: 'DNA 추적자 조라 베넷!' },
+      { typeId: 'jw_loomis', x: 15, y: 0, z: 18, rotation: 2, color: JW.brown, hint: '루미스 박사!' },
+      { typeId: 'jw_duncan', x: 17, y: 0, z: 17, rotation: 2, color: JW.green, hint: '덩컨 킨케이드까지 세우면 76976 완성!' },
+    ],
+  },
+
+  // ==========================================================================
+  // 6. 77983 모사사우루스 공룡 보트 공격 (24×24, 21단계 · 커스텀 대형 해양 탐사선!)
+  // ==========================================================================
+  {
+    id: 'jw-bp-77983-mosa-boat',
+    title: '77983 모사사우루스 보트 공격',
+    emoji: '🐋',
+    theme: '공룡',
+    difficulty: 4,
+    boardSize: 24,
+    description:
+      '수상 부표 헬기를 실은 주황·회색 대형 해양 탐사선 보트를 향해 바다 괴수 모사사우루스가 덮쳐옵니다!',
+    steps: [
+      // 푸른 바다 물결 바닥 (y=0)
+      { typeId: 'p4x8', x: 2, y: 0, z: 8, rotation: 1, color: JW.blue, isTransparent: true, hint: '깊은 바다 왼쪽 수면 1!' },
+      { typeId: 'p4x8', x: 10, y: 0, z: 8, rotation: 1, color: JW.sky, isTransparent: true, hint: '탐사선이 떠 있는 오른쪽 바다 수면!' },
+      { typeId: 'p4x8', x: 2, y: 0, z: 12, rotation: 1, color: JW.sky, isTransparent: true, hint: '모사사우루스가 헤엄치는 앞바다!' },
+      { typeId: 'p4x8', x: 10, y: 0, z: 12, rotation: 1, color: JW.blue, isTransparent: true, hint: '앞바다 오른쪽 수면!' },
+
+      // 주황·회색 대형 단일 선체 탐사 보트 (x=11..16, z=3..14)
+      { typeId: '2x6', x: 12, y: 1, z: 9, rotation: 0, color: JW.orange, hint: '대형 탐사선 보트의 주황색 앞쪽 선체!' },
+      { typeId: '2x6', x: 12, y: 1, z: 3, rotation: 0, color: JW.orange, hint: '헬리패드가 올라갈 뒤쪽 선체!' },
+      { typeId: 'slope2x2', x: 12, y: 1, z: 15, rotation: 0, color: JW.orange, hint: '파도를 가르는 날렵한 보트 뱃머리!' },
+      { typeId: '1x6', x: 11, y: 1, z: 9, rotation: 0, color: JW.darkGray, hint: '보트 오른쪽 회색 안전 난간!' },
+      { typeId: '1x6', x: 14, y: 1, z: 9, rotation: 0, color: JW.darkGray, hint: '보트 왼쪽 회색 안전 난간!' },
+
+      // 조타실 & 레이더 · 노란 크레인 · 노란 수중 드론
+      { typeId: '2x4', x: 11, y: 4, z: 10, rotation: 1, color: JW.white, hint: '보트 중앙 2층 하얀 조타실!' },
+      { typeId: 'window1x2', x: 12, y: 4, z: 12, rotation: 1, color: JW.sky, hint: '조타실 앞 유리창!' },
+      { typeId: 'antenna1x1', x: 12, y: 7, z: 10, rotation: 0, color: JW.darkGray, hint: '조타실 지붕 위 위성 레이더 안테나!' },
+      { typeId: 'lamp1x1', x: 15, y: 4, z: 11, rotation: 0, color: JW.yellow, hint: '갑판 위 노란 수중 드론과 크레인!' },
+
+      // 뒤쪽 넓은 헬리패드 & 수상 부표 헬기!
+      { typeId: 'p4x4', x: 11, y: 4, z: 4, rotation: 0, color: JW.darkGray, hint: '보트 뒤쪽 넓은 헬리패드 착륙장!' },
+      { typeId: 'jw_float_heli', x: 11, y: 5, z: 4, rotation: 0, color: JW.orange, hint: '수상 착륙 부표가 달린 주황색 구조 헬기!' },
+
+      // 바다 괴수 모사사우루스 대공격 & 탐험대 3인방!
+      { typeId: 'jw_mosasaurus', x: 4, y: 1, z: 10, rotation: 0, color: JW.darkGray, hint: '탐사선을 향해 솟구치는 초대형 바다 괴수 모사사우루스!' },
+      { typeId: 'jw_zora', x: 13, y: 4, z: 14, rotation: 2, color: JW.darkGray, hint: '뱃머리에서 주사기 총을 겨눈 조라 베넷!' },
+      { typeId: 'jw_loomis', x: 11, y: 4, z: 9, rotation: 0, color: JW.brown, hint: '조타실 앞 루미스 박사!' },
+      { typeId: 'jw_duncan', x: 15, y: 4, z: 9, rotation: 0, color: JW.green, hint: '선장 덩컨 킨케이드까지 놓으면 77983 완성!' },
+    ],
+  },
 ];

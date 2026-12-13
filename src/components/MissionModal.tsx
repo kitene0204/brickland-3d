@@ -330,6 +330,20 @@ export const MissionModal: React.FC = () => {
               >
                 🌋 게이트
               </button>
+              <button
+                type="button"
+                onClick={() => startMission('jw-bp-76976-spino-temple')}
+                className="h-7 rounded-xl bg-amber-500 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-95"
+              >
+                🦖 스피노
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('jw-bp-77983-mosa-boat')}
+                className="h-7 rounded-xl bg-sky-600 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-sky-700 active:scale-95"
+              >
+                🐋 모사
+              </button>
             </div>
           </div>
         </div>

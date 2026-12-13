@@ -489,6 +489,15 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'jw_biosyn_heli', name: '바이오신 헬기', width: 3, depth: 5, heightUnits: 5, category: 'jurassic', shape: 'jurassic_item', icon: '🚁' },
   { id: 'jw_buggy', name: '쥬라기 버기카', width: 2, depth: 3, heightUnits: 3, category: 'jurassic', shape: 'jurassic_item', icon: '🚙' },
   { id: 'jw_incubator', name: '공룡 알 부화기', width: 2, depth: 2, heightUnits: 4, category: 'jurassic', shape: 'jurassic_item', icon: '🥚' },
+  // 쥬라기 월드: 새로운 시작 (76976 스피노·케찰코아툴루스 & 77983 모사사우루스) 신규 8종!
+  { id: 'jw_spinosaurus', name: '스피노사우루스', width: 2, depth: 5, heightUnits: 7, category: 'jurassic', shape: 'jurassic_item', icon: '🦖' },
+  { id: 'jw_quetzalcoatlus', name: '케찰코아툴루스', width: 4, depth: 4, heightUnits: 5, category: 'jurassic', shape: 'jurassic_item', icon: '🦅' },
+  { id: 'jw_mosasaurus', name: '모사사우루스', width: 3, depth: 6, heightUnits: 4, category: 'jurassic', shape: 'jurassic_item', icon: '🐋' },
+  { id: 'jw_zora', name: '조라 베넷', width: 1, depth: 1, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '👱' },
+  { id: 'jw_loomis', name: '루미스 박사', width: 1, depth: 1, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '👓' },
+  { id: 'jw_duncan', name: '덩컨 킨케이드', width: 1, depth: 1, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '🧢' },
+  { id: 'jw_float_heli', name: '수상 부표 헬기', width: 3, depth: 4, heightUnits: 5, category: 'jurassic', shape: 'jurassic_item', icon: '🚁' },
+  { id: 'jw_dino_nest', name: '고대 둥지 & 알', width: 2, depth: 2, heightUnits: 2, category: 'jurassic', shape: 'jurassic_item', icon: '🪺' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
