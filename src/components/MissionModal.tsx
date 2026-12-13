@@ -85,13 +85,18 @@ export const MissionModal: React.FC = () => {
 
   const rank = getBuilderRank(completedBlueprints.length);
 
-  // 모달이 닫힐 때 검색 상태를 초기화하고, 검색 버튼을 누르면 입력창에 자동 포커스합니다
-  useEffect(() => {
-    if (!missionModalOpen) {
-      setSearchOpen(false);
-      setSearchQuery('');
-    }
-  }, [missionModalOpen]);
+  // 모달 닫기·미션 시작 시 검색 상태를 함께 정리하고, 검색 패널을 열면 입력창에 포커스합니다
+  const handleCloseModal = () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    closeMissionModal();
+  };
+
+  const handleStartMission = (id: string) => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    startMission(id);
+  };
 
   useEffect(() => {
     if (searchOpen) {
@@ -211,7 +216,7 @@ export const MissionModal: React.FC = () => {
 
             <button
               type="button"
-              onClick={closeMissionModal}
+              onClick={handleCloseModal}
               aria-label="닫기"
               className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-600 shadow-sm transition active:scale-90 hover:bg-slate-100"
             >
@@ -640,7 +645,7 @@ export const MissionModal: React.FC = () => {
               <button
                 key={bp.id}
                 type="button"
-                onClick={() => startMission(bp.id)}
+                onClick={() => handleStartMission(bp.id)}
                 className={`group relative flex flex-col items-start rounded-3xl border-2 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] ${
                   isMaster
                     ? 'border-amber-400 bg-gradient-to-b from-amber-50/90 to-white ring-2 ring-amber-200/70'
