@@ -93,7 +93,8 @@ export type BrickCategory =
   | 'cmf'
   | 'racers'
   | 'city'
-  | 'ninjago';
+  | 'ninjago'
+  | 'jurassic';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
@@ -121,6 +122,7 @@ export type BrickShape =
   | 'racer_item'   // 레고 레이서(LEGO Racers) 자동차·드라이버·서킷
   | 'city_item'    // 레고 시티(LEGO City) 소방차·구급차·헬기·열차·도로판
   | 'ninjago_item' // 레고 닌자고(LEGO Ninjago) 6대 닌자·드래곤·메카·수도원!
+  | 'jurassic_item'// 레고 쥬라기 월드 도미니언 (공룡 7종 + 인물 4종 + 차량/부화기 3종!)
   | 'extra_part';  // 확장 특수 브릭 (아치·앞유리·날개·프로펠러·핸들·사다리·계단·야자수·울타리·가로등·신호등·깃발·보물상자·보석·횃불·벤치)
 
 /** 브릭 카탈로그 항목(설계도) */
@@ -171,6 +173,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'racers', label: '레이서', emoji: '🏎️' },
   { id: 'city', label: '레고 시티', emoji: '🏙️' },
   { id: 'ninjago', label: '닌자고', emoji: '🐉' },
+  { id: 'jurassic', label: '쥬라기 월드', emoji: '🦖' },
 ];
 
 /** 브릭 카탈로그 */
@@ -470,6 +473,22 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'nin_imperator', name: '도깨비 임페라토르', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '👹' },
   { id: 'nin_gardoz', name: '변신드래곤 가르도즈', width: 4, depth: 5, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🐉' },
   { id: 'nin_oni_mech', name: '오니 데몬 로봇', width: 2, depth: 2, heightUnits: 8, category: 'ninjago', shape: 'ninjago_item', icon: '😈' },
+
+  // 14. 레고 쥬라기 월드 도미니언 (76949·76956·76950 등 공룡 7종 + 인물 4종 + 차량/부화기 3종!)
+  { id: 'jw_giganotosaurus', name: '기가노토사우루스', width: 2, depth: 5, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '🦖' },
+  { id: 'jw_therizinosaurus', name: '테리지노사우루스', width: 2, depth: 4, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '🦅' },
+  { id: 'jw_trex', name: '티라노사우루스', width: 2, depth: 5, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '🦖' },
+  { id: 'jw_triceratops', name: '트리케라톱스', width: 2, depth: 4, heightUnits: 4, category: 'jurassic', shape: 'jurassic_item', icon: '🦕' },
+  { id: 'jw_raptor_blue', name: '벨로시랩터 블루', width: 1, depth: 3, heightUnits: 4, category: 'jurassic', shape: 'jurassic_item', icon: '🦎' },
+  { id: 'jw_dilophosaurus', name: '딜로포사우루스', width: 1, depth: 3, heightUnits: 4, category: 'jurassic', shape: 'jurassic_item', icon: '🐉' },
+  { id: 'jw_brachiosaurus', name: '브라키오사우루스', width: 2, depth: 4, heightUnits: 9, category: 'jurassic', shape: 'jurassic_item', icon: '🦕' },
+  { id: 'jw_owen', name: '오웬 그레디', width: 1, depth: 1, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '🤠' },
+  { id: 'jw_claire', name: '클레어 디어링', width: 1, depth: 1, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '👩' },
+  { id: 'jw_grant', name: '그랜트 박사', width: 1, depth: 1, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '🎩' },
+  { id: 'jw_kayla', name: '카일라 조종사', width: 1, depth: 1, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '✈️' },
+  { id: 'jw_biosyn_heli', name: '바이오신 헬기', width: 3, depth: 5, heightUnits: 5, category: 'jurassic', shape: 'jurassic_item', icon: '🚁' },
+  { id: 'jw_buggy', name: '쥬라기 버기카', width: 2, depth: 3, heightUnits: 3, category: 'jurassic', shape: 'jurassic_item', icon: '🚙' },
+  { id: 'jw_incubator', name: '공룡 알 부화기', width: 2, depth: 2, heightUnits: 4, category: 'jurassic', shape: 'jurassic_item', icon: '🥚' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */

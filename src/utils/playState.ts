@@ -10,6 +10,7 @@ export const CONTROLLABLE_CATEGORIES = new Set([
   'racers',
   'city',
   'ninjago',
+  'jurassic',
 ]);
 
 /** 도로·신호등·벤치·표지판 등 바닥에 고정되어야 하는 배경 소품 ID (절대 혼자 움직이지 않음!) */
@@ -27,6 +28,7 @@ export const STATIC_PROP_IDS = new Set([
   'mc_end_crystal',
   'mc_icicle',
   'mc_soul_shale',
+  'jw_incubator',
 ]);
 
 /** 실제로 살아 움직이거나 조종할 수 있는 피규어·동물·자동차·탈것인지 판별 */
@@ -40,6 +42,7 @@ export function isControllableActor(typeId: string): boolean {
 export function isVehicleBrick(typeId: string): boolean {
   if (STATIC_PROP_IDS.has(typeId)) return false;
   if (typeId.includes('driver')) return false;
+  if (typeId === 'jw_biosyn_heli' || typeId === 'jw_buggy') return true;
   const cat = getBrickType(typeId).category;
   if (cat === 'racers') return true;
   if (cat === 'city') return true;

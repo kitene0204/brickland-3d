@@ -36,6 +36,9 @@ const LegoCityItem = lazy(() =>
 const NinjagoItem = lazy(() =>
   import('./NinjagoItem').then((m) => ({ default: m.NinjagoItem }))
 );
+const JurassicItem = lazy(() =>
+  import('./JurassicItem').then((m) => ({ default: m.JurassicItem }))
+);
 const ExtraSpecialBrick = lazy(() =>
   import('./ExtraSpecialBrick').then((m) => ({ default: m.ExtraSpecialBrick }))
 );
@@ -549,9 +552,18 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
           />
         )}
 
-        {/* 22. 레고 닌자고 (LEGO Ninjago) 12종! */}
+        {/* 22. 레고 닌자고 (LEGO Ninjago) 22종! */}
         {type.shape === 'ninjago_item' && (
           <NinjagoItem
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 22-2. 레고 쥬라기 월드 도미니언 14종! */}
+        {type.shape === 'jurassic_item' && (
+          <JurassicItem
             typeId={brick.typeId}
             isGhost={isGhost}
             isEraseHover={isEraseHover}

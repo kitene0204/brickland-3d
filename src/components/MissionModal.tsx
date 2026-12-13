@@ -161,8 +161,8 @@ export const MissionModal: React.FC = () => {
           })}
         </div>
 
-        {/* 3줄: 신규 스페셜 하이라이트 배너 (레고 시티 5단 합체 로봇 + 엔더드래곤 26.4 + 닌자고 2027) */}
-        <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-gradient-to-r from-amber-50/80 via-white to-purple-50/80 px-5 py-2 xl:grid-cols-3">
+        {/* 3줄: 신규 스페셜 하이라이트 배너 (레고 시티 합체 · 엔더드래곤 26.4 · 닌자고 2027 · 쥬라기 월드) */}
+        <div className="grid grid-cols-1 gap-1.5 border-b border-slate-100 bg-gradient-to-r from-amber-50/80 via-white to-emerald-50/80 px-5 py-2 sm:grid-cols-2 xl:grid-cols-4">
           {/* 🤖 레고 시티 5단 합체 로봇 스페셜 */}
           <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#FFD502] bg-white/95 px-3 py-1.5 shadow-sm">
             <div className="flex items-center gap-2">
@@ -291,6 +291,44 @@ export const MissionModal: React.FC = () => {
                 className="h-7 rounded-xl bg-emerald-50 px-2 text-[11px] font-extrabold text-emerald-700 transition hover:bg-emerald-100 active:scale-95"
               >
                 ⛩️ 도장
+              </button>
+            </div>
+          </div>
+
+          {/* 🦖 레고 쥬라기 월드 도미니언 (76949·76956·76950·게이트) */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-emerald-300 bg-white/95 px-3 py-1.5 shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">🦖</span>
+              <div className="leading-tight">
+                <p className="text-xs font-extrabold text-slate-800">
+                  레고 쥬라기 월드 도미니언
+                </p>
+                <p className="text-[10px] font-bold text-slate-500">
+                  기가노토 · 테리지노 · T-Rex · 게이트
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => startMission('jw-bp-76949-biosyn-hq')}
+                className="h-7 rounded-xl bg-emerald-600 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95"
+              >
+                🦖 76949
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('jw-bp-76956-trex-breakout')}
+                className="h-7 rounded-xl bg-amber-50 px-2 text-[11px] font-extrabold text-amber-800 transition hover:bg-amber-100 active:scale-95"
+              >
+                🦕 T-Rex
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('jw-bp-jurassic-gate')}
+                className="h-7 rounded-xl bg-lime-100 px-2 text-[11px] font-extrabold text-lime-800 transition hover:bg-lime-200 active:scale-95"
+              >
+                🌋 게이트
               </button>
             </div>
           </div>
