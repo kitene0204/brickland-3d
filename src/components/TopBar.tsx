@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Undo2,
   Redo2,
@@ -14,6 +14,7 @@ import {
   Camera,
   Gift,
   MessageSquareText,
+  ChevronDown,
   Share2,
   Users,
   Radio,
@@ -24,6 +25,13 @@ import {
   getBoardColorOption,
 } from '../types/brick';
 import { useBrickStore } from '../store/useBrickStore';
+import {
+  MS_VOICE_STYLES,
+  getSelectedMsVoiceStyle,
+  previewMsVoice,
+  setSelectedMsVoiceStyle,
+  type MsVoiceStyleId,
+} from '../utils/speech';
 
 /**
  * 상단 툴바 컴포넌트
@@ -66,6 +74,32 @@ export const TopBar: React.FC = () => {
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
+  const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
+  const [selectedVoiceStyle, setSelectedVoiceStyle] = useState<MsVoiceStyleId>(() =>
+    getSelectedMsVoiceStyle()
+  );
+  const voiceMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!voiceMenuOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (voiceMenuRef.current && !voiceMenuRef.current.contains(e.target as Node)) {
+        setVoiceMenuOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', handlePointerDown);
+    return () => window.removeEventListener('pointerdown', handlePointerDown);
+  }, [voiceMenuOpen]);
+
+  const handleSelectVoiceStyle = (styleId: MsVoiceStyleId) => {
+    setSelectedVoiceStyle(styleId);
+    setSelectedMsVoiceStyle(styleId);
+    if (!voiceEnabled) {
+      toggleVoice();
+    }
+    previewMsVoice(styleId);
+    setVoiceMenuOpen(false);
+  };
 
   return (
     <>
@@ -347,19 +381,77 @@ export const TopBar: React.FC = () => {
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
 
-          <button
-            type="button"
-            onClick={toggleVoice}
-            title={voiceEnabled ? '목소리 안내 끄기' : '목소리 안내 켜기'}
-            className={`flex h-10 items-center justify-center gap-1 rounded-xl px-2 text-xs font-extrabold transition active:scale-95 ${
-              voiceEnabled
-                ? 'bg-emerald-100 text-emerald-700'
-                : 'bg-slate-100 text-slate-400'
-            }`}
-          >
-            <MessageSquareText className="h-4 w-4" />
-            <span className="hidden xl:inline">{voiceEnabled ? '음성' : '무음'}</span>
-          </button>
+          {/* 마이크로소프트 Neural 예쁜 여자 목소리 안내 ON/OFF + 톤 선택 팝오버 */}
+          <div ref={voiceMenuRef} className="relative flex items-center">
+            <button
+              type="button"
+              onClick={toggleVoice}
+              title={voiceEnabled ? '목소리 안내 끄기' : '목소리 안내 켜기'}
+              className={`flex h-10 items-center justify-center gap-1 rounded-l-xl pl-2 pr-1.5 text-xs font-extrabold transition active:scale-95 ${
+                voiceEnabled
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-slate-100 text-slate-400'
+              }`}
+            >
+              <MessageSquareText className="h-4 w-4" />
+              <span className="hidden xl:inline">{voiceEnabled ? '음성' : '무음'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setVoiceMenuOpen((v) => !v)}
+              title="예쁜 MS 여자 목소리 고르기"
+              aria-label="예쁜 MS 여자 목소리 고르기"
+              className={`flex h-10 w-6 items-center justify-center rounded-r-xl border-l transition active:scale-95 ${
+                voiceEnabled
+                  ? 'border-emerald-200 bg-emerald-100 text-emerald-700 hover:bg-emerald-200/70'
+                  : 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200/70'
+              }`}
+            >
+              <ChevronDown className="h-3.5 w-3.5" />
+            </button>
+
+            {voiceMenuOpen && (
+              <div className="absolute right-0 top-12 z-40 w-60 rounded-2xl border-2 border-emerald-100 bg-white p-2 shadow-2xl">
+                <div className="mb-1.5 px-2 pt-0.5">
+                  <p className="text-xs font-extrabold text-slate-800">
+                    🎙️ MS 예쁜 여자 목소리
+                  </p>
+                  <p className="text-[10px] font-bold text-slate-400">
+                    Microsoft SunHi Neural 기반
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1">
+                  {MS_VOICE_STYLES.map((style) => {
+                    const isSelected = selectedVoiceStyle === style.id;
+                    return (
+                      <button
+                        key={style.id}
+                        type="button"
+                        onClick={() => handleSelectVoiceStyle(style.id)}
+                        className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-left transition active:scale-98 ${
+                          isSelected
+                            ? 'bg-emerald-500 text-white shadow-sm'
+                            : 'bg-slate-50 text-slate-700 hover:bg-emerald-50'
+                        }`}
+                      >
+                        <span className="text-base">{style.emoji}</span>
+                        <div className="min-w-0 flex-1 leading-tight">
+                          <p className="text-xs font-extrabold">{style.label}</p>
+                          <p
+                            className={`truncate text-[10px] font-semibold ${
+                              isSelected ? 'text-emerald-100' : 'text-slate-400'
+                            }`}
+                          >
+                            {style.desc}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
