@@ -7,6 +7,7 @@ import { EXTRA_BLUEPRINTS } from './extraBlueprints';
 import { BONUS_BLUEPRINTS } from './bonusBlueprints';
 import { ENDER_FREEZE_BLUEPRINTS } from './enderFreezeBlueprints';
 import { RESCUE_COMBINER_BLUEPRINTS } from './rescueCombinerBlueprints';
+import { NINJAGO_2027_BLUEPRINTS } from './ninjago2027Blueprints';
 
 export interface BlueprintStep {
   typeId: string;
@@ -1570,6 +1571,7 @@ export const BLUEPRINTS: Blueprint[] = [
   },
   ...ENDER_FREEZE_BLUEPRINTS,
   ...RESCUE_COMBINER_BLUEPRINTS,
+  ...NINJAGO_2027_BLUEPRINTS,
   ...EXTRA_BLUEPRINTS,
   ...BONUS_BLUEPRINTS,
 ];

@@ -161,18 +161,18 @@ export const MissionModal: React.FC = () => {
           })}
         </div>
 
-        {/* 3줄: 신규 스페셜 하이라이트 배너 (레고 시티 5단 합체 로봇 + 엔더드래곤 & 26.4 겨울 업데이트) */}
-        <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-gradient-to-r from-amber-50/80 via-white to-purple-50/80 px-5 py-2.5 lg:grid-cols-2">
+        {/* 3줄: 신규 스페셜 하이라이트 배너 (레고 시티 5단 합체 로봇 + 엔더드래곤 26.4 + 닌자고 2027) */}
+        <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-gradient-to-r from-amber-50/80 via-white to-purple-50/80 px-5 py-2 xl:grid-cols-3">
           {/* 🤖 레고 시티 5단 합체 로봇 스페셜 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#FFD502] bg-white/95 px-3 py-2 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#FFD502] bg-white/95 px-3 py-1.5 shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="text-xl">🤖</span>
+              <span className="text-lg">🤖</span>
               <div className="leading-tight">
                 <p className="text-xs font-extrabold text-slate-800">
-                  레고 시티 5단 합체 로봇 스페셜
+                  레고 시티 5단 합체 로봇
                 </p>
-                <p className="text-[11px] font-bold text-slate-500">
-                  소방·경찰·구급·크레인·헬기 → 거대 로봇 변신!
+                <p className="text-[10px] font-bold text-slate-500">
+                  5대 구조 차량 → 거대 로봇 변신!
                 </p>
               </div>
             </div>
@@ -180,48 +180,48 @@ export const MissionModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRescueFilterOnly((v) => !v)}
-                className={`h-8 rounded-xl px-2.5 text-[11px] font-extrabold transition active:scale-95 ${
+                className={`h-7 rounded-xl px-2 text-[11px] font-extrabold transition active:scale-95 ${
                   rescueFilterOnly
                     ? 'bg-sky-600 text-white shadow-sm'
                     : 'bg-sky-50 text-sky-700 hover:bg-sky-100'
                 }`}
               >
-                {rescueFilterOnly ? '전체 보기' : '1~5호기 보기'}
+                {rescueFilterOnly ? '전체' : '1~5호기'}
               </button>
               <button
                 type="button"
                 onClick={() => assembleRescueMecha('squad')}
-                className="h-8 rounded-xl bg-amber-400 px-2.5 text-[11px] font-extrabold text-slate-900 shadow-sm transition hover:brightness-105 active:scale-95"
+                className="h-7 rounded-xl bg-amber-400 px-2 text-[11px] font-extrabold text-slate-900 shadow-sm transition hover:brightness-105 active:scale-95"
               >
-                🚒 5대 차량 출동
+                🚒 출동
               </button>
               <button
                 type="button"
                 onClick={() => assembleRescueMecha('combine')}
-                className="h-8 rounded-xl bg-[#E3000B] px-2.5 text-[11px] font-extrabold text-white shadow-sm transition hover:brightness-110 active:scale-95"
+                className="h-7 rounded-xl bg-[#E3000B] px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:brightness-110 active:scale-95"
               >
-                ⚡ 5단 합체 변신!
+                ⚡ 합체!
               </button>
               <button
                 type="button"
                 onClick={() => startMission('city-rescue-6-megazord')}
-                className="h-8 rounded-xl bg-slate-800 px-2.5 text-[11px] font-extrabold text-white transition hover:bg-slate-700 active:scale-95"
+                className="h-7 rounded-xl bg-slate-800 px-2 text-[11px] font-extrabold text-white transition hover:bg-slate-700 active:scale-95"
               >
-                📖 직접 조립
+                📖 조립
               </button>
             </div>
           </div>
 
           {/* 🐉 엔더드래곤 & 마크 26.4 겨울 업데이트 스페셜 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-purple-200 bg-white/95 px-3 py-2 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-purple-200 bg-white/95 px-3 py-1.5 shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="text-xl">🐉</span>
+              <span className="text-lg">🐉</span>
               <div className="leading-tight">
                 <p className="text-xs font-extrabold text-slate-800">
-                  엔더드래곤 &amp; 26.4 겨울 업데이트
+                  엔더드래곤 &amp; 26.4 겨울
                 </p>
-                <p className="text-[11px] font-bold text-slate-500">
-                  21595 엔더드래곤 · 엔드 보스전 · 겨울성
+                <p className="text-[10px] font-bold text-slate-500">
+                  21595 엔더드래곤 · 겨울성
                 </p>
               </div>
             </div>
@@ -229,23 +229,68 @@ export const MissionModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => startMission('mc-bp-21595-ender-dragon')}
-                className="h-8 rounded-xl bg-purple-600 px-2.5 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-purple-700 active:scale-95"
+                className="h-7 rounded-xl bg-purple-600 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-purple-700 active:scale-95"
               >
-                🐉 21595 엔더드래곤
+                🐉 21595
               </button>
               <button
                 type="button"
                 onClick={() => startMission('mc-bp-end-boss-arena')}
-                className="h-8 rounded-xl bg-indigo-50 px-2.5 text-[11px] font-extrabold text-indigo-700 transition hover:bg-indigo-100 active:scale-95"
+                className="h-7 rounded-xl bg-indigo-50 px-2 text-[11px] font-extrabold text-indigo-700 transition hover:bg-indigo-100 active:scale-95"
               >
-                🌌 엔드 보스전
+                🌌 보스전
               </button>
               <button
                 type="button"
                 onClick={() => startMission('mc-bp-winter-castle')}
-                className="h-8 rounded-xl bg-sky-50 px-2.5 text-[11px] font-extrabold text-sky-700 transition hover:bg-sky-100 active:scale-95"
+                className="h-7 rounded-xl bg-sky-50 px-2 text-[11px] font-extrabold text-sky-700 transition hover:bg-sky-100 active:scale-95"
               >
-                🏰 26.4 겨울성
+                🏰 겨울성
+              </button>
+            </div>
+          </div>
+
+          {/* 🥷 레고 닌자고 2027 신제품 (드래곤 퓨리 · 레전드 불씨와 재) */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-rose-200 bg-white/95 px-3 py-1.5 shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">🥷</span>
+              <div className="leading-tight">
+                <p className="text-xs font-extrabold text-slate-800">
+                  닌자고 2027 드래곤 퓨리·레전드
+                </p>
+                <p className="text-[10px] font-bold text-slate-500">
+                  가르도즈 · 전함 · 오니 로봇 · 도장
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => startMission('nin-bp-71882-gardoz')}
+                className="h-7 rounded-xl bg-amber-500 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-95"
+              >
+                🐉 가르도즈
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('nin-bp-71883-bounty')}
+                className="h-7 rounded-xl bg-rose-50 px-2 text-[11px] font-extrabold text-rose-700 transition hover:bg-rose-100 active:scale-95"
+              >
+                ⛵ 전함
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('nin-bp-71887-oni-mech')}
+                className="h-7 rounded-xl bg-purple-700 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-purple-800 active:scale-95"
+              >
+                😈 오니로봇
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('nin-bp-ivo-dojo')}
+                className="h-7 rounded-xl bg-emerald-50 px-2 text-[11px] font-extrabold text-emerald-700 transition hover:bg-emerald-100 active:scale-95"
+              >
+                ⛩️ 도장
               </button>
             </div>
           </div>

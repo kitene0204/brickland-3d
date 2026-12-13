@@ -459,6 +459,17 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'nin_mech', name: '파이어 메카', width: 2, depth: 2, heightUnits: 8, category: 'ninjago', shape: 'ninjago_item', icon: '🤖' },
   { id: 'nin_spinner', name: '스핀짓주 팽이', width: 2, depth: 2, heightUnits: 3, category: 'ninjago', shape: 'ninjago_item', icon: '🌀' },
   { id: 'nin_dojo_gate', name: '수도원 대문', width: 4, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '⛩️' },
+  // 2027 드래곤 퓨리 & 닌자고 레전드(불씨와 재) 신규 10종!
+  { id: 'nin_arin', name: '아린(정규)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🦊' },
+  { id: 'nin_sora', name: '소라(정규)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🐱' },
+  { id: 'nin_ras', name: '라스(최종전)', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🐯' },
+  { id: 'nin_evil_kai', name: '사악한 카이', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '👿' },
+  { id: 'nin_evil_zane', name: '사악한 쟌', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🥶' },
+  { id: 'nin_evil_cole', name: '사악한 콜', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '💀' },
+  { id: 'nin_future_zane', name: '미래 마스터 쟌', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🤖' },
+  { id: 'nin_imperator', name: '도깨비 임페라토르', width: 1, depth: 1, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '👹' },
+  { id: 'nin_gardoz', name: '변신드래곤 가르도즈', width: 4, depth: 5, heightUnits: 6, category: 'ninjago', shape: 'ninjago_item', icon: '🐉' },
+  { id: 'nin_oni_mech', name: '오니 데몬 로봇', width: 2, depth: 2, heightUnits: 8, category: 'ninjago', shape: 'ninjago_item', icon: '😈' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
