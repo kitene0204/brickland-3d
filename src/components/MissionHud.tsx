@@ -19,6 +19,7 @@ export const MissionHud: React.FC = () => {
   const openMissionModal = useBrickStore((s) => s.openMissionModal);
   const startMission = useBrickStore((s) => s.startMission);
   const setPlayMode = useBrickStore((s) => s.setPlayMode);
+  const assembleRescueMecha = useBrickStore((s) => s.assembleRescueMecha);
 
   // 완성 축하 팝업을 닫고 360도로 구경할 때 사용하는 로컬 상태
   const [celebrationDismissed, setCelebrationDismissed] = useState(false);
@@ -34,6 +35,16 @@ export const MissionHud: React.FC = () => {
   if (!missionCompleted && celebrationDismissed) {
     setCelebrationDismissed(false);
   }
+
+  // 합체 1~5호기 차량 완성 시 다음 차량 또는 5단 합체 로봇으로 자연스럽게 연결
+  const RESCUE_NEXT_MAP: Record<string, { nextId: string; label: string }> = {
+    'city-rescue-1-fire': { nextId: 'city-rescue-2-police', label: '🚓 2호기 경찰차 만들기' },
+    'city-rescue-2-police': { nextId: 'city-rescue-3-ambulance', label: '🚑 3호기 구급차 만들기' },
+    'city-rescue-3-ambulance': { nextId: 'city-rescue-4-crane', label: '🏗️ 4호기 크레인 만들기' },
+    'city-rescue-4-crane': { nextId: 'city-rescue-5-heli', label: '🚁 5호기 헬리콥터 만들기' },
+    'city-rescue-5-heli': { nextId: 'city-rescue-6-megazord', label: '🤖 ⚡ 5단 합체 로봇 직접 조립!' },
+  };
+  const rescueNext = !customBlueprint ? RESCUE_NEXT_MAP[blueprint.id] : undefined;
 
   return (
     <>
@@ -135,6 +146,31 @@ export const MissionHud: React.FC = () => {
             </p>
 
             <div className="mt-5 flex flex-col gap-2.5">
+              {rescueNext && (
+                <div className="grid grid-cols-1 gap-2 rounded-2xl border-2 border-[#FFD502] bg-amber-50/70 p-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCelebrationDismissed(false);
+                      startMission(rescueNext.nextId);
+                    }}
+                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-sky-500 px-2 text-xs font-extrabold text-white shadow-sm active:scale-95"
+                  >
+                    <span>{rescueNext.label}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCelebrationDismissed(true);
+                      assembleRescueMecha('combine');
+                    }}
+                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-[#E3000B] px-2 text-xs font-extrabold text-white shadow-sm active:scale-95"
+                  >
+                    <span>⚡ 지금 바로 5단 합체 변신!</span>
+                  </button>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => {

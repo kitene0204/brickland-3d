@@ -5,6 +5,8 @@
 
 import { EXTRA_BLUEPRINTS } from './extraBlueprints';
 import { BONUS_BLUEPRINTS } from './bonusBlueprints';
+import { ENDER_FREEZE_BLUEPRINTS } from './enderFreezeBlueprints';
+import { RESCUE_COMBINER_BLUEPRINTS } from './rescueCombinerBlueprints';
 
 export interface BlueprintStep {
   typeId: string;
@@ -1566,6 +1568,8 @@ export const BLUEPRINTS: Blueprint[] = [
       { typeId: 'cmf_skater', x: 7, y: 0, z: 11, rotation: 0, color: C.sky, hint: '구경하는 스케이터까지 놓으면 스트리트 레이싱 완성!' },
     ],
   },
+  ...ENDER_FREEZE_BLUEPRINTS,
+  ...RESCUE_COMBINER_BLUEPRINTS,
   ...EXTRA_BLUEPRINTS,
   ...BONUS_BLUEPRINTS,
 ];

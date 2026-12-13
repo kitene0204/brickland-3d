@@ -36,20 +36,25 @@ export const MissionModal: React.FC = () => {
   const completedBlueprints = useBrickStore((s) => s.completedBlueprints);
   const closeMissionModal = useBrickStore((s) => s.closeMissionModal);
   const startMission = useBrickStore((s) => s.startMission);
+  const assembleRescueMecha = useBrickStore((s) => s.assembleRescueMecha);
 
   const [selectedTheme, setSelectedTheme] = useState<'전체' | Blueprint['theme']>('전체');
   const [selectedDifficulty, setSelectedDifficulty] = useState<0 | 1 | 2 | 3 | 4>(0);
+  const [rescueFilterOnly, setRescueFilterOnly] = useState(false);
 
   const rank = getBuilderRank(completedBlueprints.length);
 
   // 난이도가 낮은 것부터 마스터 대작까지 성장 순서대로 정렬하여 보여줍니다
   const filtered = useMemo(() => {
     return BLUEPRINTS.filter((b) => {
+      if (rescueFilterOnly) {
+        return b.id.startsWith('city-rescue-');
+      }
       const themeOk = selectedTheme === '전체' || b.theme === selectedTheme;
       const diffOk = selectedDifficulty === 0 || b.difficulty === selectedDifficulty;
       return themeOk && diffOk;
     }).sort((a, b) => a.difficulty - b.difficulty);
-  }, [selectedTheme, selectedDifficulty]);
+  }, [selectedTheme, selectedDifficulty, rescueFilterOnly]);
 
   if (!missionModalOpen) return null;
 
@@ -112,7 +117,10 @@ export const MissionModal: React.FC = () => {
               <button
                 key={diff.value}
                 type="button"
-                onClick={() => setSelectedDifficulty(diff.value)}
+                onClick={() => {
+                  setRescueFilterOnly(false);
+                  setSelectedDifficulty(diff.value);
+                }}
                 className={`h-9 shrink-0 rounded-xl px-3.5 text-xs font-extrabold transition active:scale-95 sm:text-sm ${
                   active
                     ? isMasterBtn
@@ -137,7 +145,10 @@ export const MissionModal: React.FC = () => {
               <button
                 key={theme}
                 type="button"
-                onClick={() => setSelectedTheme(theme)}
+                onClick={() => {
+                  setRescueFilterOnly(false);
+                  setSelectedTheme(theme);
+                }}
                 className={`h-9 shrink-0 rounded-full px-3.5 text-xs font-extrabold transition active:scale-95 sm:text-sm ${
                   active
                     ? 'bg-sky-500 text-white shadow-sm'
@@ -148,6 +159,96 @@ export const MissionModal: React.FC = () => {
               </button>
             );
           })}
+        </div>
+
+        {/* 3줄: 신규 스페셜 하이라이트 배너 (레고 시티 5단 합체 로봇 + 엔더드래곤 & 26.4 겨울 업데이트) */}
+        <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-gradient-to-r from-amber-50/80 via-white to-purple-50/80 px-5 py-2.5 lg:grid-cols-2">
+          {/* 🤖 레고 시티 5단 합체 로봇 스페셜 */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#FFD502] bg-white/95 px-3 py-2 shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">🤖</span>
+              <div className="leading-tight">
+                <p className="text-xs font-extrabold text-slate-800">
+                  레고 시티 5단 합체 로봇 스페셜
+                </p>
+                <p className="text-[11px] font-bold text-slate-500">
+                  소방·경찰·구급·크레인·헬기 → 거대 로봇 변신!
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setRescueFilterOnly((v) => !v)}
+                className={`h-8 rounded-xl px-2.5 text-[11px] font-extrabold transition active:scale-95 ${
+                  rescueFilterOnly
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : 'bg-sky-50 text-sky-700 hover:bg-sky-100'
+                }`}
+              >
+                {rescueFilterOnly ? '전체 보기' : '1~5호기 보기'}
+              </button>
+              <button
+                type="button"
+                onClick={() => assembleRescueMecha('squad')}
+                className="h-8 rounded-xl bg-amber-400 px-2.5 text-[11px] font-extrabold text-slate-900 shadow-sm transition hover:brightness-105 active:scale-95"
+              >
+                🚒 5대 차량 출동
+              </button>
+              <button
+                type="button"
+                onClick={() => assembleRescueMecha('combine')}
+                className="h-8 rounded-xl bg-[#E3000B] px-2.5 text-[11px] font-extrabold text-white shadow-sm transition hover:brightness-110 active:scale-95"
+              >
+                ⚡ 5단 합체 변신!
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('city-rescue-6-megazord')}
+                className="h-8 rounded-xl bg-slate-800 px-2.5 text-[11px] font-extrabold text-white transition hover:bg-slate-700 active:scale-95"
+              >
+                📖 직접 조립
+              </button>
+            </div>
+          </div>
+
+          {/* 🐉 엔더드래곤 & 마크 26.4 겨울 업데이트 스페셜 */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-purple-200 bg-white/95 px-3 py-2 shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">🐉</span>
+              <div className="leading-tight">
+                <p className="text-xs font-extrabold text-slate-800">
+                  엔더드래곤 &amp; 26.4 겨울 업데이트
+                </p>
+                <p className="text-[11px] font-bold text-slate-500">
+                  21595 엔더드래곤 · 엔드 보스전 · 겨울성
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => startMission('mc-bp-21595-ender-dragon')}
+                className="h-8 rounded-xl bg-purple-600 px-2.5 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-purple-700 active:scale-95"
+              >
+                🐉 21595 엔더드래곤
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('mc-bp-end-boss-arena')}
+                className="h-8 rounded-xl bg-indigo-50 px-2.5 text-[11px] font-extrabold text-indigo-700 transition hover:bg-indigo-100 active:scale-95"
+              >
+                🌌 엔드 보스전
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('mc-bp-winter-castle')}
+                className="h-8 rounded-xl bg-sky-50 px-2.5 text-[11px] font-extrabold text-sky-700 transition hover:bg-sky-100 active:scale-95"
+              >
+                🏰 26.4 겨울성
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* 도안 카드 목록 */}

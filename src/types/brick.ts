@@ -367,6 +367,14 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'mc_wither_skeleton', name: '위더 스켈레톤', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🦴' },
   { id: 'mc_iron_archer', name: '철갑옷 궁수', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🛡️' },
   { id: 'mc_tnt', name: 'TNT 폭탄', width: 2, depth: 2, heightUnits: 3, category: 'minecraft', shape: 'mc_fig', icon: '🧨' },
+  // 26.4 겨울 업데이트(Deep Freeze) & 엔더드래곤 신규 7종!
+  { id: 'mc_ender_dragon', name: '엔더드래곤', width: 4, depth: 5, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🐉' },
+  { id: 'mc_end_crystal', name: '엔드 수정', width: 1, depth: 1, heightUnits: 4, category: 'minecraft', shape: 'mc_fig', icon: '💎' },
+  { id: 'mc_frostbite', name: '프로스트바이트', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🧊' },
+  { id: 'mc_stray', name: '스트레이', width: 1, depth: 1, heightUnits: 6, category: 'minecraft', shape: 'mc_fig', icon: '🏹' },
+  { id: 'mc_sulfur_cube', name: '유황 큐브', width: 1, depth: 1, heightUnits: 3, category: 'minecraft', shape: 'mc_fig', icon: '🟦' },
+  { id: 'mc_icicle', name: '고드름·얼음수정', width: 1, depth: 1, heightUnits: 4, category: 'minecraft', shape: 'mc_fig', icon: '❄️' },
+  { id: 'mc_soul_shale', name: '영혼 셰일', width: 1, depth: 1, heightUnits: 3, category: 'minecraft', shape: 'mc_fig', icon: '🗿' },
 
   // 8. 슈퍼히어로 레고 미니피규어 10종!
   { id: 'hero_falcon_cap', name: '팔콘 캡틴', width: 1, depth: 1, heightUnits: 6, category: 'hero', shape: 'hero_fig', icon: '🦅' },

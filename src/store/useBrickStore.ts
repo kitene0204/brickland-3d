@@ -15,6 +15,10 @@ import {
   type ToolMode,
 } from '../types/brick';
 import { type Blueprint, getBlueprintById } from '../data/blueprints';
+import {
+  buildRescueMegazordBricks,
+  buildRescueSquadFormation,
+} from '../data/rescueCombinerBlueprints';
 import { isControllableActor } from '../utils/playState';
 import {
   playDeleteSound,
@@ -218,6 +222,7 @@ interface BrickStoreState {
   startMission: (blueprintId: string) => void;
   placeCurrentMissionStep: () => void;
   exitMission: () => void;
+  assembleRescueMecha: (stage: 'squad' | 'combine') => void;
 
   // 전시실 / 마을 합치기 / 내 조립도 / 사진관 / 보상 상자 액션
   openGalleryModal: () => void;
@@ -581,6 +586,65 @@ export const useBrickStore = create<BrickStoreState>((set, get) => ({
       cameraPreset: blueprint.difficulty === 4 || nextBoardSize >= 24 ? 'wide' : 'default',
       cameraTrigger: cameraTrigger + 1,
     });
+  },
+
+  assembleRescueMecha: (stage) => {
+    const { boardSize, bricks, past, cameraTrigger, soundEnabled, voiceEnabled } = get();
+    const nextPast = bricks.length > 0 ? [...past.slice(-(MAX_HISTORY - 1)), bricks] : past;
+    const nextBoardSize: BoardSize = boardSize < 24 ? 24 : boardSize;
+
+    if (nextBoardSize !== boardSize) {
+      try {
+        localStorage.setItem(BOARD_SIZE_KEY, String(nextBoardSize));
+      } catch {}
+    }
+
+    const spawned = stage === 'squad' ? buildRescueSquadFormation() : buildRescueMegazordBricks();
+    saveJson(STORAGE_KEY, spawned);
+
+    if (stage === 'squad') {
+      playStepSuccessSound(soundEnabled);
+      speakKorean(
+        '긴급 구조대 다섯 대 차량 출동 완료! 이제 오단 합체 버튼을 눌러 거대 로봇으로 변신해 보세요!',
+        voiceEnabled
+      );
+      set({
+        boardSize: nextBoardSize,
+        bricks: spawned,
+        past: nextPast,
+        future: [],
+        missionModalOpen: false,
+        playMode: 'none',
+        activeBlueprintId: null,
+        customBlueprint: null,
+        currentStepIndex: 0,
+        missionCompleted: false,
+        autoRotate: false,
+        cameraPreset: 'wide',
+        cameraTrigger: cameraTrigger + 1,
+      });
+    } else {
+      playVictoryFanfare(soundEnabled);
+      speakKorean(
+        '긴급 구조 오단 합체 완료! 시티 메가 구조 로봇 출격! 놀기 버튼으로 직접 걸어 다니며 조종해 보세요!',
+        voiceEnabled
+      );
+      set({
+        boardSize: nextBoardSize,
+        bricks: spawned,
+        past: nextPast,
+        future: [],
+        missionModalOpen: false,
+        playMode: 'none',
+        activeBlueprintId: null,
+        customBlueprint: null,
+        currentStepIndex: 0,
+        missionCompleted: true,
+        autoRotate: true,
+        cameraPreset: 'wide',
+        cameraTrigger: cameraTrigger + 1,
+      });
+    }
   },
 
   placeCurrentMissionStep: () => {

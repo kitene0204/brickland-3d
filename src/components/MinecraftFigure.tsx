@@ -63,6 +63,442 @@ export const MinecraftFigure: React.FC<MinecraftFigureProps> = ({
   }
 
   // --------------------------------------------------------------------------
+  // 1-2. 🐉 엔더드래곤 (4×5, 높이 6 / worldHeight=2.4, halfH=1.2)
+  // 검정·진회색 몸통 + 등 척추 돌기 + 자홍색 눈 + 뿔 + 관절 날개 2장 + 긴 꼬리
+  // --------------------------------------------------------------------------
+  if (typeId === 'mc_ender_dragon') {
+    const bodyCol = c('#171717');
+    const armorCol = c('#374151');
+    const wingCol = c('#27272A');
+    const eyeGlow = isEraseHover ? '#FF3B30' : '#E879F9';
+
+    return (
+      <group>
+        {/* 네 다리 & 발톱 (바닥 -1.2에 정확히 밀착!) */}
+        {[
+          [-0.48, 0.42],
+          [0.48, 0.42],
+          [-0.5, -0.58],
+          [0.5, -0.58],
+        ].map(([lx, lz], i) => (
+          <group key={i} position={[lx, -0.84, lz]}>
+            {/* 허벅지·다리 기둥 */}
+            <mesh castShadow={!isGhost}>
+              <boxGeometry args={[0.3, 0.72, 0.34]} />
+              <meshStandardMaterial color={bodyCol} roughness={0.45} transparent={transparent} opacity={opacity} />
+            </mesh>
+            {/* 발바닥 + 앞 발톱 2개 */}
+            <mesh position={[0, -0.31, 0.14]} castShadow={!isGhost}>
+              <boxGeometry args={[0.34, 0.1, 0.24]} />
+              <meshStandardMaterial color={armorCol} roughness={0.4} transparent={transparent} opacity={opacity} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* 드래곤 튼튼한 몸통 (가로 0.96, 세로 0.72, 길이 1.7) */}
+        <mesh position={[0, -0.2, -0.08]} castShadow={!isGhost}>
+          <boxGeometry args={[0.96, 0.72, 1.75]} />
+          <meshStandardMaterial color={bodyCol} roughness={0.42} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 등 위 회색 척추 돌기 5개 */}
+        {[-0.68, -0.38, -0.08, 0.22, 0.52].map((sz, i) => (
+          <mesh key={i} position={[0, 0.24, sz]} castShadow={!isGhost}>
+            <boxGeometry args={[0.16, 0.18, 0.18]} />
+            <meshStandardMaterial color={armorCol} roughness={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+        ))}
+
+        {/* 3마디 관절 목 (몸통 앞 +Z 방향으로 뻗어 올라감) */}
+        <mesh position={[0, 0.05, 0.95]} rotation={[-0.25, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.46, 0.42, 0.52]} />
+          <meshStandardMaterial color={bodyCol} roughness={0.42} transparent={transparent} opacity={opacity} />
+        </mesh>
+        <mesh position={[0, 0.26, 1.32]} rotation={[-0.35, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.42, 0.38, 0.48]} />
+          <meshStandardMaterial color={bodyCol} roughness={0.42} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 목 위 척추 돌기 2개 */}
+        <mesh position={[0, 0.32, 0.92]}><boxGeometry args={[0.14, 0.14, 0.16]} /><meshStandardMaterial color={armorCol} transparent={transparent} opacity={opacity} /></mesh>
+        <mesh position={[0, 0.52, 1.28]}><boxGeometry args={[0.14, 0.14, 0.16]} /><meshStandardMaterial color={armorCol} transparent={transparent} opacity={opacity} /></mesh>
+
+        {/* 드래곤 머리 (두개골 + 주둥이 + 벌린 아랫턱 + 뿔 2개 + 빛나는 자홍색 눈!) */}
+        <group position={[0, 0.48, 1.78]}>
+          {/* 머리 본체 */}
+          <mesh castShadow={!isGhost}>
+            <boxGeometry args={[0.68, 0.56, 0.68]} />
+            <meshStandardMaterial color={bodyCol} roughness={0.38} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 윗 주둥이 */}
+          <mesh position={[0, -0.02, 0.45]} castShadow={!isGhost}>
+            <boxGeometry args={[0.44, 0.24, 0.44]} />
+            <meshStandardMaterial color={bodyCol} roughness={0.38} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 살짝 벌린 아랫턱 */}
+          <mesh position={[0, -0.22, 0.4]} rotation={[0.16, 0, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.38, 0.14, 0.42]} />
+            <meshStandardMaterial color={armorCol} roughness={0.42} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 콧구멍 돌기 2개 */}
+          <mesh position={[-0.12, 0.13, 0.58]}><boxGeometry args={[0.09, 0.08, 0.12]} /><meshStandardMaterial color={armorCol} transparent={transparent} opacity={opacity} /></mesh>
+          <mesh position={[0.12, 0.13, 0.58]}><boxGeometry args={[0.09, 0.08, 0.12]} /><meshStandardMaterial color={armorCol} transparent={transparent} opacity={opacity} /></mesh>
+          {/* 머리 양쪽 뒤로 뻗은 뿔 2개 */}
+          <mesh position={[-0.22, 0.34, -0.18]} rotation={[-0.3, 0, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.12, 0.24, 0.34]} />
+            <meshStandardMaterial color={armorCol} roughness={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0.22, 0.34, -0.18]} rotation={[-0.3, 0, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.12, 0.24, 0.34]} />
+            <meshStandardMaterial color={armorCol} roughness={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 빛나는 자홍색 엔더드래곤 눈 2개 */}
+          <mesh position={[-0.21, 0.08, 0.35]}>
+            <boxGeometry args={[0.18, 0.1, 0.04]} />
+            <meshStandardMaterial color={eyeGlow} emissive={eyeGlow} emissiveIntensity={0.95} />
+          </mesh>
+          <mesh position={[0.21, 0.08, 0.35]}>
+            <boxGeometry args={[0.18, 0.1, 0.04]} />
+            <meshStandardMaterial color={eyeGlow} emissive={eyeGlow} emissiveIntensity={0.95} />
+          </mesh>
+        </group>
+
+        {/* 양쪽 거대한 관절 날개 (x=-1, +1) */}
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 0.48, 0.14, 0.25]} rotation={[0, 0, side * 0.18]}>
+            {/* 안쪽 날개 뼈대 & 날개막 */}
+            <mesh position={[side * 0.65, 0.14, 0.22]} castShadow={!isGhost}>
+              <boxGeometry args={[1.3, 0.12, 0.14]} />
+              <meshStandardMaterial color={armorCol} roughness={0.38} transparent={transparent} opacity={opacity} />
+            </mesh>
+            <mesh position={[side * 0.65, 0.08, -0.26]} castShadow={!isGhost}>
+              <boxGeometry args={[1.25, 0.05, 0.96]} />
+              <meshStandardMaterial color={wingCol} roughness={0.5} transparent={transparent} opacity={opacity} />
+            </mesh>
+            {/* 바깥쪽 꺾인 날개 끝 뼈대 & 날개막 */}
+            <group position={[side * 1.25, 0.14, 0.16]} rotation={[0, side * 0.18, -side * 0.28]}>
+              <mesh position={[side * 0.55, 0, 0]} castShadow={!isGhost}>
+                <boxGeometry args={[1.1, 0.1, 0.12]} />
+                <meshStandardMaterial color={armorCol} roughness={0.38} transparent={transparent} opacity={opacity} />
+              </mesh>
+              <mesh position={[side * 0.52, -0.04, -0.42]} castShadow={!isGhost}>
+                <boxGeometry args={[1.05, 0.04, 0.88]} />
+                <meshStandardMaterial color={wingCol} roughness={0.5} transparent={transparent} opacity={opacity} />
+              </mesh>
+            </group>
+          </group>
+        ))}
+
+        {/* 4마디 긴 꼬리 (-Z 방향) */}
+        {[0, 1, 2, 3].map((idx) => (
+          <group key={idx} position={[0, -0.18 + idx * 0.04, -1.12 - idx * 0.36]}>
+            <mesh castShadow={!isGhost}>
+              <boxGeometry args={[0.38 - idx * 0.05, 0.34 - idx * 0.04, 0.36]} />
+              <meshStandardMaterial color={bodyCol} roughness={0.42} transparent={transparent} opacity={opacity} />
+            </mesh>
+            <mesh position={[0, 0.2, 0]}>
+              <boxGeometry args={[0.1, 0.12, 0.14]} />
+              <meshStandardMaterial color={armorCol} transparent={transparent} opacity={opacity} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 1-3. 💎 엔드 수정 (End Crystal: 1×1, 높이 4 / worldHeight=1.6, halfH=0.8)
+  // --------------------------------------------------------------------------
+  if (typeId === 'mc_end_crystal') {
+    const pinkGlow = isEraseHover ? '#FF3B30' : '#E879F9';
+    return (
+      <group>
+        {/* 기반암 받침대 (바닥 -0.8 밀착) */}
+        <mesh position={[0, -0.69, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.88, 0.22, 0.88]} />
+          <meshStandardMaterial color={c('#334155')} roughness={0.65} transparent={transparent} opacity={opacity} />
+        </mesh>
+        <mesh position={[0, -0.54, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.64, 0.08, 0.64]} />
+          <meshStandardMaterial color={c('#1E1B4B')} roughness={0.5} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 공중에 뜬 보라·자홍색 발광 수정 코어 */}
+        <mesh position={[0, 0.18, 0]} rotation={[0.45, 0.78, 0.35]} castShadow={!isGhost}>
+          <octahedronGeometry args={[0.34, 0]} />
+          <meshStandardMaterial
+            color={pinkGlow}
+            emissive={pinkGlow}
+            emissiveIntensity={0.95}
+            roughness={0.12}
+            transparent={transparent}
+            opacity={opacity}
+          />
+        </mesh>
+        {/* 코어를 둘러싼 2겹 반투명 유리 큐브 프레임 */}
+        <mesh position={[0, 0.18, 0]} rotation={[0.55, 0.4, 0.45]}>
+          <boxGeometry args={[0.56, 0.56, 0.56]} />
+          <meshStandardMaterial
+            color="#F5D0FE"
+            transparent
+            opacity={isGhost ? 0.25 : 0.36}
+            roughness={0.08}
+            metalness={0.2}
+          />
+        </mesh>
+        <mesh position={[0, 0.18, 0]} rotation={[-0.35, 0.9, 0.2]}>
+          <boxGeometry args={[0.62, 0.62, 0.62]} />
+          <meshStandardMaterial
+            color="#C084FC"
+            wireframe
+            transparent
+            opacity={isGhost ? 0.4 : 0.85}
+          />
+        </mesh>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 1-4. 🧊 프로스트바이트 (26.4 신규 얼음 좀비: 1×1, 높이 6 / halfH=1.2)
+  // --------------------------------------------------------------------------
+  if (typeId === 'mc_frostbite') {
+    const iceSkin = c('#BAE6FD');
+    const frostCoat = c('#0369A1');
+    const frostPants = c('#1E3A8A');
+    const eyeGlow = isEraseHover ? '#FF3B30' : '#38BDF8';
+
+    return (
+      <group>
+        {/* 두 다리 (바닥 -1.2 밀착) */}
+        {[-0.16, 0.16].map((x, i) => (
+          <mesh key={i} position={[x, -0.83, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.26, 0.74, 0.32]} />
+            <meshStandardMaterial color={frostPants} roughness={0.4} transparent={transparent} opacity={opacity} />
+          </mesh>
+        ))}
+        {/* 상체 (얼어붙은 청회색 상의 + 얼음 어깨 장식) */}
+        <mesh position={[0, -0.05, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.62, 0.74, 0.36]} />
+          <meshStandardMaterial color={frostCoat} roughness={0.35} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 가슴 위 반짝이는 얼음 결정 무늬 */}
+        <mesh position={[0, 0.05, 0.19]}>
+          <boxGeometry args={[0.36, 0.34, 0.03]} />
+          <meshStandardMaterial color="#7DD3FC" emissive="#38BDF8" emissiveIntensity={0.35} />
+        </mesh>
+        {/* 앞으로 뻗은 좀비 양팔 + 오른손의 얼음공! */}
+        <mesh position={[-0.41, 0.14, 0.24]} rotation={[Math.PI / 2 - 0.15, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.18, 0.64, 0.22]} />
+          <meshStandardMaterial color={iceSkin} roughness={0.3} transparent={transparent} opacity={opacity} />
+        </mesh>
+        <group position={[0.41, 0.14, 0.24]} rotation={[Math.PI / 2 - 0.15, 0, 0]}>
+          <mesh castShadow={!isGhost}>
+            <boxGeometry args={[0.18, 0.64, 0.22]} />
+            <meshStandardMaterial color={iceSkin} roughness={0.3} transparent={transparent} opacity={opacity} />
+          </mesh>
+          {/* 던지려는 얼음공 (26.4 특징!) */}
+          <mesh position={[0, 0.38, 0]}>
+            <boxGeometry args={[0.26, 0.26, 0.26]} />
+            <meshStandardMaterial color="#E0F2FE" emissive="#38BDF8" emissiveIntensity={0.65} transparent opacity={0.85} />
+          </mesh>
+        </group>
+
+        {/* 머리 + 빛나는 얼음 눈 + 머리 위 3개의 고드름 왕관 */}
+        <group position={[0, 0.62, 0]}>
+          <mesh castShadow={!isGhost}>
+            <boxGeometry args={[0.56, 0.56, 0.56]} />
+            <meshStandardMaterial color={iceSkin} roughness={0.3} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[-0.13, 0.03, 0.29]}>
+            <boxGeometry args={[0.13, 0.09, 0.03]} />
+            <meshStandardMaterial color={eyeGlow} emissive={eyeGlow} emissiveIntensity={0.95} />
+          </mesh>
+          <mesh position={[0.13, 0.03, 0.29]}>
+            <boxGeometry args={[0.13, 0.09, 0.03]} />
+            <meshStandardMaterial color={eyeGlow} emissive={eyeGlow} emissiveIntensity={0.95} />
+          </mesh>
+          {/* 머리 위 반투명 얼음 고드름 가시 3개 */}
+          {[
+            [-0.15, 0.38, 0.05, 0.24],
+            [0.02, 0.44, -0.06, 0.34],
+            [0.16, 0.36, 0.08, 0.22],
+          ].map(([ix, iy, iz, ih], idx) => (
+            <mesh key={idx} position={[ix, iy, iz]}>
+              <coneGeometry args={[0.09, ih, 4]} />
+              <meshStandardMaterial color="#BAE6FD" emissive="#38BDF8" emissiveIntensity={0.4} transparent opacity={0.82} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 1-5. 🏹 스트레이 (얼음 동굴 스켈레톤: 1×1, 높이 6 / halfH=1.2)
+  // --------------------------------------------------------------------------
+  if (typeId === 'mc_stray') {
+    const boneCol = c('#E2E8F0');
+    const cloakCol = c('#334155');
+    return (
+      <group>
+        {/* 뼈 다리 2개 (바닥 -1.2 밀착) */}
+        {[-0.15, 0.15].map((x, i) => (
+          <mesh key={i} position={[x, -0.83, 0]} castShadow={!isGhost}>
+            <boxGeometry args={[0.18, 0.74, 0.2]} />
+            <meshStandardMaterial color={boneCol} roughness={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+        ))}
+        {/* 갈비뼈 몸통 + 낡은 짙은 청회색 망토 */}
+        <mesh position={[0, -0.05, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.56, 0.72, 0.34]} />
+          <meshStandardMaterial color={cloakCol} roughness={0.5} transparent={transparent} opacity={opacity} />
+        </mesh>
+        <mesh position={[0, -0.02, 0.18]}>
+          <boxGeometry args={[0.34, 0.5, 0.03]} />
+          <meshStandardMaterial color={boneCol} roughness={0.35} />
+        </mesh>
+        {/* 양팔 + 활 */}
+        <mesh position={[-0.38, -0.05, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.14, 0.64, 0.16]} />
+          <meshStandardMaterial color={boneCol} roughness={0.35} transparent={transparent} opacity={opacity} />
+        </mesh>
+        <mesh position={[0.38, 0.06, 0.18]} rotation={[Math.PI / 3, 0, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.14, 0.64, 0.16]} />
+          <meshStandardMaterial color={boneCol} roughness={0.35} transparent={transparent} opacity={opacity} />
+        </mesh>
+        <group position={[0.44, 0.04, 0.38]}>
+          <mesh rotation={[0, 0, 0.25]}><boxGeometry args={[0.08, 0.74, 0.08]} /><meshStandardMaterial color="#6D4C41" /></mesh>
+          <mesh position={[0.08, 0, -0.1]}><boxGeometry args={[0.03, 0.68, 0.03]} /><meshStandardMaterial color="#E2E8F0" /></mesh>
+        </group>
+
+        {/* 해골 머리 + 청회색 두건 + 빛나는 순백 눈! */}
+        <group position={[0, 0.62, 0]}>
+          <mesh castShadow={!isGhost}>
+            <boxGeometry args={[0.56, 0.56, 0.56]} />
+            <meshStandardMaterial color={boneCol} roughness={0.35} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0, 0.2, -0.02]}>
+            <boxGeometry args={[0.62, 0.24, 0.62]} />
+            <meshStandardMaterial color={cloakCol} roughness={0.5} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[-0.13, 0.02, 0.29]}>
+            <boxGeometry args={[0.13, 0.1, 0.03]} />
+            <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={0.95} />
+          </mesh>
+          <mesh position={[0.13, 0.02, 0.29]}>
+            <boxGeometry args={[0.13, 0.1, 0.03]} />
+            <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={0.95} />
+          </mesh>
+        </group>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 1-6. 🟦 유황 큐브 (26.4 신규 차가운 몹: 1×1, 높이 3 / worldHeight=1.2, halfH=0.6)
+  // --------------------------------------------------------------------------
+  if (typeId === 'mc_sulfur_cube') {
+    const coreCol = c('#0284C7');
+    return (
+      <group>
+        {/* 안쪽 진파랑 코어 큐브 */}
+        <mesh position={[0, -0.14, 0]}>
+          <boxGeometry args={[0.52, 0.52, 0.52]} />
+          <meshStandardMaterial color={coreCol} emissive="#38BDF8" emissiveIntensity={0.45} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 겉면 반투명 푸른 얼음 슬라임 외피 (바닥 -0.6 밀착) */}
+        <mesh position={[0, -0.15, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.9, 0.9, 0.9]} />
+          <meshStandardMaterial color={c('#7DD3FC')} transparent opacity={isGhost ? 0.35 : 0.62} roughness={0.12} />
+        </mesh>
+        {/* 정면 귀여운 네모 눈 2개 + 입 */}
+        <mesh position={[-0.18, -0.05, 0.46]}><boxGeometry args={[0.15, 0.15, 0.03]} /><meshStandardMaterial color="#0F172A" /></mesh>
+        <mesh position={[0.18, -0.05, 0.46]}><boxGeometry args={[0.15, 0.15, 0.03]} /><meshStandardMaterial color="#0F172A" /></mesh>
+        <mesh position={[0, -0.24, 0.46]}><boxGeometry args={[0.16, 0.1, 0.03]} /><meshStandardMaterial color="#0F172A" /></mesh>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 1-7. ❄️ 고드름 · 얼음 수정 (26.4 얼음 동굴 장식: 1×1, 높이 4 / halfH=0.8)
+  // --------------------------------------------------------------------------
+  if (typeId === 'mc_icicle') {
+    const iceMat = {
+      color: c('#BAE6FD'),
+      emissive: isEraseHover ? '#FF3B30' : '#38BDF8',
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: isGhost ? 0.45 : 0.82,
+      roughness: 0.1,
+    };
+    return (
+      <group>
+        {/* 꽁꽁 언 얼음 바닥 받침 (-0.8 밀착) */}
+        <mesh position={[0, -0.68, 0]} castShadow={!isGhost}>
+          <boxGeometry args={[0.88, 0.24, 0.88]} />
+          <meshStandardMaterial color={c('#7DD3FC')} roughness={0.22} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 중앙 대형 얼음 수정 기둥 */}
+        <mesh position={[0, 0.06, 0]} castShadow={!isGhost}>
+          <coneGeometry args={[0.24, 1.32, 4]} />
+          <meshStandardMaterial {...iceMat} />
+        </mesh>
+        {/* 옆에 솟아난 작은 고드름 결정 3개 */}
+        <mesh position={[-0.24, -0.18, 0.18]} rotation={[0.12, 0.3, 0.16]} castShadow={!isGhost}>
+          <coneGeometry args={[0.14, 0.84, 4]} />
+          <meshStandardMaterial {...iceMat} />
+        </mesh>
+        <mesh position={[0.24, -0.22, -0.14]} rotation={[-0.1, 0.5, -0.18]} castShadow={!isGhost}>
+          <coneGeometry args={[0.13, 0.76, 4]} />
+          <meshStandardMaterial {...iceMat} />
+        </mesh>
+        <mesh position={[0.14, -0.26, 0.24]} rotation={[0.18, 0.2, -0.1]} castShadow={!isGhost}>
+          <coneGeometry args={[0.11, 0.64, 4]} />
+          <meshStandardMaterial {...iceMat} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 1-8. 🗿 조각된 영혼 셰일 (26.4 고대 도시 신규 블록: 1×1, 높이 3 / halfH=0.6)
+  // --------------------------------------------------------------------------
+  if (typeId === 'mc_soul_shale') {
+    const shaleCol = c('#1E293B');
+    const trimCol = c('#334155');
+    const soulGlow = isEraseHover ? '#FF3B30' : '#22D3EE';
+    return (
+      <group>
+        {/* 어두운 심층암 셰일 본체 (바닥 -0.6 밀착) */}
+        <mesh position={[0, -0.12, 0]} castShadow={!isGhost} receiveShadow={!isGhost}>
+          <boxGeometry args={[0.96, 0.96, 0.96]} />
+          <meshStandardMaterial color={shaleCol} roughness={0.55} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* 위/아래 조각 프레임 */}
+        <mesh position={[0, 0.28, 0]}>
+          <boxGeometry args={[0.98, 0.14, 0.98]} />
+          <meshStandardMaterial color={trimCol} roughness={0.5} />
+        </mesh>
+        <mesh position={[0, -0.52, 0]}>
+          <boxGeometry args={[0.98, 0.14, 0.98]} />
+          <meshStandardMaterial color={trimCol} roughness={0.5} />
+        </mesh>
+        {/* 정면 청록색 영혼 얼굴(시어) 빛나는 무늬 */}
+        <mesh position={[-0.18, -0.04, 0.49]}>
+          <boxGeometry args={[0.16, 0.18, 0.03]} />
+          <meshStandardMaterial color={soulGlow} emissive={soulGlow} emissiveIntensity={0.85} />
+        </mesh>
+        <mesh position={[0.18, -0.04, 0.49]}>
+          <boxGeometry args={[0.16, 0.18, 0.03]} />
+          <meshStandardMaterial color={soulGlow} emissive={soulGlow} emissiveIntensity={0.85} />
+        </mesh>
+        <mesh position={[0, -0.26, 0.49]}>
+          <boxGeometry args={[0.42, 0.14, 0.03]} />
+          <meshStandardMaterial color={soulGlow} emissive={soulGlow} emissiveIntensity={0.7} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // --------------------------------------------------------------------------
   // 2. 크리퍼 (4개의 발 + 초록 몸통 + 검정 크리퍼 얼굴)
   // --------------------------------------------------------------------------
   if (typeId === 'mc_creeper') {

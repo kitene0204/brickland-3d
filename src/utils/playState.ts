@@ -24,6 +24,9 @@ export const STATIC_PROP_IDS = new Set([
   'racer_barrier',
   'nin_dojo_gate',
   'mc_tnt',
+  'mc_end_crystal',
+  'mc_icicle',
+  'mc_soul_shale',
 ]);
 
 /** 실제로 살아 움직이거나 조종할 수 있는 피규어·동물·자동차·탈것인지 판별 */
