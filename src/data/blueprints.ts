@@ -9,6 +9,7 @@ import { ENDER_FREEZE_BLUEPRINTS } from './enderFreezeBlueprints';
 import { RESCUE_COMBINER_BLUEPRINTS } from './rescueCombinerBlueprints';
 import { NINJAGO_2027_BLUEPRINTS } from './ninjago2027Blueprints';
 import { JURASSIC_BLUEPRINTS } from './jurassicBlueprints';
+import { POKEMON_BLUEPRINTS } from './pokemonBlueprints';
 
 export interface BlueprintStep {
   typeId: string;
@@ -26,6 +27,7 @@ export interface Blueprint {
   title: string;
   emoji: string;
   theme:
+    | '포켓몬'
     | '공룡'
     | '마인크래프트'
     | '우주'
@@ -1574,6 +1576,7 @@ export const BLUEPRINTS: Blueprint[] = [
   ...RESCUE_COMBINER_BLUEPRINTS,
   ...NINJAGO_2027_BLUEPRINTS,
   ...JURASSIC_BLUEPRINTS,
+  ...POKEMON_BLUEPRINTS,
   ...EXTRA_BLUEPRINTS,
   ...BONUS_BLUEPRINTS,
 ];

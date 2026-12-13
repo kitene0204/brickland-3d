@@ -39,6 +39,9 @@ const NinjagoItem = lazy(() =>
 const JurassicItem = lazy(() =>
   import('./JurassicItem').then((m) => ({ default: m.JurassicItem }))
 );
+const PokemonItem = lazy(() =>
+  import('./PokemonItem').then((m) => ({ default: m.PokemonItem }))
+);
 const ExtraSpecialBrick = lazy(() =>
   import('./ExtraSpecialBrick').then((m) => ({ default: m.ExtraSpecialBrick }))
 );
@@ -52,6 +55,8 @@ const DIRECTIONAL_SHAPES = new Set([
   'racer_item',
   'city_item',
   'ninjago_item',
+  'jurassic_item',
+  'pokemon_item',
   'slope',
   'eye',
   'console',
@@ -561,9 +566,18 @@ export const LegoBrick: React.FC<LegoBrickProps> = ({
           />
         )}
 
-        {/* 22-2. 레고 쥬라기 월드 도미니언 14종! */}
+        {/* 22-2. 레고 쥬라기 월드 도미니언 22종! */}
         {type.shape === 'jurassic_item' && (
           <JurassicItem
+            typeId={brick.typeId}
+            isGhost={isGhost}
+            isEraseHover={isEraseHover}
+          />
+        )}
+
+        {/* 22-3. 레고 포켓몬 시리즈 16종! */}
+        {type.shape === 'pokemon_item' && (
+          <PokemonItem
             typeId={brick.typeId}
             isGhost={isGhost}
             isEraseHover={isEraseHover}

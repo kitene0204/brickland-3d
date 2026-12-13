@@ -5,6 +5,7 @@ import { useBrickStore } from '../store/useBrickStore';
 
 const THEMES: ('전체' | Blueprint['theme'])[] = [
   '전체',
+  '포켓몬',
   '레고 시티',
   '닌자고',
   '히어로',
@@ -161,10 +162,69 @@ export const MissionModal: React.FC = () => {
           })}
         </div>
 
-        {/* 3줄: 신규 스페셜 하이라이트 배너 (레고 시티 합체 · 엔더드래곤 26.4 · 닌자고 2027 · 쥬라기 월드) */}
-        <div className="grid grid-cols-1 gap-1.5 border-b border-slate-100 bg-gradient-to-r from-amber-50/80 via-white to-emerald-50/80 px-5 py-2 sm:grid-cols-2 xl:grid-cols-4">
+        {/* 3줄: 신규 스페셜 하이라이트 배너 (레고 포켓몬 · 레고 시티 합체 · 엔더드래곤 26.4 · 닌자고 2027 · 쥬라기 월드) */}
+        <div className="no-scrollbar flex items-stretch gap-2 overflow-x-auto border-b border-slate-100 bg-gradient-to-r from-amber-50/80 via-white to-emerald-50/80 px-5 py-2">
+          {/* ⚡ 레고 포켓몬 시리즈 (72151~72154 · 40892 · 30729/30730) */}
+          <div className="flex min-w-[310px] shrink-0 flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-amber-300 bg-white/95 px-3 py-1.5 shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">⚡</span>
+              <div className="leading-tight">
+                <p className="text-xs font-extrabold text-slate-800">
+                  레고 포켓몬 (72151~72154)
+                </p>
+                <p className="text-[10px] font-bold text-slate-500">
+                  3대장 · 72154볼 · 피카츄 · 볼컬렉션
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => startMission('poke-bp-72153-trio-diorama')}
+                className="h-7 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-95"
+              >
+                🔥 3대장
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('poke-bp-72154-trainer-journey')}
+                className="h-7 rounded-xl bg-[#E3000B] px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:brightness-110 active:scale-95"
+              >
+                🔴 72154
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('poke-bp-72152-pikachu-ball')}
+                className="h-7 rounded-xl bg-[#FFD502] px-2 text-[11px] font-extrabold text-slate-900 shadow-sm transition hover:brightness-105 active:scale-95"
+              >
+                ⚡ 피카츄
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('poke-bp-pokeball-collection')}
+                className="h-7 rounded-xl bg-slate-800 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-slate-700 active:scale-95"
+              >
+                ⚪ 볼컬렉션
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('poke-bp-72151-eevee')}
+                className="h-7 rounded-xl bg-amber-50 px-2 text-[11px] font-extrabold text-amber-800 transition hover:bg-amber-100 active:scale-95"
+              >
+                🦊 이브이
+              </button>
+              <button
+                type="button"
+                onClick={() => startMission('poke-bp-40892-kanto-gym')}
+                className="h-7 rounded-xl bg-blue-600 px-2 text-[11px] font-extrabold text-white shadow-sm transition hover:bg-blue-700 active:scale-95"
+              >
+                🏅 배지
+              </button>
+            </div>
+          </div>
+
           {/* 🤖 레고 시티 5단 합체 로봇 스페셜 */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#FFD502] bg-white/95 px-3 py-1.5 shadow-sm">
+          <div className="flex min-w-[268px] shrink-0 flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#FFD502] bg-white/95 px-3 py-1.5 shadow-sm">
             <div className="flex items-center gap-2">
               <span className="text-lg">🤖</span>
               <div className="leading-tight">
@@ -213,7 +273,7 @@ export const MissionModal: React.FC = () => {
           </div>
 
           {/* 🐉 엔더드래곤 & 마크 26.4 겨울 업데이트 스페셜 */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-purple-200 bg-white/95 px-3 py-1.5 shadow-sm">
+          <div className="flex min-w-[268px] shrink-0 flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-purple-200 bg-white/95 px-3 py-1.5 shadow-sm">
             <div className="flex items-center gap-2">
               <span className="text-lg">🐉</span>
               <div className="leading-tight">
@@ -251,7 +311,7 @@ export const MissionModal: React.FC = () => {
           </div>
 
           {/* 🥷 레고 닌자고 2027 신제품 (드래곤 퓨리 · 레전드 불씨와 재) */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-rose-200 bg-white/95 px-3 py-1.5 shadow-sm">
+          <div className="flex min-w-[268px] shrink-0 flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-rose-200 bg-white/95 px-3 py-1.5 shadow-sm">
             <div className="flex items-center gap-2">
               <span className="text-lg">🥷</span>
               <div className="leading-tight">
@@ -296,7 +356,7 @@ export const MissionModal: React.FC = () => {
           </div>
 
           {/* 🦖 레고 쥬라기 월드 도미니언 (76949·76956·76950·게이트) */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-emerald-300 bg-white/95 px-3 py-1.5 shadow-sm">
+          <div className="flex min-w-[268px] shrink-0 flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-emerald-300 bg-white/95 px-3 py-1.5 shadow-sm">
             <div className="flex items-center gap-2">
               <span className="text-lg">🦖</span>
               <div className="leading-tight">

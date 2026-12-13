@@ -11,6 +11,7 @@ export const CONTROLLABLE_CATEGORIES = new Set([
   'city',
   'ninjago',
   'jurassic',
+  'pokemon',
 ]);
 
 /** 도로·신호등·벤치·표지판 등 바닥에 고정되어야 하는 배경 소품 ID (절대 혼자 움직이지 않음!) */
@@ -30,6 +31,15 @@ export const STATIC_PROP_IDS = new Set([
   'mc_soul_shale',
   'jw_incubator',
   'jw_dino_nest',
+  'poke_pokeball_open',
+  'poke_pokeball',
+  'poke_masterball',
+  'poke_badge_case',
+  'poke_greatball',
+  'poke_ultraball',
+  'poke_premierball',
+  'poke_giant_ball',
+  'poke_oak_desk',
 ]);
 
 /** 실제로 살아 움직이거나 조종할 수 있는 피규어·동물·자동차·탈것인지 판별 */

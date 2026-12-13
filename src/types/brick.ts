@@ -79,7 +79,7 @@ export interface SavedCreation {
 /** 플레이 모드 종류 (alive: 모든 자동차·피규어가 자유롭게 살아 움직이는 가상 애니메이션!) */
 export type PlayMode = 'none' | 'alive' | 'drive' | 'race' | 'rocket' | 'walk' | 'smash';
 
-/** 브릭 카테고리 (하단 13개 탭) */
+/** 브릭 카테고리 (하단 15개 탭) */
 export type BrickCategory =
   | 'basic'
   | 'plate'
@@ -94,7 +94,8 @@ export type BrickCategory =
   | 'racers'
   | 'city'
   | 'ninjago'
-  | 'jurassic';
+  | 'jurassic'
+  | 'pokemon';
 
 /** 3D 렌더링 모양 종류 */
 export type BrickShape =
@@ -123,6 +124,7 @@ export type BrickShape =
   | 'city_item'    // 레고 시티(LEGO City) 소방차·구급차·헬기·열차·도로판
   | 'ninjago_item' // 레고 닌자고(LEGO Ninjago) 6대 닌자·드래곤·메카·수도원!
   | 'jurassic_item'// 레고 쥬라기 월드 도미니언 (공룡 7종 + 인물 4종 + 차량/부화기 3종!)
+  | 'pokemon_item' // 레고 포켓몬 시리즈 (72151·72152·72153·40892 16종!)
   | 'extra_part';  // 확장 특수 브릭 (아치·앞유리·날개·프로펠러·핸들·사다리·계단·야자수·울타리·가로등·신호등·깃발·보물상자·보석·횃불·벤치)
 
 /** 브릭 카탈로그 항목(설계도) */
@@ -158,7 +160,7 @@ export interface BrickColor {
   isTransparent?: boolean;
 }
 
-/** 하단 13개 카테고리 탭 정보 */
+/** 하단 15개 카테고리 탭 정보 */
 export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string }[] = [
   { id: 'basic', label: '기본', emoji: '🧱' },
   { id: 'plate', label: '납작', emoji: '📏' },
@@ -174,6 +176,7 @@ export const BRICK_CATEGORIES: { id: BrickCategory; label: string; emoji: string
   { id: 'city', label: '레고 시티', emoji: '🏙️' },
   { id: 'ninjago', label: '닌자고', emoji: '🐉' },
   { id: 'jurassic', label: '쥬라기 월드', emoji: '🦖' },
+  { id: 'pokemon', label: '포켓몬', emoji: '⚡' },
 ];
 
 /** 브릭 카탈로그 */
@@ -498,6 +501,32 @@ export const BRICK_CATALOG: BrickType[] = [
   { id: 'jw_duncan', name: '덩컨 킨케이드', width: 1, depth: 1, heightUnits: 6, category: 'jurassic', shape: 'jurassic_item', icon: '🧢' },
   { id: 'jw_float_heli', name: '수상 부표 헬기', width: 3, depth: 4, heightUnits: 5, category: 'jurassic', shape: 'jurassic_item', icon: '🚁' },
   { id: 'jw_dino_nest', name: '고대 둥지 & 알', width: 2, depth: 2, heightUnits: 2, category: 'jurassic', shape: 'jurassic_item', icon: '🪺' },
+
+  // 15. 레고 포켓몬 시리즈 (72151 이브이 · 72152 피카츄 & 몬스터볼 · 72153 3대장 · 40892 관동 배지 컬렉션!)
+  { id: 'poke_pikachu', name: '피카츄', width: 2, depth: 2, heightUnits: 5, category: 'pokemon', shape: 'pokemon_item', icon: '⚡' },
+  { id: 'poke_eevee', name: '이브이', width: 2, depth: 2, heightUnits: 5, category: 'pokemon', shape: 'pokemon_item', icon: '🦊' },
+  { id: 'poke_charizard', name: '리자몽', width: 3, depth: 4, heightUnits: 7, category: 'pokemon', shape: 'pokemon_item', icon: '🔥' },
+  { id: 'poke_blastoise', name: '거북왕', width: 3, depth: 3, heightUnits: 6, category: 'pokemon', shape: 'pokemon_item', icon: '🐢' },
+  { id: 'poke_venusaur', name: '이상해꽃', width: 3, depth: 4, heightUnits: 6, category: 'pokemon', shape: 'pokemon_item', icon: '🌺' },
+  { id: 'poke_charmander', name: '파이리', width: 1, depth: 2, heightUnits: 4, category: 'pokemon', shape: 'pokemon_item', icon: '🔥' },
+  { id: 'poke_squirtle', name: '꼬부기', width: 1, depth: 2, heightUnits: 4, category: 'pokemon', shape: 'pokemon_item', icon: '💧' },
+  { id: 'poke_bulbasaur', name: '이상해씨', width: 2, depth: 2, heightUnits: 3, category: 'pokemon', shape: 'pokemon_item', icon: '🌱' },
+  { id: 'poke_mewtwo', name: '전설의 뮤츠', width: 2, depth: 2, heightUnits: 7, category: 'pokemon', shape: 'pokemon_item', icon: '🔮' },
+  { id: 'poke_snorlax', name: '잠만보', width: 3, depth: 3, heightUnits: 5, category: 'pokemon', shape: 'pokemon_item', icon: '😴' },
+  { id: 'poke_trainer_red', name: '트레이너 레드', width: 1, depth: 1, heightUnits: 6, category: 'pokemon', shape: 'pokemon_item', icon: '🧢' },
+  { id: 'poke_trainer_misty', name: '관장 이슬이', width: 1, depth: 1, heightUnits: 6, category: 'pokemon', shape: 'pokemon_item', icon: '💧' },
+  { id: 'poke_pokeball_open', name: '열린 몬스터볼', width: 2, depth: 2, heightUnits: 4, category: 'pokemon', shape: 'pokemon_item', icon: '⚡' },
+  { id: 'poke_pokeball', name: '몬스터볼', width: 2, depth: 2, heightUnits: 3, category: 'pokemon', shape: 'pokemon_item', icon: '🔴' },
+  { id: 'poke_masterball', name: '마스터볼', width: 2, depth: 2, heightUnits: 3, category: 'pokemon', shape: 'pokemon_item', icon: '🟣' },
+  { id: 'poke_badge_case', name: '관동 배지케이스', width: 3, depth: 2, heightUnits: 4, category: 'pokemon', shape: 'pokemon_item', icon: '🏅' },
+  // 레고 포켓몬 72154 트레이너 저니 & 30729/30730 몬스터볼 컬렉션 추가 7종!
+  { id: 'poke_greatball', name: '슈퍼볼', width: 2, depth: 2, heightUnits: 3, category: 'pokemon', shape: 'pokemon_item', icon: '🔵' },
+  { id: 'poke_ultraball', name: '하이퍼볼', width: 2, depth: 2, heightUnits: 3, category: 'pokemon', shape: 'pokemon_item', icon: '🟡' },
+  { id: 'poke_premierball', name: '프리미어볼', width: 2, depth: 2, heightUnits: 3, category: 'pokemon', shape: 'pokemon_item', icon: '⚪' },
+  { id: 'poke_giant_ball', name: '대형 몬스터볼 72154', width: 4, depth: 4, heightUnits: 6, category: 'pokemon', shape: 'pokemon_item', icon: '🔴' },
+  { id: 'poke_prof_oak', name: '오박사', width: 1, depth: 1, heightUnits: 6, category: 'pokemon', shape: 'pokemon_item', icon: '🥼' },
+  { id: 'poke_picnicker', name: '피크닉걸', width: 1, depth: 1, heightUnits: 6, category: 'pokemon', shape: 'pokemon_item', icon: '👒' },
+  { id: 'poke_oak_desk', name: '오박사 3볼 연구대', width: 3, depth: 2, heightUnits: 3, category: 'pokemon', shape: 'pokemon_item', icon: '🔬' },
 ];
 
 /** 20가지 선명한 레고 색상 팔레트 (투명 5종 포함!) */
