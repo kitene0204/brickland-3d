@@ -29,6 +29,7 @@ const DIFFICULTIES: { value: 0 | 1 | 2 | 3 | 4; label: string }[] = [
 ];
 
 const QUICK_SEARCH_TAGS = [
+  '수호대',
   '피카츄',
   '몬스터볼',
   '리자몽',

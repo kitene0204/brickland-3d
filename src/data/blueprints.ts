@@ -10,6 +10,7 @@ import { RESCUE_COMBINER_BLUEPRINTS } from './rescueCombinerBlueprints';
 import { NINJAGO_2027_BLUEPRINTS } from './ninjago2027Blueprints';
 import { JURASSIC_BLUEPRINTS } from './jurassicBlueprints';
 import { POKEMON_BLUEPRINTS } from './pokemonBlueprints';
+import { GUARDIAN_BLUEPRINTS } from './guardianBlueprints';
 
 export interface BlueprintStep {
   typeId: string;
@@ -1577,6 +1578,7 @@ export const BLUEPRINTS: Blueprint[] = [
   ...NINJAGO_2027_BLUEPRINTS,
   ...JURASSIC_BLUEPRINTS,
   ...POKEMON_BLUEPRINTS,
+  ...GUARDIAN_BLUEPRINTS,
   ...EXTRA_BLUEPRINTS,
   ...BONUS_BLUEPRINTS,
 ];
